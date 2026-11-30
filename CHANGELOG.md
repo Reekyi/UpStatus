@@ -1,3 +1,10 @@
+## 3.5.3-beta.1 (2026-11-30, agenda API routing fix)
+
+### Corrigido
+- Corrige o endereço base de API embutido no userscript estável: as chamadas de API passam a apontar para a Edge Function `upstatus`, em vez da função separada de screen-share, que não possui as rotas da agenda.
+- Adiciona teste de regressão no validador para garantir que o userscript estável use o endpoint oficial da API.
+- Beta de validação isolada em Staging, função `upstatus-353-beta1`, namespace e armazenamento próprios. Nenhuma alteração na função oficial ou nos dados de produção.
+
 ## 3.5.2 (2026-11-27, approved stable release)
 
 ### Sale Smartly status synchronization
