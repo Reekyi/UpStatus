@@ -21,9 +21,9 @@
 - O campo não tem limite artificial no formulário, mas o armazenamento total segue sujeito ao limite de 500 MB do plano Free. Quota atual não pôde ser consultada; último snapshot de 27/11 é histórico e mostrava Log Ingestion em 53%.
 
 ### Estado da candidata
-- Branch beta/3.5.4-beta.3-agenda-reason-chat-library. PR e implantação de runtime ainda pendentes neste checkpoint.
-- Testes manuais pendentes: motivo do Aulão, retorno da fila às 17h, criar/copiar/editar mensagens, trocar visibilidade, avatares e captura apenas de links enviados pelo operador.
-- Não prometer armazenamento infinito: não há limite artificial no formulário, mas existem limites técnicos do serviço e do banco.
+- Branch beta/3.5.4-beta.3-agenda-reason-chat-library; PR #194 está aberta como Draft. Runtime isolado upstatus-354-beta3 deployment v1 ACTIVE, hash fd6174adf2f1cefa2b8810205ba412099af33957af488fe4a828a755da291945. GitHub Actions run #2415 passou.
+- Instalador beta: https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-354-beta3/upstatus.user.js. /health e /api/update-info confirmam 3.5.4-beta.3; o cabeçalho servido confirma namespace upseller-test. Payload UTF-8 hexadecimal da função foi comparado byte-a-byte com a build esperada.
+- Testes manuais pendentes: motivo do Aulão, retorno da fila às 17h, criar/copiar/editar mensagens, trocar visibilidade, avatares e captura apenas de links enviados pelo operador. Não prometer armazenamento infinito: não há limite artificial no formulário, mas existem limites técnicos do serviço e do banco.
 ## 3.5.4-beta.2 (2026-11-30, light-theme hidden-control correction)
 
 ### Corrigido
