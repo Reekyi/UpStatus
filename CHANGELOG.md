@@ -4,8 +4,9 @@
 - Adds a custom right-click removal dialog for the Sale Smartly waiting-screen artwork. Removing the custom image is always the primary action; an unchecked-by-default checkbox optionally clears `upstatus.emptyStateMessage.v1` and restores the default caption “Tome um chá! Faça uma pausa.” This recovers even a caption containing invisible characters.
 - The text reset is local to the current browser profile and uses the existing localStorage key. No database, migration, Storage, Realtime or server change is involved.
 - Reuses the existing authenticated repository API and table; no additional polling or success logging.
-- Candidate branch: `beta/3.5.4-beta.5-team-chat-repository`; isolated runtime slug: `upstatus-354-beta5`. Deployment is pending until final CI validation completes. Stable production 3.5.3 and all previous runtimes remain untouched.
-- Manual browser acceptance is still required after deployment: test repository button/Shift+X, right-click the waiting image, cancel, remove image only, and remove image with checkbox checked. Confirm the caption returns to the default.
+- Candidate branch: `beta/3.5.4-beta.5-team-chat-repository`; PR #196 remains Draft. Stable production 3.5.3 and previous runtimes remain untouched.
+- Runtime isolado implantado no projeto integrado `mvjqunhjxkbfcrxkjtgf`: `upstatus-354-beta5` deployment v1 ACTIVE, verify_jwt=false, source hash `418926e5c455e6d56100f6b5ca73b216acfbb665bda2150bfb67ca0f60381c69`. `/health` e `/api/update-info` confirmam 3.5.4-beta.5; o payload servido foi inspecionado e contém o botão/atalho do repositório e a caixa de remoção da imagem com checkbox de reset do texto. Instalador: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-354-beta5/upstatus.user.js`.
+- GitHub Actions run #2437 passou na validação final. Ainda falta o teste manual no navegador de Ricardo para aceitar a candidata; não promover para estável.
 
 ## 3.5.4-beta.3 (2026-11-30, agenda reason and Sale Smartly library)
 
