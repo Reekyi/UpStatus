@@ -9,7 +9,9 @@
 ### Histórico da candidata anterior
 - A 3.5.4-beta.1 não foi aceita como correção visual: ela ocultava a mini dock flutuante, mas não corrigia os seletores de estilo dos botões na barra de ações da sala de voz.
 - As demais alterações de agenda e automação da beta anterior são mantidas nesta candidata para permitir novo teste integrado.
-- Esta candidata ainda está em desenvolvimento; nenhum novo runtime beta foi implantado nesta etapa.
+- Implantação de teste: função `upstatus-354-beta2`, v1 ACTIVE, hash `5e674440e9650f6c29cd96052f414c1b7e23c33be102c5e2d878069d0ea599aa`, no projeto existente de produção, sob rota isolada. GitHub Actions PR #193 run #2408 passou. `/health`, `/api/update-info` e o cabeçalho do instalador confirmaram 3.5.4-beta.2 e namespace `upseller-test`. A função oficial `upstatus` v8 e a Beta 1 `upstatus-354-beta1` v1 permaneceram inalteradas.
+- Instalador beta: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-354-beta2/upstatus.user.js`. Aceite visual manual ainda pendente; esta versão não foi promovida para oficial.
+- Não houve migration, alteração de schema, exclusão de dados ou mudança de Storage. Quotas atuais não puderam ser lidas; último snapshot histórico (27/11) mostrava Log Ingestion em 53%.
 
 ## 3.5.4-beta.1 (2026-11-30, agenda automation and permissions)
 
