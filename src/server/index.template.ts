@@ -309,6 +309,121 @@ async function repositoryRoute(req:Request,name:string,id=""){
   }
   return response({error:"Método não permitido."},405);
 }
+const repositoryHostSafetyCache=new Map<string,{safe:boolean,expiresAt:number}>();
+function repositoryIsPublicIp(raw:string):boolean{
+  const ip=String(raw||"").toLowerCase().split("%")[0];
+  if(!ip)return false;
+  if(ip.includes(":")){
+    if(ip==="::"||ip==="::1"||ip.startsWith("fc")||ip.startsWith("fd")||ip.startsWith("fe8")||ip.startsWith("fe9")||ip.startsWith("fea")||ip.startsWith("feb")||ip.startsWith("ff")||ip.startsWith("2001:db8")||ip.startsWith("2001:10:"))return false;
+    return /^[23][0-9a-f:]+$/i.test(ip);
+  }
+  const parts=ip.split(".").map(Number);
+  if(parts.length!==4||parts.some(x=>!Number.isInteger(x)||x<0||x>255))return false;
+  const [a,b,c]=parts;
+  if(a===0||a===10||a===127||a>=224)return false;
+  if(a===100&&b>=64&&b<=127)return false;
+  if(a===169&&b===254)return false;
+  if(a===172&&b>=16&&b<=31)return false;
+  if(a===192&&(b===0||b===168))return false;
+  if(a===192&&b===88&&c===99)return false;
+  if(a===198&&(b===18||b===19||b===51))return false;
+  if(a===203&&b===0&&c===113)return false;
+  return true;
+}
+async function repositoryHostIsPublic(host:string):Promise<boolean>{
+  const value=String(host||"").toLowerCase().replace(/\.$/,"");
+  if(!value||value==="localhost"||value.endsWith(".localhost")||value.endsWith(".local")||value.endsWith(".internal")||value.endsWith(".test")||value.endsWith(".invalid")||value.endsWith(".example"))return false;
+  if(/^[0-9.]+$/.test(value)||value.includes(":"))return false;
+  const cached=repositoryHostSafetyCache.get(value),now=Date.now();
+  if(cached&&cached.expiresAt>now)return cached.safe;
+  let safe=false;
+  try{
+    const results=await Promise.allSettled([Deno.resolveDns(value,"A"),Deno.resolveDns(value,"AAAA")]);
+    const addresses:string[]=[];
+    for(const result of results)if(result.status==="fulfilled")addresses.push(...result.value);
+    safe=addresses.length>0&&addresses.every(repositoryIsPublicIp);
+  }catch{safe=false;}
+  if(repositoryHostSafetyCache.size>400)repositoryHostSafetyCache.clear();
+  repositoryHostSafetyCache.set(value,{safe,expiresAt:now+120000});
+  return safe;
+}
+function repositoryFallbackLinkTitle(rawUrl:string):string{
+  try{
+    const parsed=new URL(rawUrl),host=parsed.hostname.toLowerCase().replace(/^www\./,""),path=parsed.pathname.toLowerCase();
+    if(host==="docs.google.com"){
+      if(path.includes("/spreadsheets/d/"))return "Planilha Google";
+      if(path.includes("/document/d/"))return "Documento Google";
+      if(path.includes("/presentation/d/"))return "Apresentação Google";
+      return "Google Drive";
+    }
+    if(host==="google.com"||host.endsWith(".google.com"))return "Google";
+    if(host==="alidocs.dingtalk.com"||host.endsWith(".alidocs.dingtalk.com"))return "Planilha DingTalk";
+    if(host==="dingtalk.com"||host.endsWith(".dingtalk.com"))return "DingTalk";
+    const labels=host.split(".").filter(Boolean);
+    let brand=labels.length>1?labels[labels.length-2]:(labels[0]||host);
+    if(/^(co|com|net|org|gov|edu)$/i.test(brand)&&labels.length>2)brand=labels[labels.length-3];
+    const ext=(path.match(/\.([a-z0-9]{2,5})$/i)||[])[1]?.toLowerCase();
+    if(ext&&["xls","xlsx","csv","ods"].includes(ext))return "Planilha · "+brand.charAt(0).toUpperCase()+brand.slice(1);
+    if(ext==="pdf")return "PDF · "+brand.charAt(0).toUpperCase()+brand.slice(1);
+    return brand.charAt(0).toUpperCase()+brand.slice(1);
+  }catch{return "Link compartilhado";}
+}
+function repositoryDecodeTitle(raw:string):string{
+  return String(raw||"").replace(/<[^>]*>/g," ")
+    .replace(/&nbsp;|&#160;/gi," ").replace(/&amp;/gi,"&").replace(/&quot;/gi,'"')
+    .replace(/&#39;|&apos;/gi,"'").replace(/&lt;/gi,"<").replace(/&gt;/gi,">")
+    .replace(/&#x([0-9a-f]+);/gi,(_m:string,h:string)=>{try{return String.fromCodePoint(parseInt(h,16));}catch{return ""};})
+    .replace(/&#([0-9]+);/g,(_m:string,n:string)=>{try{return String.fromCodePoint(Number(n));}catch{return ""};})
+    .replace(/\s+/g," ").trim();
+}
+function repositoryExtractPageTitle(html:string):string{
+  let title="";
+  const tags=String(html||"").match(/<meta\b[^>]*>/gi)||[];
+  for(const tag of tags){
+    const key=(tag.match(/\b(?:property|name)\s*=\s*["']([^"']+)["']/i)||[])[1]||"";
+    if(!/^(og:title|twitter:title)$/i.test(key))continue;
+    title=(tag.match(/\bcontent\s*=\s*["']([^"']*)["']/i)||[])[1]||"";
+    if(title)break;
+  }
+  if(!title)title=(String(html||"").match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)||[])[1]||"";
+  title=repositoryDecodeTitle(title).replace(/\s*[-|·]\s*Google (Sheets|Docs|Slides|Drive).*$/i,"").trim();
+  if(/^(sign in|log in|login|google accounts|google drive|google sheets|google docs|google slides|dingtalk|loading|access denied)$/i.test(title))return "";
+  return title.length>120?title.slice(0,117)+"...":title;
+}
+async function repositoryResolveLinkTitle(rawUrl:string):Promise<string>{
+  let parsed:URL;
+  try{parsed=new URL(rawUrl);}catch{return "Link compartilhado";}
+  const fallback=repositoryFallbackLinkTitle(parsed.href);
+  if(!["http:","https:"].includes(parsed.protocol)||!await repositoryHostIsPublic(parsed.hostname))return fallback;
+  // Preview requests never forward query-string tokens, credentials or fragments.
+  const preview=new URL(parsed.href);preview.search="";preview.hash="";
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),1800);
+  try{
+    const result=await fetch(preview.href,{
+      method:"GET",redirect:"manual",signal:controller.signal,
+      headers:{Accept:"text/html,application/xhtml+xml;q=0.9","Range":"bytes=0-196607"}
+    });
+    if(result.status<200||result.status>=300)return fallback;
+    const contentType=String(result.headers.get("content-type")||"").toLowerCase();
+    if(!contentType.includes("text/html")&&!contentType.includes("application/xhtml+xml"))return fallback;
+    const reader=result.body?.getReader();if(!reader)return fallback;
+    const chunks:Uint8Array[]=[];let size=0;
+    try{
+      while(size<196608){
+        const part=await reader.read();if(part.done)break;
+        const value=part.value as Uint8Array,remaining=196608-size;
+        const take=value.length>remaining?value.slice(0,remaining):value;
+        chunks.push(take);size+=take.length;
+        if(take.length<value.length){await reader.cancel();break;}
+      }
+    }finally{try{reader.releaseLock();}catch{}}
+    const bytes=new Uint8Array(size);let offset=0;
+    for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
+    const title=repositoryExtractPageTitle(new TextDecoder("utf-8").decode(bytes));
+    return title||fallback;
+  }catch{return fallback;}
+  finally{clearTimeout(timer);}
+}
 async function repositoryAutoLinkRoute(req:Request,name:string){
   const p:any=await readBody(req),parsed=normalizeRepositoryUrl(p.url);
   if(!parsed)return response({error:"Link HTTP ou HTTPS inválido."},400);
@@ -317,8 +432,7 @@ async function repositoryAutoLinkRoute(req:Request,name:string){
     .eq("created_by",name).eq("kind","link").eq("source","auto").eq("url_key",parsed.key).maybeSingle();
   if(lookupError)throw lookupError;
   if(existing)return response({ok:true,duplicate:true,item:repositoryItem(existing)});
-  const host=new URL(parsed.url).hostname;
-  const title="Link enviado · "+host;
+  const title=await repositoryResolveLinkTitle(parsed.url);
   const {data,error}=await db.from("upstatus_saved_items").insert({
     kind:"link",title,content:parsed.url,url:parsed.url,url_key:parsed.key,
     visibility:"private",created_by:name,source:"auto",updated_at:new Date().toISOString()
