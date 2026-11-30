@@ -37,6 +37,7 @@ assert(stableVersionCompare("3.5.2","3.4.7")>0,"UpStatus 3.5.2 must be offered t
 assert(stableVersionCompare("3.5.2","3.4.8")>0&&stableVersionCompare("3.5.2","3.5.0")>0,"UpStatus 3.5.2 must remain newer than every supported 3.4.7+ baseline before 3.5.2");
 assert(stableVersionCompare("3.5.2","3.5.2")===0,"The updater must not prompt an already updated 3.5.2 installation");
 assert(headerValue(testUser,"version")===testVersion,"test userscript version mismatch");
+assert(prodUser.includes("var CLOUD_SERVER='https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus'"),"stable API requests must target the official upstatus function, not the screen-share function");
 assert(headerValue(prodUser,"namespace")==="upseller","production namespace mismatch");
 assert(headerValue(testUser,"namespace")==="upseller-test","test namespace mismatch");
 assert(headerValue(prodUser,"updateURL").includes("/upstatus/upstatus.user.js"),"production updateURL mismatch");
