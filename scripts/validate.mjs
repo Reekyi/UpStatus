@@ -329,8 +329,9 @@ assert(agendaWeekStartTest("2026-11-30")==="2026-11-30"&&agendaWeekStartTest("20
 
 
 
-const savedItemsMigration=fs.readFileSync(path.join(ROOT,"supabase/migrations/20261130190000_create_upstatus_saved_items.sql"),"utf8");
-assert(savedItemsMigration.includes("enable row level security")&&savedItemsMigration.includes("revoke all on table public.upstatus_saved_items from public, anon, authenticated")&&savedItemsMigration.includes("to service_role"),"Saved-items table must be RLS-enabled and accessible only to the Edge Function service role");
+const duplicateSavedItemsMigration=path.join(ROOT,"supabase/migrations/20261130190000_create_upstatus_saved_items.sql");
+assert(!fs.existsSync(duplicateSavedItemsMigration),"Stable promotion must not add a duplicate table-creation migration: both live projects already have environment-specific saved-items migrations");
+assert(testFn.includes('from("upstatus_saved_items")')&&testFn.includes('select("id,kind,title,content,url,visibility,created_by,source,created_at,updated_at")'),"Saved-items routes must use the already-provisioned table with the expected fields; RLS is verified against both live databases before release");
 assert(testFn.includes("async function repositoryRoute")&&testFn.includes("async function repositoryAutoLinkRoute"),"Beta 3 backend must expose authenticated repository list/create/edit/delete and automatic-link routes");
 assert(testFn.includes('query.or("visibility.eq.public,created_by.eq."+name)')&&testFn.includes('eq("created_by",name).eq("visibility","private")'),"Repository list access must include public items and only the current user's personal entries");
 assert(testFn.includes('existing.created_by!==name')&&testFn.includes('visibility,created_by:name,source:"auto"'),"Only the creator may modify or delete an item; auto-link visibility is set by the trusted team-chat or customer-chat client path");
