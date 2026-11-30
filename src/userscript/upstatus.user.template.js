@@ -94,7 +94,7 @@ function voiceRoomMessage(t){var e=card&&card.querySelector('.up-voice-message')
 function voiceRoomPlayCue(kind){try{var AC=window.AudioContext||window.webkitAudioContext;if(!voiceRoom.audioContext&&AC)voiceRoom.audioContext=new AC();var ctx=voiceRoom.audioContext;if(!ctx)return;if(ctx.state==='suspended')ctx.resume().catch(function(){});var notes=kind==='leave'?[620,500,360]:[480,760];var start=ctx.currentTime+.015;notes.forEach(function(freq,i){var osc=ctx.createOscillator(),gain=ctx.createGain(),at=start+i*(kind==='leave'?.105:.09),dur=kind==='leave'?.095:.115;osc.type='sine';osc.frequency.setValueAtTime(freq,at);gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(.065,at+.012);gain.gain.exponentialRampToValueAtTime(.0001,at+dur);osc.connect(gain);gain.connect(ctx.destination);osc.start(at);osc.stop(at+dur+.01);});}catch(e){}}
 async function voiceRoomMeasurePing(){if(!voiceRoom.active)return;var values=[];await Promise.all(Object.keys(voiceRoom.peers).map(async function(n){var p=voiceRoom.peers[n];if(!p||!p.pc||p.pc.connectionState==='closed')return;try{var stats=await p.pc.getStats();stats.forEach(function(st){if(st.type==='candidate-pair'&&(st.selected||st.nominated)&&typeof st.currentRoundTripTime==='number')values.push(st.currentRoundTripTime*1000);});}catch(e){}}));if(!voiceRoom.active)return;var next=values.length?Math.min.apply(Math,values):null;if(voiceRoom.pingMs===null&&next===null)return;if(next===null||voiceRoom.pingMs===null||Math.abs(next-voiceRoom.pingMs)>3){voiceRoom.pingMs=next;voiceRoomRender();}}
 
-function voiceControlSyncVisibility(){if(!voiceControlBubble)return;var panelOpen=!!((card&&!card.classList.contains('hidden'))||(history&&!history.classList.contains('hidden'))||(chat&&!chat.classList.contains('hidden'))||(health&&!health.classList.contains('hidden'))||(agenda&&!agenda.classList.contains('hidden')));var show=!!(voiceRoom&&voiceRoom.active&&!panelOpen);voiceControlBubble.classList.toggle('show',show);voiceControlBubble.setAttribute('aria-hidden',show?'false':'true');voiceControlBubble.title='Controles da chamada';}
+function voiceControlSyncVisibility(){if(!voiceControlBubble)return;var panelOpen=!!((card&&!card.classList.contains('hidden'))||(history&&!history.classList.contains('hidden'))||(chat&&!chat.classList.contains('hidden'))||(health&&!health.classList.contains('hidden'))||(agenda&&!agenda.classList.contains('hidden')));var room=card&&card.querySelector('.up-voice-room');var joined=!!(voiceRoom&&voiceRoom.active&&room&&!room.classList.contains('is-empty'));var show=!!(joined&&!panelOpen);voiceControlBubble.classList.toggle('show',show);voiceControlBubble.setAttribute('aria-hidden',show?'false':'true');voiceControlBubble.title='Controles da chamada';}
 function voiceRoomRender(){
   var p=card&&card.querySelector('.up-voice-room');
   if(!p){voiceControlSyncVisibility();return;}
@@ -480,7 +480,12 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
         var store=resolved.store;
         if(typeof store.switchOnlineStatus!=='function')throw new Error('A ação nativa de status do Sale Smartly não está disponível.');
         var available=store.$state&&store.$state.canSelectOnlineStatuses;
-        if(Array.isArray(available)&&available.indexOf(code)<0)throw new Error('O Sale Smartly não permite este status nas condições atuais da conta.');
+        if(Array.isArray(available)&&available.indexOf(code)<0)throw new Error('O Sale Smartly não permite este status nas condições atuais da fila. Verifique se a fila está ativa.');
+        if(String(store.$state.onlineStatus)===code){
+          var already=applySaleSmartlyStatusVisual(code,memberName);
+          if(!already.updated)throw new Error(already.error||'O status atual da Store do Sale Smartly não pôde ser confirmado.');
+          return already;
+        }
         upStatusMarkExpected(code);
         await store.switchOnlineStatus({online_status:code,event_type:'0'});
         var visual=applySaleSmartlyStatusVisual(code,memberName);
@@ -532,6 +537,21 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
   var originalTitle=document.title;
   var currentStatus='offline',currentStatusReason='',saleStatusCode='',saleMirrorInFlight=false,saleMirrorQueuedStatus='',saleMirrorBootstrapDone=false;
   var agendaData=null,agendaTimer=null,agendaReconcileBusy=false,agendaReconcileQueued=false,agendaRenderBusy=false,agendaViewWasOpen=false;
+  var agendaFailures={},agendaFailureLoadedAt=0,agendaRetryDelayMs=0;
+
+  (function upStatus354VisualFixes(){
+    if(document.getElementById('upstatus-354-visual-fixes'))return;
+    var style=document.createElement('style');style.id='upstatus-354-visual-fixes';
+    style.textContent=
+      '#upstatus-root .up-voice-control-bubble:not(.show){display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}'+
+      '#upstatus-root .up-voice-control-bubble.show{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}'+
+      '#upstatus-root .up-voice-control-bubble .up-voice-control-screen.hidden{display:none!important;visibility:hidden!important}'+
+      '#upstatus-root .up-member-agenda-failure{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:15px!important;height:15px!important;min-width:15px!important;min-height:15px!important;margin-left:5px!important;border-radius:50%!important;background:#b4233d!important;border:1px solid #ff9aa7!important;color:#fff!important;font-size:10px!important;font-weight:900!important;line-height:1!important;vertical-align:middle!important;cursor:help!important;box-shadow:0 1px 5px rgba(180,35,61,.35)!important}'+
+      '#upstatus-root.up-theme-light .up-member-agenda-failure{background:#b4233d!important;border-color:#c81e3a!important;color:#fff!important}'+
+      '#upstatus-root.up-theme-dark .up-member-agenda-failure{background:#b4233d!important;border-color:#ff9aa7!important;color:#fff!important}';
+    (document.head||document.documentElement).appendChild(style);
+  })();
+
   var CURRENT_VERSION='__UPSTATUS_VERSION__'
   var UPDATE_URL='__UPSTATUS_UPDATE_URL__';
   var externalNotifPermission='default';
@@ -2279,6 +2299,7 @@ function renderChatText(text){
         .on('broadcast',{event:'chat_read'},function(payload){handleRealtimeChatRead(payload&&payload.payload||{});})
         .on('broadcast',{event:'user_status'},function(payload){var p=payload&&payload.payload||{};if(p.name&&p.status)applySaleSmartlyVisualOnPage(p.name,p.status);refresh();})
         .on('broadcast',{event:'agenda_changed'},function(){loadAgenda();agendaReconcile();})
+        .on('broadcast',{event:'agenda_failure'},function(payload){var p=payload&&payload.payload||{};if(!p.name)return;if(p.failure)agendaFailures[p.name]=p.failure;else delete agendaFailures[p.name];refresh();})
         .on('broadcast',{event:'chat_presence'},function(payload){var p=payload&&payload.payload||{};if(!p.name)return;chatPresence[p.name]=p.open?Date.now()+25000:0;updateChatHeaderPresence();})
         .on('broadcast',{event:'health_ping'},function(payload){handleHealthPing(payload&&payload.payload||{});})
         .on('broadcast',{event:'health_pong'},function(payload){handleHealthPong(payload&&payload.payload||{});})
@@ -2298,7 +2319,7 @@ function renderChatText(text){
           }
         })
         .subscribe(function(status){
-          if(status==='SUBSCRIBED'){realtimeActive=true;if(realtimeRetryTimer){clearTimeout(realtimeRetryTimer);realtimeRetryTimer=null;}broadcastChatPresence(!chat.classList.contains('hidden'));return;}
+          if(status==='SUBSCRIBED'){realtimeActive=true;if(realtimeRetryTimer){clearTimeout(realtimeRetryTimer);realtimeRetryTimer=null;}broadcastChatPresence(!chat.classList.contains('hidden'));loadAgendaFailures(false);return;}
           if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){
             realtimeActive=false;
             try{if(realtimeChannel)realtimeChannel.unsubscribe();}catch(e){}
@@ -3316,7 +3337,7 @@ function chatAvatarPresence(name){
     card.querySelector('.up-screen-share-toggle').onclick=function(e){e.preventDefault();e.stopPropagation();if(screenShare.active)screenShareStop(true);else screenShareStart();};
     voiceRoomRender();
     document.addEventListener('click',function(e){if(box&&!box.contains(e.target))menu.classList.add('hidden')});
-    card.querySelector('.up-logout').onclick=function(){voiceRoomLeave();broadcastChatPresence(false);stopRealtime();stopAgendaScheduler();saleStatusCode='';currentStatus='offline';currentStatusReason='';saleMirrorBootstrapDone=false;agendaData=null;agendaViewWasOpen=false;agenda.classList.add('hidden');token='';member='';role='implementation_user';GM_setValue(key+'token','');GM_setValue(key+'member','');GM_setValue(key+'role','');history.classList.add('hidden');health.classList.add('hidden');img.src=profileFallback();login()};
+    card.querySelector('.up-logout').onclick=function(){voiceRoomLeave();broadcastChatPresence(false);stopRealtime();stopAgendaScheduler();saleStatusCode='';currentStatus='offline';currentStatusReason='';saleMirrorBootstrapDone=false;agendaData=null;agendaFailures={};agendaFailureLoadedAt=0;agendaRetryDelayMs=0;agendaViewWasOpen=false;agenda.classList.add('hidden');token='';member='';role='implementation_user';GM_setValue(key+'token','');GM_setValue(key+'member','');GM_setValue(key+'role','');history.classList.add('hidden');health.classList.add('hidden');img.src=profileFallback();login()};
     history.querySelector('.up-close').onclick=function(){history.classList.add('hidden')};
     history.querySelector('.up-export').onclick=function(){exportHistoryTxt()};
     if(settingsBtn)settingsBtn.onclick=function(e){e.stopPropagation();settingsMenu.classList.toggle('hidden');};
@@ -3454,11 +3475,18 @@ function chatAvatarPresence(name){
         var controls='';
         var callSummary='';
         var version=m.version?'<span class="up-member-version">v'+esc(m.version)+'</span>':'<span class="up-member-version">v?</span>';
+        var agendaFailure=agendaFailures[m.name],failureBadge='';
+        if(agendaFailure){
+          var failureStatus=agendaFailure.status==='online'?'Online':agendaFailure.status==='busy'?'Ocupado':agendaFailure.status==='away'?'Ausente':'status da fila';
+          var failureWhen=agendaFailure.at?fmtTime(agendaFailure.at):'horário não identificado';
+          var failureTitle='Falha na mudança automática para '+failureStatus+(agendaFailure.reason?' ('+agendaFailure.reason+')':'')+' às '+failureWhen+': '+String(agendaFailure.error||'Não foi possível confirmar a alteração no Sale Smartly.')+'. O UpStatus tentará novamente enquanto a sessão correta do Sale Smartly estiver aberta e conectada.';
+          failureBadge='<span class="up-member-agenda-failure" role="img" aria-label="Falha na automação da agenda" title="'+esc(failureTitle)+'">!</span>';
+        }
         var sub=[];
         if(m.reason)sub.push(reasonIcon(m.reason)+' '+esc(reasonLabel(m.reason)));
         if(m.updatedAt)sub.push('Desde '+fmtTime(m.updatedAt));
         var presenceTitle=presence==='chat'?'No bate-papo':presence==='active'?'UpStatus Ativo':'Offline';
-        return '<div class="up-member"><div class="up-member-main"><span class="up-member-avatar-wrap"><img class="up-member-avatar presence-'+presence+'" data-member-avatar="'+esc(m.name)+'" data-presence-name="'+esc(m.name)+'" title="'+presenceTitle+'" alt=""></span><div class="up-member-info"><div class="up-member-top"><b>'+esc(m.name)+'</b>'+version+'</div><div class="up-member-sub">'+(sub.length?sub.join(' <span class="up-member-separator">•</span> '):'Sem atualização registrada')+'</div></div></div><div class="up-member-actions">'+(role==='implementation_admin'&&m.name!==member?'<button type="button" class="up-badge b-'+m.status+' up-member-status-button" data-target="'+esc(m.name)+'" title="Alterar status de '+esc(m.name)+'">'+labels[m.status]+'</button>':'<span class="up-badge b-'+m.status+'" title="Status da fila do Sale Smartly">'+labels[m.status]+'</span>')+'</div></div>';
+        return '<div class="up-member"><div class="up-member-main"><span class="up-member-avatar-wrap"><img class="up-member-avatar presence-'+presence+'" data-member-avatar="'+esc(m.name)+'" data-presence-name="'+esc(m.name)+'" title="'+presenceTitle+'" alt=""></span><div class="up-member-info"><div class="up-member-top"><b>'+esc(m.name)+'</b>'+version+failureBadge+'</div><div class="up-member-sub">'+(sub.length?sub.join(' <span class="up-member-separator">•</span> '):'Sem atualização registrada')+'</div></div></div><div class="up-member-actions">'+(role==='implementation_admin'&&m.name!==member?'<button type="button" class="up-badge b-'+m.status+' up-member-status-button" data-target="'+esc(m.name)+'" title="Alterar status de '+esc(m.name)+'">'+labels[m.status]+'</button>':'<span class="up-badge b-'+m.status+'" title="Status da fila do Sale Smartly">'+labels[m.status]+'</span>')+'</div></div>';
       }).join('');
       team.querySelectorAll('.up-member-avatar').forEach(function(a){
         hydrateAvatar(a,a.getAttribute('data-member-avatar')||'');
@@ -3581,6 +3609,22 @@ function chatAvatarPresence(name){
     var get=function(type){var item=parts.find(function(x){return x.type===type;});return item?item.value:'';};
     return {date:get('year')+'-'+get('month')+'-'+get('day'),weekday:get('weekday'),hour:Number(get('hour')),minute:Number(get('minute')),second:Number(get('second'))};
   }
+  function setAgendaFailure(name,failure,broadcast){
+    var who=String(name||'');if(!who)return;
+    var before=agendaFailures[who]||null,after=failure||null;
+    if(JSON.stringify(before)===JSON.stringify(after))return;
+    if(after)agendaFailures[who]=after;else delete agendaFailures[who];
+    if(broadcast)sendRealtimeEvent('agenda_failure',{name:who,failure:after});
+    refresh();
+  }
+  async function loadAgendaFailures(force){
+    if(!token||!member)return;
+    var now=Date.now();if(!force&&now-agendaFailureLoadedAt<60000)return;
+    try{
+      var result=await api('GET','/api/agenda/failures');
+      agendaFailures=result&&result.failures||{};agendaFailureLoadedAt=Date.now();refresh();
+    }catch(e){}
+  }
   function agendaNextBoundaryDelay(){
     var now=agendaSaoPauloParts(new Date()),minute=now.hour*60+now.minute+now.second/60;
     var dayIndex={Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6}[now.weekday];
@@ -3598,41 +3642,55 @@ function chatAvatarPresence(name){
   function agendaScheduleNext(){
     if(agendaTimer){clearTimeout(agendaTimer);agendaTimer=null;}
     if(!token||!member)return;
+    var nextDelay=agendaRetryDelayMs>0?agendaRetryDelayMs:agendaNextBoundaryDelay();
     agendaTimer=setTimeout(async function(){
       agendaTimer=null;
       await agendaReconcile();
       if(agendaViewWasOpen)loadAgenda();
       agendaScheduleNext();
-    },agendaNextBoundaryDelay());
+    },nextDelay);
   }
   async function agendaRunAction(action){
     if(!action||!action.status)return;
     var desiredCode=saleStatusToCode(action.status);
     if(!desiredCode)throw new Error('A agenda retornou um status inválido.');
-    if(saleStatusCode!==desiredCode){
-      await syncSaleSmartly(action.status);
-      saleStatusCode=desiredCode;
-    }
+    await syncSaleSmartly(action.status);
+    saleStatusCode=desiredCode;
     await api('POST','/api/status',{status:action.status,reason:action.reason||'',source:'agenda',confirmedBySaleSmartly:true,agendaEventKey:action.eventKey||''});
     currentStatus=action.status;currentStatusReason=action.reason||'';
+    agendaRetryDelayMs=0;setAgendaFailure(member,null,true);
     sendRealtimeEvent('user_status',{name:member,status:action.status});
     refresh();
   }
   async function agendaReconcile(){
-    if(!token||!member||!saleStatusCode)return;
+    if(!token||!member)return;
     if(agendaReconcileBusy){agendaReconcileQueued=true;return;}
-    var actual=saleCodeToStatus(saleStatusCode);if(!actual)return;
+    var actual=saleCodeToStatus(saleStatusCode)||'offline';
     agendaReconcileBusy=true;
     try{
       var result=await api('POST','/api/agenda/reconcile',{status:actual,reason:currentStatusReason||''});
+      if(result&&Object.prototype.hasOwnProperty.call(result,'failure')){
+        setAgendaFailure(member,result.failure||null,!!result.failure);
+        agendaRetryDelayMs=result.failure?60000:0;
+        if(result.failure)agendaScheduleNext();
+      }
       if(result&&result.action){
         try{await agendaRunAction(result.action);}
         catch(e){
-          try{await api('POST','/api/agenda/reconcile/fail',{eventKey:result.action.eventKey||''});}catch(_){}
-          if(card&&!card.classList.contains('hidden'))message('Agenda: não foi possível confirmar a alteração no Sale Smartly: '+(e.message||e),true);
+          var failure={eventKey:result.action.eventKey||'',kind:result.action.status==='online'?'restore':result.action.status==='away'?'end':'pause',status:result.action.status,reason:result.action.reason||'',at:new Date().toISOString(),attempts:1,error:String(e&&e.message||'Falha ao executar a alteração nativa no Sale Smartly.').slice(0,220)};
+          try{
+            var saved=await api('POST','/api/agenda/reconcile/fail',{eventKey:failure.eventKey,kind:failure.kind,status:failure.status,reason:failure.reason,error:failure.error});
+            if(saved&&saved.failure)failure=saved.failure;
+          }catch(_){}
+          setAgendaFailure(member,failure,true);
+          agendaRetryDelayMs=60000;agendaScheduleNext();
+          if(card&&!card.classList.contains('hidden'))message('Agenda: mudança não confirmada no Sale Smartly. Nova tentativa em 1 minuto: '+failure.error,true);
         }
       }
     }catch(e){
+      var requestFailure={eventKey:'',kind:'agenda',status:'',reason:'',at:new Date().toISOString(),attempts:1,error:String(e&&e.message||'Não foi possível consultar a agenda.').slice(0,220)};
+      setAgendaFailure(member,requestFailure,false);
+      agendaRetryDelayMs=60000;agendaScheduleNext();
       if(card&&!card.classList.contains('hidden'))message('Não foi possível consultar a agenda: '+(e.message||e),true);
     }finally{
       agendaReconcileBusy=false;
@@ -3646,8 +3704,8 @@ function chatAvatarPresence(name){
     agendaScheduleNext();
   }
   function stopAgendaScheduler(){if(agendaTimer){clearTimeout(agendaTimer);agendaTimer=null;}}
-  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){agendaReconcile();agendaScheduleNext();}});
-  window.addEventListener('focus',function(){agendaReconcile();agendaScheduleNext();});
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){loadAgendaFailures(false);agendaReconcile();agendaScheduleNext();}});
+  window.addEventListener('focus',function(){loadAgendaFailures(false);agendaReconcile();agendaScheduleNext();});
   window.addEventListener('pageshow',function(){agendaReconcile();agendaScheduleNext();});
   async function loadAgenda(){
     if(!token||!member)return;
@@ -3670,14 +3728,14 @@ function chatAvatarPresence(name){
   }
   function renderAgenda(){
     if(!agenda||!agendaData)return;
-    var a=agendaData,canEdit=!!a.canEditTeam;
+    var a=agendaData,canEdit=!!a.canEditTeam,canEditAllLunch=!!a.canEditAllLunch;
     var dateObject=new Date(a.date+'T12:00:00Z'),weekStartDate=new Date(a.weekStart+'T12:00:00Z');
     var weekEndDate=new Date(weekStartDate.getTime());weekEndDate.setUTCDate(weekEndDate.getUTCDate()+6);
     var dateLabel=new Intl.DateTimeFormat('pt-BR',{weekday:'long',day:'2-digit',month:'long',timeZone:'America/Sao_Paulo'}).format(dateObject);
     var weekDateFormat=new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short',timeZone:'America/Sao_Paulo'});
     var weekLabel=weekDateFormat.format(weekStartDate)+' - '+weekDateFormat.format(weekEndDate);
     var lunchRows=['Ricardo','Guilherme','Lohan'].map(function(n){
-      var own=n===member,editable=own;
+      var own=n===member,editable=own||canEditAllLunch;
       var value=String((a.lunch||{})[n]||'');
       return '<label class="up-agenda-row"><span class="up-agenda-person">'+esc(n)+(own?' <small>Você</small>':'')+'</span><select data-agenda-lunch="'+n+'" '+(editable?'':'disabled')+'><option value="">Não definido</option><option value="12"'+(value==='12'?' selected':'')+'>12h às 13h</option><option value="13"'+(value==='13'?' selected':'')+'>13h às 14h</option></select></label>';
     }).join('');
@@ -3696,11 +3754,11 @@ function chatAvatarPresence(name){
       '<div class="up-agenda-section up-agenda-section-lunch"><div class="up-agenda-section-head"><span class="up-agenda-section-icon">'+iconSvg('clock')+'</span><div class="up-agenda-section-title"><b>Almoço</b><small>Escolha individual para hoje</small></div><span class="up-agenda-section-tag">DIÁRIO</span></div>'+lunchRows+'</div>'+
       '<div class="up-agenda-section up-agenda-section-training"><div class="up-agenda-section-head"><span class="up-agenda-section-icon">'+iconSvg('calendar')+'</span><div class="up-agenda-section-title"><b>Treinamentos do dia</b><small>Slots vazios não alteram nenhuma fila</small></div><span class="up-agenda-section-tag">DIÁRIO</span></div>'+trainingRows+'</div>'+
       '<div class="up-agenda-section up-agenda-section-aulao"><div class="up-agenda-section-head"><span class="up-agenda-section-icon">'+iconSvg('calendar')+'</span><div class="up-agenda-section-title"><b>Aulão da semana</b><small>Segunda a sexta · 15h às 17h</small></div><span class="up-agenda-section-tag up-agenda-weekly-tag">SEMANAL</span></div><div class="up-agenda-weekly-note">'+aulaoDescription+'</div><label class="up-agenda-row"><span class="up-agenda-time">Responsável</span><select data-agenda-aulao '+(canEdit?'':'disabled')+'>'+agendaMemberOptions(aulaoOwner)+'</select></label></div>'+
-      '<div class="up-agenda-permissions">'+(canEdit?'Você pode editar o almoço, os treinamentos e o responsável pelo Aulão.':'Você pode editar somente o seu horário de almoço. Treinamentos e Aulão são definidos pelo Ricardo.')+'</div>'+
+      '<div class="up-agenda-permissions">'+(canEditAllLunch?'Você pode editar todos os almoços, treinamentos e o responsável pelo Aulão.':'Você pode editar seu próprio almoço, os treinamentos e o responsável pelo Aulão.')+'</div>'+
       '<div class="up-agenda-message" aria-live="polite"></div>';
     agenda.querySelector('.up-agenda-close').onclick=openUpStatusPanel;
     agenda.querySelectorAll('[data-agenda-lunch]').forEach(function(select){
-      select.addEventListener('change',function(){if(select.getAttribute('data-agenda-lunch')!==member)return;saveAgendaSetting({type:'lunch',time:select.value},select);});
+      select.addEventListener('change',function(){var target=select.getAttribute('data-agenda-lunch');if(target!==member&&!canEditAllLunch)return;saveAgendaSetting({type:'lunch',member:target,time:select.value},select);});
     });
     agenda.querySelectorAll('[data-agenda-training]').forEach(function(select){
       select.addEventListener('change',function(){if(!canEdit)return;saveAgendaSetting({type:'training',slot:select.getAttribute('data-agenda-training'),owner:select.value},select);});
