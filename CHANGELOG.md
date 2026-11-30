@@ -1,3 +1,29 @@
+## 3.5.4-beta.3 (2026-11-30, agenda reason and Sale Smartly library)
+
+### Agenda
+- O responsável pelo Aulão continua em Ocupado das 15h às 17h, agora com o motivo correto: Em aula aberta.
+- Treinamentos fixos continuam com o motivo Em treinamento. Se a mesma pessoa estiver no Aulão e em treinamento fixo ao mesmo tempo, Em aula aberta tem prioridade.
+- Às 17h o evento termina e a reconciliação existente deve restaurar a fila. A restauração precisa de teste manual no navegador de Ricardo.
+
+### Biblioteca no chat nativo do Sale Smartly
+- Novo botão na barra superior da conversa nativa, inserido antes do botão de voltar/encerrar. Não é a janela do chat interno do UpStatus.
+- Abas Todos (itens públicos e os próprios itens pessoais), Pessoal (itens privados do usuário atual) e Links.
+- Mensagens usam título e conteúdo. Links usam título e endereço. O formulário não impõe limite artificial de caracteres ao conteúdo.
+- Cada item identifica o criador por avatar/nome. Somente o autor pode editar, alternar entre público e pessoal ou excluir o próprio item.
+- Links enviados pelo operador no compositor são detectados depois que o campo é limpo pelo envio e salvos automaticamente, com deduplicação por usuário e URL.
+- Links capturados automaticamente começam como Pessoais por segurança: URLs enviados a clientes podem conter identificadores, parâmetros de pedido ou outros dados específicos. O autor pode editar e tornar o link público.
+- A biblioteca busca itens quando aberta e pagina de 50 registros. Sem novo polling, tópico Realtime, Storage ou notificações de sucesso por request.
+
+### Banco e segurança
+- Nova tabela public.upstatus_saved_items com RLS habilitado. Privilégios removidos de PUBLIC, anon e authenticated; apenas service_role recebeu CRUD. A API da Edge Function aplica visibilidade e propriedade.
+- Migration aplicada ao banco integrado mvjqunhjxkbfcrxkjtgf. A tabela tinha cerca de 48 KB e nenhum item ao ser criada.
+- Sem alteração no userscript estável, função oficial upstatus ou runtime Beta 2. Beta 3 usa a função isolada upstatus-354-beta3.
+- O campo não tem limite artificial no formulário, mas o armazenamento total segue sujeito ao limite de 500 MB do plano Free. Quota atual não pôde ser consultada; último snapshot de 27/11 é histórico e mostrava Log Ingestion em 53%.
+
+### Estado da candidata
+- Branch beta/3.5.4-beta.3-agenda-reason-chat-library. PR e implantação de runtime ainda pendentes neste checkpoint.
+- Testes manuais pendentes: motivo do Aulão, retorno da fila às 17h, criar/copiar/editar mensagens, trocar visibilidade, avatares e captura apenas de links enviados pelo operador.
+- Não prometer armazenamento infinito: não há limite artificial no formulário, mas existem limites técnicos do serviço e do banco.
 ## 3.5.4-beta.2 (2026-11-30, light-theme hidden-control correction)
 
 ### Corrigido
@@ -11,7 +37,7 @@
 - As demais alterações de agenda e automação da beta anterior são mantidas nesta candidata para permitir novo teste integrado.
 - Implantação de teste: função `upstatus-354-beta2`, v2 ACTIVE, hash `224eaf5cf0060f0a549954ec6b0f199ca015f9ad92be0f3b5d2a067d45bc738b`, no projeto existente de produção, sob rota isolada. GitHub Actions PR #193 run #2410 passou. `/health`, `/api/update-info` e o cabeçalho do instalador confirmaram 3.5.4-beta.2 e namespace `upseller-test`. A função oficial `upstatus` v8 e a Beta 1 `upstatus-354-beta1` v1 permaneceram inalteradas.
 - Instalador beta: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-354-beta2/upstatus.user.js`. A implantação inicial v1 teve erro de codificação UTF-8 no empacotamento manual do userscript, impedindo a ativação. A função foi reimplantada como v2 com codificação UTF-8 correta e payload hexadecimal comparado byte-a-byte com a saída esperada.
-- Aceite visual manual ainda pendente; esta versão não foi promovida para oficial.
+- Ricardo confirmou que a correção visual do Modo Claro funcionou. O teste de restauração da fila às 17h continua pendente; as próximas correções de agenda e biblioteca seguem na 3.5.4-beta.3. Beta 2 permanece preservada como comparação/rollback e não foi promovida para oficial.
 - Não houve migration, alteração de schema, exclusão de dados ou mudança de Storage. Quotas atuais não puderam ser lidas; último snapshot histórico (27/11) mostrava Log Ingestion em 53%.
 
 ## 3.5.4-beta.1 (2026-11-30, agenda automation and permissions)
