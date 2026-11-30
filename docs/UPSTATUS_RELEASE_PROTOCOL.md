@@ -1,4 +1,16 @@
-## 3.5.4-beta.7 (2026-11-30, repository behavior fixes and live team data)
+## 3.5.4 stable promotion — Team library and repository corrections (2026-11-30)
+
+- Ricardo manually tested and explicitly approved Beta 3.5.4-beta.7 for official release.
+- GitHub PR #198 was merged into master by squash as 588de5dfb9317500877a656355452abbef0fa7d0. GitHub Actions master validation run #2479 passed.
+- release.json identifies stable 3.5.4 with an empty preRelease and official URL https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js.
+- Official Supabase Production function upstatus: deployment v9 ACTIVE, verify_jwt=false, source hash 8683116eb3f13d64fbd9506b0c8bc63c32d38729da36c75902ae7fb99d3bd609.
+- Runtime verification: /health returned {ok:true,service:UpStatus,version:3.5.4}; /api/update-info returned version 3.5.4; /api/members returned only Ricardo, Lohan and Guilherme; unauthenticated /api/me correctly returned authenticated:false.
+- The served official installer was fetched successfully; its userscript metadata confirmed @version 3.5.4, namespace upseller, and @updateURL at the official upstatus URL.
+- Beta 3.5.4-beta.7 separate upstatus-354-beta7 v2 remains ACTIVE as a comparison/rollback reference, hash 9a786e332aa8980ec4edba4bd9535856c82daa6d7462bd55ccbb4bfdb91eff8a; it is not the official updater channel. Beta 6 upstatus-354-beta6 v1 remains active in Staging, unchanged.
+- No migration was run. The saved-items table already existed in both databases, with expected columns and RLS; no grants, Storage, Realtime channels or polling loops were changed/added by promotion.
+- Supabase quota telemetry was unavailable. The last historical user-provided snapshot (2026-11-27) showed Log Ingestion 0.53/1 GB (53%); do not treat that as current.
+- The next independent beta target is 3.5.5-beta.1.
+## 3.5.4-beta.7 (2026-11-30, accepted and promoted to stable 3.5.4)
 
 - Branch: `beta/3.5.4-beta.7-library-toggle-public-links-live-roster`, started from Beta 6 HEAD `f02fddbf632902c776d66b9bb041f93967415140`.
 - Shift+X is a toggle: first press opens the repository; second press closes it, including with focus inside its search/editor. Close also removes the Escape listener.
@@ -39,38 +51,33 @@
 
 # UpStatus — Release Protocol & Continuity
 
-## Latest verified checkpoint (2026-11-30, Beta 7 candidate in progress)
-- Official production: 3.5.3, function `upstatus` v8 ACTIVE, hash `be7f556c2533660a78962cbe291c834dfa896c86e8e40617ea732069f0c76036`. Keep it untouched.
-- Beta 6 remains deployed only in Staging: `upstatus-354-beta6` v1 ACTIVE, hash `bebe708dc012b7c405e8fb7953c3fb52062a23095c0dc22876a3e5fa4c4a6464`.
-- Current candidate source branch: `beta/3.5.4-beta.7-library-toggle-public-links-live-roster`, PR #198 Draft, based on Beta 6 HEAD `f02fddbf632902c776d66b9bb041f93967415140`. GitHub Actions #2458 passed on source commit `3ffd3c597e133ab72ae1157ad2d786c773835d38`.
-- Changes in this branch: Shift+X toggle, link-preview alignment, explicit light-theme trigger/search colors, public Team-chat auto-links and duplicate-link promotion.
-- Missing team presence/avatar root cause: Beta 5 and Beta 6 status/profile handlers were compared and are identical. Beta 5 points to live Production data; Beta 6 points to Staging. Production SQL confirms 3 current team profile rows and 3 avatar URLs. Beta 7 now runs in the isolated Production-project function `upstatus-354-beta7` v2 ACTIVE; hash `9a786e332aa8980ec4edba4bd9535856c82daa6d7462bd55ccbb4bfdb91eff8a`.
-- **Deployment gate cleared:** Ricardo authorized the isolated live-data function and Beta 7 v2 is ACTIVE. Never deploy to or modify the official `upstatus` v8 function. Beta 6 Staging and all prior runtime slugs remain unchanged.
-- No new schema or migration; the Production saved-items table already exists with RLS. No new Realtime channel, polling, Storage uploads or success logs.
-- Production is `ACTIVE_HEALTHY`; current quota telemetry is unavailable. Latest historical log-ingestion snapshot remains 53% on 2026-11-27. Do not describe it as live. No new migration, Storage bucket/object, Realtime channel, polling loop, or success log was added by Beta 7.
+## Latest verified checkpoint (2026-11-30, stable 3.5.4)
 
+- Official Production release: 3.5.4, function upstatus v9 ACTIVE, verify_jwt=false, source hash 8683116eb3f13d64fbd9506b0c8bc63c32d38729da36c75902ae7fb99d3bd609. Installer: https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js.
+- Live endpoint verification: /health and /api/update-info return 3.5.4; /api/members exposes only Ricardo, Lohan and Guilherme; unauthenticated /api/me returns authenticated:false; served userscript header is @version 3.5.4, namespace upseller.
+- PR #198 merged into master as 588de5dfb9317500877a656355452abbef0fa7d0; GitHub Actions master validation #2479 passed.
+- Accepted Beta 3.5.4-beta.7 comparison runtime remains upstatus-354-beta7 v2 ACTIVE, hash 9a786e332aa8980ec4edba4bd9535856c82daa6d7462bd55ccbb4bfdb91eff8a, isolated namespace/prefix; it is not the official updater channel.
+- Beta 6 upstatus-354-beta6 v1 remains deployed to Staging and unchanged.
+- Root cause of Beta 6 missing team photos/status: it pointed at isolated Staging, while Beta 5/Beta 6 client/profile code was unchanged. Production contains three team profile rows and avatar URLs.
+- Existing public.upstatus_saved_items table is present in both projects with RLS and expected fields. No new migration ran during stable promotion.
+- No new Realtime channel, polling loop, Storage object or verbose success log was added. Existing batch auto-link writes remain bounded to five links per message.
+- Supabase usage telemetry remains unavailable through connected tools. Last historical Log Ingestion snapshot: 53% on 2026-11-27; do not treat as current.
+- Next independent beta cycle: 3.5.5-beta.1.
 Last reviewed: 2026-11-30
 
 ## Current release state
 
-- Official production version: **3.5.3**; promoted and runtime-verified on 2026-11-30 after Ricardo's explicit approval of the tested beta.
-- GitHub default branch: `master`; promotion merge commit: `7380472327d44ab4951bec12ee04b06445934250` (PR #191); GitHub Actions master validation run #2395 passed.
-- `release.json`: `version=3.5.3`, empty `preRelease`, stable installer `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
-- Official Supabase function: `upstatus`, project `mvjqunhjxkbfcrxkjtgf`, deployment version **8**, status **ACTIVE**, `verify_jwt=false`, source hash `be7f556c2533660a78962cbe291c834dfa896c86e8e40617ea732069f0c76036`.
-- Official `/health` returned `ok:true`, version `3.5.3`; `/api/update-info` returned version `3.5.3`; served userscript reports `@version 3.5.3`, namespace `upseller`, and the official `upstatus` API URL.
-- The production deploy was completed directly through the connected Supabase deployment capability because the GitHub Actions/Supabase CLI deployment path previously returned 403. The production workflow guard is updated to 3.5.3; the CLI authorization issue remains separate and unresolved.
-- Rejected beta: **3.5.3-beta.1** (`beta/3.5.3-beta.1-agenda-api-fix`); it used Staging, so it could not display the official live agenda values and its viewport layout was not accepted.
-- Superseded/rejected candidate: **3.5.4-beta.1**, branch `beta/3.5.4-beta.1-agenda-automation-permissions`, retained as isolated function `upstatus-354-beta1` (v1 ACTIVE) in the production project for traceability. It did not resolve the light-theme visibility issue: the theme CSS applied `display:inline-flex!important` to speaker/screen-share buttons without excluding `.hidden`, overriding the JS visibility state.
-- Superseded visual-fix candidate: **3.5.4-beta.2**, branch `beta/3.5.4-beta.2-light-theme-hidden-controls`, deployed as isolated function `upstatus-354-beta2` deployment **v2 ACTIVE** in the existing production project. Source hash `224eaf5cf0060f0a549954ec6b0f199ca015f9ad92be0f3b5d2a067d45bc738b`. GitHub Actions PR validation run **#2408 passed**. `/health` and `/api/update-info` confirmed `3.5.4-beta.2`; served installer header confirmed namespace `upseller-test` and the Beta 2 route. Ricardo confirmed the visual correction. Do not overwrite Beta2; 17h agenda restoration is being validated in Beta3.
-- Existing production live-integration function `upstatus-test` remains ACTIVE at deployment version **4**, `3.5.0-beta.5`, hash `71c0446cfb0608b831088f8782f883198758561f809c496e82f0ed7c77f798b7`; it is not used or overwritten.
-- Legacy `3.5.1-beta.2` remains in the dedicated production-project function `upstatus-351-test` (v1) and is retained for traceability. The accepted `3.5.3-beta.2` comparison runtime is `upstatus-353-beta2` (v1), with its own local prefix `upstatus_353_beta2_`; it is not an active candidate.
-- Legacy 3.5.1-beta.2 installer: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-351-test/upstatus.user.js`.
-- Accepted 3.5.3-beta.2 comparison installer: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-353-beta2/upstatus.user.js`.
-- Official function `upstatus` v8 and Beta 5 function `upstatus-test` v4 must not be modified without a new approved release. The Staging Beta 1 function `upstatus-test` v8 is also left intact.
-- Last user-provided quota screenshot currently available (2026-11-27): Egress 0.56/5 GB (11.2%); DB 38/500 MB (7.6%); MAU 0/50,000; Storage 0/1 GB; Log Ingestion 0.53/1 GB (53%); Log Query 1.37/100 GB (1.37%). This is a historical snapshot, not live telemetry. Current quota consumption was not available through the connected Supabase tools during the 3.5.3 deployment.
-- Recheck current quota usage before any future usage-intensive changes. Log Ingestion was above the 50% alert threshold but below the 60% investigation threshold in the last supplied screenshot.
-- Never infer runtime state from GitHub alone. Recheck the function metadata and public health/update endpoints before future release claims.
-
+- Official Production version: 3.5.4, promoted after Ricardo's explicit manual test and approval of Beta 3.5.4-beta.7.
+- GitHub default branch: master; PR #198 merged as 588de5dfb9317500877a656355452abbef0fa7d0; GitHub Actions master validation run #2479 passed.
+- release.json: version=3.5.4, empty preRelease, official installer https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js.
+- Official Supabase function: upstatus, project mvjqunhjxkbfcrxkjtgf, deployment v9 ACTIVE, verify_jwt=false, source hash 8683116eb3f13d64fbd9506b0c8bc63c32d38729da36c75902ae7fb99d3bd609.
+- Official /health and /api/update-info return 3.5.4. Served userscript metadata confirms @version 3.5.4, namespace upseller, and the official update URL. /api/members remains allowlisted to Ricardo, Lohan and Guilherme.
+- Beta 3.5.4-beta.7 comparison function upstatus-354-beta7 remains ACTIVE v2 with hash 9a786e332aa8980ec4edba4bd9535856c82daa6d7462bd55ccbb4bfdb91eff8a and its own upseller-test namespace/prefix. It is not the official update URL.
+- Beta 6 remains deployed in Staging as upstatus-354-beta6 v1 ACTIVE; unchanged.
+- Existing Production integration runtimes retained for traceability include upstatus-test v4, upstatus-351-test and upstatus-353-beta2. Do not overwrite these without a separate release/retirement plan.
+- Production and Staging projects are ACTIVE_HEALTHY. Current Free-plan quota totals could not be read; the last user-provided 2026-11-27 snapshot is historical only (Log Ingestion 53%, Egress 11.2%, DB 7.6%, Storage 0%, Log Query 1.37%).
+- No new migration was run for 3.5.4; the saved-items table already exists in both databases with RLS. No new Realtime channel, Storage object, or polling loop was introduced.
+- Next independent beta target: 3.5.5-beta.1. Derive its runtime/branch from fresh repository and Supabase inspection before starting work.
 ## 3.5.4-beta.1 rejection record (2026-11-30)
 
 - The candidate was not accepted for the light-theme control visibility fix. The room action buttons for received audio and screen sharing were still visible while the voice room was empty.
