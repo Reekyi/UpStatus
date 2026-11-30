@@ -6,20 +6,13 @@ For every new AI-assisted task, first read [`AGENTS.md`](AGENTS.md), then [`docs
 
 ## Current release checkpoint
 
-- Candidate 3.5.4-beta.5 is deployed to isolated runtime `upstatus-354-beta5` v1 ACTIVE (hash `418926e5c455e6d56100f6b5ca73b216acfbb665bda2150bfb67ca0f60381c69`). It adds the internal team-chat text repository button + Shift+X and optional waiting-screen caption reset when removing custom artwork. GitHub Actions #2437 passed; manual browser acceptance remains pending.
-
-- New candidate under development: **3.5.4-beta.5**, branch `beta/3.5.4-beta.5-team-chat-repository`. It adds the existing text/link repository to the UpStatus internal team chat (separate from the media-library folder button), with `Shift+X` shortcut. Not deployed or accepted yet; stable 3.5.3 is unchanged.
-
-- Current official production version: **3.5.3**, runtime verified on 2026-11-30; production Edge Function `upstatus` deployment v8, ACTIVE.
-- Superseded candidate: 3.5.4-beta.1, branch beta/3.5.4-beta.1-agenda-automation-permissions, retained as separate live-data function upstatus-354-beta1 (v1 ACTIVE). It did not resolve the light-theme visibility defect because a higher-specificity CSS rule overrode the `.hidden` state.
-- Beta 3.5.4-beta.2: Ricardo confirmou que a correção visual do Modo Claro funcionou. Runtime de comparação preservado em upstatus-354-beta2 v2 ACTIVE; não sobrescrever nem promover. A restauração da fila do Aulão às 17h ainda aguarda teste manual.
-- Candidata atual para teste: 3.5.4-beta.3, branch beta/3.5.4-beta.3-agenda-reason-chat-library; PR #194 Draft, validação #2415 passou. Runtime upstatus-354-beta3 v1 ACTIVE, hash fd6174adf2f1cefa2b8810205ba412099af33957af488fe4a828a755da291945. Instalador: https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-354-beta3/upstatus.user.js. Corrige motivo do Aulão para Em aula aberta e adiciona biblioteca de mensagens/links no chat nativo. Tabela upstatus_saved_items com RLS e grants exclusivos para service_role. Testes no navegador ainda pendentes.
-- Stable 3.5.3 includes Sale Smartly native status synchronization, the official live team agenda, corrected API routing to upstatus, and viewport-responsive agenda layout. The 3.5.4 beta cycle adds open team editing for training/Aulão, Ricardo's cross-member lunch administration, and explicit failure tracking/retry for native Sale Smartly agenda transitions.
-- Legacy `3.5.1-beta.2` function `upstatus-351-test` remains ACTIVE for traceability. The accepted 3.5.3 beta used namespace `upseller-test` and local prefix `upstatus_353_beta2_`.
-- Existing production Beta 5 `upstatus-test` remains ACTIVE at deployment v4, `3.5.0-beta.5`. It is not overwritten.
-- The official 3.5.3 installer is `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`. Installations from 3.4.7 onward are covered by updater version-comparison regression tests.
-- Beta 3.5.4-beta.1 attempted to hide inactive floating call controls but left the voice-room action buttons visible in light mode. Beta 3.5.4-beta.2 corrected the CSS cascade by applying visual display rules only to controls without `.hidden`; Ricardo confirmed this visual fix works. Agenda restoration at 17h still needs manual confirmation in Beta 3.5.4-beta.3.
-- This checkpoint was verified against GitHub and the production runtime on 2026-11-30.
+- Official stable release: **3.5.3**. Production runtime `upstatus` v8 remains ACTIVE and unchanged.
+- Current candidate: **3.5.4-beta.6**, branch `beta/3.5.4-beta.6-library-polish-auto-links`, PR #197 Draft. GitHub Actions #2451 passed.
+- Beta 6 is deployed only to the existing Staging project `akbgmmpnnpwcwgcfrltw`, function `upstatus-354-beta6` v1 ACTIVE; source hash `bebe708dc012b7c405e8fb7953c3fb52062a23095c0dc22876a3e5fa4c4a6464`.
+- Staging-only migration `20261130192944 create_upstatus_saved_items_beta6_staging` created `public.upstatus_saved_items` with RLS; no Production migration or beta deployment.
+- Changes: repository follows light/dark theme, Shift+X works globally on authenticated UpStatus pages, sent text-chat links are auto-saved in one batch (up to five), and cards show favicon + resolved/fallback title + compact URL. Automatic items remain private by default.
+- Installer for testing: `https://akbgmmpnnpwcwgcfrltw.supabase.co/functions/v1/upstatus-354-beta6/upstatus.user.js`.
+- Manual browser acceptance by Ricardo remains pending. Do not merge/promote stable 3.5.3 without explicit approval.
 
 ## Supabase environments
 
