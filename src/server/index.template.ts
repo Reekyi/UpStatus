@@ -336,10 +336,10 @@ function repositoryCleanAutoLinkTitle(rawTitle:string,rawUrl:string):string{
   if(!title||title.length>160||/^(sign in|log in|login|google accounts|google drive|google sheets|google docs|google slides|dingtalk|loading|access denied|link enviado)(?:\b|\s|$)/i.test(title))return fallback;
   return title.slice(0,120);
 }
-async function repositoryPromoteAutoLink(existing:any,name:string,title:string){
+async function repositoryPromoteAutoLink(existing:any,name:string,title:string,visibility:string){
   const currentTitle=String(existing.title||"");
   const update:any={};
-  if(existing.visibility!=="public")update.visibility="public";
+  if(visibility==="public"&&existing.visibility!=="public")update.visibility="public";
   if(title&&title!==currentTitle&&(!currentTitle||/^link enviado\s*[·-]/i.test(currentTitle)))update.title=title;
   if(!Object.keys(update).length)return existing;
   update.updated_at=new Date().toISOString();
@@ -353,6 +353,7 @@ async function repositoryAutoLinkRoute(req:Request,name:string){
   if(req.method!=="POST")return response({error:"Método não permitido."},405);
   const p:any=await readBody(req);
   const incoming:Array<any>=Array.isArray(p.links)?p.links.slice(0,5):[{url:p.url,title:p.title}];
+  const visibility=p.visibility==="public"?"public":"private";
   if(!incoming.length)return response({error:"Nenhum link válido foi enviado."},400);
   const saved:any[]=[];let invalidCount=0;
   for(const entry of incoming){
@@ -364,12 +365,12 @@ async function repositoryAutoLinkRoute(req:Request,name:string){
       .eq("created_by",name).eq("kind","link").eq("source","auto").eq("url_key",parsed.key).maybeSingle();
     if(lookupError)throw lookupError;
     if(existing){
-      const published=await repositoryPromoteAutoLink(existing,name,title);
+      const published=await repositoryPromoteAutoLink(existing,name,title,visibility);
       saved.push(repositoryItem(published));continue;
     }
     const {data,error}=await db.from("upstatus_saved_items").insert({
       kind:"link",title,content:parsed.url,url:parsed.url,url_key:parsed.key,
-      visibility:"public",created_by:name,source:"auto",updated_at:new Date().toISOString()
+      visibility,created_by:name,source:"auto",updated_at:new Date().toISOString()
     }).select("id,kind,title,content,url,visibility,created_by,source,created_at,updated_at").single();
     if(error){
       if(error.code==="23505"){
@@ -378,7 +379,7 @@ async function repositoryAutoLinkRoute(req:Request,name:string){
           .eq("created_by",name).eq("kind","link").eq("source","auto").eq("url_key",parsed.key).maybeSingle();
         if(duplicateError)throw duplicateError;
         if(duplicate){
-          const published=await repositoryPromoteAutoLink(duplicate,name,title);
+          const published=await repositoryPromoteAutoLink(duplicate,name,title,visibility);
           saved.push(repositoryItem(published));continue;
         }
       }
