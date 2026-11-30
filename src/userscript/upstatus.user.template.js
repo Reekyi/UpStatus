@@ -4015,7 +4015,7 @@ function chatAvatarPresence(name){
   }
 
   // Biblioteca de mensagens e links da conversa nativa do Sale Smartly.
-  var upStatusSaleLibrary={button:null,overlay:null,view:"all",items:[],editing:null,loading:false,offset:0,hasMore:false,search:""};
+  var upStatusSaleLibrary={button:null,overlay:null,headerObserver:null,view:"all",items:[],editing:null,loading:false,offset:0,hasMore:false,search:""};
   function upStatusSaleLibraryEl(tag,cls,text){
     var el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;
   }
@@ -4033,23 +4033,19 @@ function chatAvatarPresence(name){
       button.type="button";button.className="upstatus-sale-library-trigger";
       button.title="Biblioteca de mensagens e links";button.setAttribute("aria-label",button.title);
       button.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5v-17Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M5 4.5v17M9 7h7M9 10.5h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
-      button.style.cssText="position:relative;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;min-width:34px;padding:0;border:0;border-radius:5px;background:#1767c8;color:#fff;box-shadow:0 2px 7px rgba(0,0,0,.18);cursor:pointer;z-index:1;line-height:1;box-sizing:border-box;flex:0 0 34px;margin:0 6px 0 0;";
+      button.style.cssText="display:inline-flex!important;visibility:visible!important;opacity:1!important;position:relative;align-items:center;justify-content:center;width:34px;height:34px;min-width:34px;max-width:34px;padding:0;border:0;border-radius:5px;background:#1767c8;color:#fff;box-shadow:0 2px 7px rgba(0,0,0,.18);cursor:pointer;z-index:2147483000;line-height:1;box-sizing:border-box;flex:0 0 34px;margin:0 6px 0 0;order:9999;";
       button.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();upStatusSaleLibraryOpen();});
       upStatusSaleLibrary.button=button;
     }
-    var reference=upStatusSaleChatClose.button&&header.contains(upStatusSaleChatClose.button)?upStatusSaleChatClose.button:upStatusSaleFindEndButton(header);
-    if(!reference){
-      var candidates=Array.from(header.querySelectorAll("button,[role=button]")).filter(function(el){
-        return el!==upStatusSaleLibrary.button&&!el.classList.contains("upstatus-sale-chat-close")&&!el.closest("#upstatus-root")&&el.getBoundingClientRect().width>=20;
-      });
-      candidates.sort(function(a,b){return a.getBoundingClientRect().right-b.getBoundingClientRect().right;});
-      reference=candidates[candidates.length-1]||null;
-    }
+    var reference=upStatusSaleChatClose.button&&header.contains(upStatusSaleChatClose.button)?upStatusSaleChatClose.button:null;
     if(reference&&reference.parentElement){
-      if(upStatusSaleLibrary.button.parentElement!==reference.parentElement||upStatusSaleLibrary.button.nextElementSibling!==reference){
-        reference.parentElement.insertBefore(upStatusSaleLibrary.button,reference);
-      }
-    }else if(upStatusSaleLibrary.button.parentElement!==header)header.appendChild(upStatusSaleLibrary.button);
+      reference.parentElement.insertBefore(upStatusSaleLibrary.button,reference);
+    }else if(upStatusSaleLibrary.button.parentElement!==header){
+      header.appendChild(upStatusSaleLibrary.button);
+    }
+    upStatusSaleLibrary.button.style.setProperty("display","inline-flex","important");
+    upStatusSaleLibrary.button.style.setProperty("visibility","visible","important");
+    upStatusSaleLibrary.button.style.setProperty("opacity","1","important");
   }
   function upStatusSaleLibraryClose(){
     if(upStatusSaleLibrary.overlay){upStatusSaleLibrary.overlay.remove();upStatusSaleLibrary.overlay=null;}
