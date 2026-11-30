@@ -482,15 +482,18 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
         var available=store.$state&&store.$state.canSelectOnlineStatuses;
         if(Array.isArray(available)&&available.indexOf(code)<0)throw new Error('O Sale Smartly não permite este status nas condições atuais da fila. Verifique se a fila está ativa.');
         if(String(store.$state.onlineStatus)===code){
-          var already=applySaleSmartlyStatusVisual(code,memberName);
-          if(!already.updated)throw new Error(already.error||'O status atual da Store do Sale Smartly não pôde ser confirmado.');
-          return already;
+          return {updated:true,updatedFields:1,status:code,alreadyApplied:true};
         }
         upStatusMarkExpected(code);
         await store.switchOnlineStatus({online_status:code,event_type:'0'});
-        var visual=applySaleSmartlyStatusVisual(code,memberName);
-        if(!visual.updated)throw new Error(visual.error||'A Store nativa não confirmou a atualização visual.');
-        return visual;
+        var deadline=Date.now()+6000;
+        while(Date.now()<deadline){
+          if(String(store.$state.onlineStatus)===code){
+            return {updated:true,updatedFields:1,status:code};
+          }
+          await new Promise(function(resolve){setTimeout(resolve,200);});
+        }
+        throw new Error('O Sale Smartly não confirmou a mudança da fila para o status solicitado. Verifique se a fila está ativa e se a sessão está conectada.');
       }
       document.addEventListener('UPSTATUS_APPLY_VISUAL',function(e){
         var detail=e.detail||{},name=String(detail.member||''),status=String(detail.status||'');
