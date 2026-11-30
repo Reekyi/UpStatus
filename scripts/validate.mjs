@@ -50,14 +50,14 @@ assert(prodUser.includes("var CLOUD_SERVER='https://mvjqunhjxkbfcrxkjtgf.supabas
 assert(headerValue(prodUser,"namespace")==="upseller","production namespace mismatch");
 assert(headerValue(testUser,"namespace")==="upseller-test","test namespace mismatch");
 assert(headerValue(prodUser,"updateURL").includes("/upstatus/upstatus.user.js"),"production updateURL mismatch");
-assert(headerValue(testUser,"updateURL").includes("/upstatus-354-beta6/upstatus.user.js"),"test updateURL mismatch");
+assert(headerValue(testUser,"updateURL").includes("/upstatus-354-beta7/upstatus.user.js"),"Beta 7 updateURL must point at its own isolated function");
 assert(headerValue(prodUser,"run-at")==="document-end"&&headerValue(testUser,"run-at")==="document-end","userscript must wait until the page DOM is ready");
 for(const artifact of [prodUser,testUser]){
   assert(artifact.includes("function requestUpdateText(url){"),"updater must use the Tampermonkey request helper");
   assert(artifact.includes("GM_xmlhttpRequest({"),"updater must use GM_xmlhttpRequest to avoid page fetch/CORS failures");
   assert(artifact.includes("timeout:20000"),"updater requests must have a bounded timeout");
   assert(artifact.includes("function openUpdate(url)"),"updater must open the URL verified from the release manifest");
-  assert(artifact.includes("mvjqunhjxkbfcrxkjtgf")&&artifact.includes("upstatus-354-beta3")&&artifact.includes("upstatus-354-beta6")&&artifact.includes("upstatus-353-beta2"),"updater must retain previous isolated beta routes and allow the new Beta 6 route on the live Supabase project");
+  assert(artifact.includes("mvjqunhjxkbfcrxkjtgf")&&artifact.includes("upstatus-354-beta3")&&artifact.includes("upstatus-354-beta6")&&artifact.includes("upstatus-354-beta7")&&artifact.includes("upstatus-353-beta2"),"updater must retain previous isolated beta routes and allow the new Beta 7 route on the live Supabase project");
   assert(artifact.includes("showUpdatePrompt(served,url)"),"update prompt must preserve the verified script URL");
   assert(artifact.includes("function(){openUpdate(url)}"),"manual update button must use the verified script URL");
   assert(!artifact.includes("fetch('https://raw.githubusercontent.com/Reekyi/UpStatus/master/release.json"),"updater must not use page-context fetch for its manifest");
@@ -65,13 +65,13 @@ for(const artifact of [prodUser,testUser]){
 
 assert(!testUser.includes("/functions/v1/upstatus/upstatus.user.js"),"test userscript contains production updateURL");
 assert(prodUser.includes("var key='upstatus_screen_share_beta8_';"),"production storage prefix mismatch");
-assert(testUser.includes("var key='upstatus_354_beta6_';"),"Beta 3.5.4-beta.6 local storage prefix mismatch");
+assert(testUser.includes("var key='upstatus_354_beta7_';"),"Beta 3.5.4-beta.7 local storage prefix mismatch");
 assert(prodUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-live-3-1-1-beta10';"),"production realtime topic compatibility check");
 assert(testUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-live-3-1-1-beta10';"),"3.5.4-beta.6 must share the live-team Realtime topic");
 assert(prodUser.includes("var UP_REALTIME_URL='https://mvjqunhjxkbfcrxkjtgf.supabase.co';"),"Production Realtime must point to the active Supabase project");
-assert(testUser.includes("var UP_REALTIME_URL='https://akbgmmpnnpwcwgcfrltw.supabase.co';"),"3.5.4-beta.6 Realtime must point to Staging");
+assert(testUser.includes("var UP_REALTIME_URL='https://mvjqunhjxkbfcrxkjtgf.supabase.co';"),"3.5.4-beta.7 Realtime must share the live Production project");
 assert(!prodUser.includes("dlfvkawaiqduhlazsszm.supabase.co")&&!testUser.includes("dlfvkawaiqduhlazsszm.supabase.co"),"Obsolete Supabase host must not remain in generated clients");
-assert(testUser.includes("var UP_REALTIME_KEY='sb_publishable_YZKmAyA19mkOfByJ5Y-Cmg_VbNnNkbA';"),"3.5.4-beta.6 Realtime must use the Staging project's publishable key");
+assert(testUser.includes("var UP_REALTIME_KEY='sb_publishable_4_dLUWGGqyPP0prupYq8Jw_DTLJ2FlQ';"),"3.5.4-beta.7 Realtime must use the live project's publishable key");
 assert(prodUser.includes("var UP_REALTIME_KEY='sb_publishable_4_dLUWGGqyPP0prupYq8Jw_DTLJ2FlQ';"),"Production build must retain the active project's enabled publishable key");
 
 assert(prodUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-3-1-1-beta9-2-ringtone-stop-v1';"),"production ringtone channel mismatch");
