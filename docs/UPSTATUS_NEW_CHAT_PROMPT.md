@@ -18,10 +18,10 @@
 - Candidata em desenvolvimento: **3.5.4-beta.7**, branch `beta/3.5.4-beta.7-library-toggle-public-links-live-roster`, PR #198 Draft, criada sobre o HEAD Beta 6 `f02fddbf632902c776d66b9bb041f93967415140`. GitHub Actions #2458 passou no commit `3ffd3c597e133ab72ae1157ad2d786c773835d38`.
 - Escopo: Shift+X abre/fecha a biblioteca; corrige margem duplicada nos previews; botão e busca do repositório recebem estilos explícitos no modo claro; links enviados no Chat da equipe são públicos; reenvio promove auto-links pessoais existentes para público.
 - A investigação confirmou que os handlers de status/perfis e a lógica cliente de presença/avatares são iguais entre Beta 5 e Beta 6. A diferença é o ambiente: Beta 6 usa Staging, que não possui fotos de perfil e dados reais da equipe. Beta 7 está configurada para usar uma nova função isolada `upstatus-354-beta7` no projeto Production, mantendo namespace e prefixo local próprios.
-- **A função Beta 7 não foi implantada.** O deploy no projeto Production compartilha o banco real da equipe e exige autorização explícita de Ricardo. A função oficial `upstatus` v8 não pode ser modificada.
-- Nenhuma migration nova está prevista; não duplicar a tabela existente nem alterar RLS.
+- **Beta 7 implantada:** função isolada `upstatus-354-beta7` v1 ACTIVE no projeto Production, hash `f9aef6c76e90fb742e14514ad2016011850422e7051d863c5aebc9eab7963539`. `/health` e `/api/update-info` confirmam `3.5.4-beta.7`; `/api/me` sem token retorna `authenticated:false`. Instalador: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-354-beta7/upstatus.user.js`. A função oficial `upstatus` v8 continua intocada.
+- Nenhuma migration nova foi executada. A tabela `public.upstatus_saved_items` já existe em Production com RLS ativo, sem SELECT para anon/authenticated e SELECT para service_role. Existem 3 perfis da equipe e 3 avatares cadastrados.
 - Quota mensal atual não foi disponibilizada pelas ferramentas. O último snapshot histórico (27/11/2026) indicava Log Ingestion em 53%; não trate esse valor como atual.
-- PR e execução de validação da Beta 7 ainda serão registrados após criação e execução do CI. Não mesclar nem promover para estável sem aprovação explícita.
+- PR #198 permanece Draft. GitHub Actions #2462 passou no HEAD final `6f0ac7e4e49e974447eead1d9a01242e8d26583d`. O teste manual no Sale Smartly ainda precisa ser feito; não mesclar nem promover para estável sem aprovação explícita.
 
 ## Checkpoint histórico de 27/11/2026 (não usar como estado atual)
 - Oficial até a última verificação: **3.5.0**; a promoção estável aprovada para **3.5.2** aguarda a execução/verificação do workflow de produção.
