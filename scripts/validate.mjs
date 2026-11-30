@@ -14,10 +14,10 @@ const testVersion="3.5.3-beta.2";
 const stableVersion=preRelease?"3.5.0":baseVersion;
 const liveProject="mvjqunhjxkbfcrxkjtgf";
 const betaFunction="upstatus-353-beta2";
-assert(baseVersion==="3.5.2"&&preRelease===""&&stableVersion==="3.5.2","Stable release manifest must identify 3.5.2 without a prerelease suffix");
+assert(baseVersion==="3.5.3"&&preRelease===""&&stableVersion==="3.5.3","Stable release manifest must identify 3.5.2 without a prerelease suffix");
 assert(release.scriptUrl==="https://"+liveProject+".supabase.co/functions/v1/upstatus/upstatus.user.js","Stable manifest must point to the official production installer");
 const productionWorkflow=fs.readFileSync(path.join(ROOT,".github/workflows/deploy-production.yml"),"utf8");
-assert(productionWorkflow.includes("r.version !== '3.5.2'")&&!productionWorkflow.includes("r.version !== '3.5.0'"),"Production workflow guard must allow only the approved stable 3.5.2 release");
+assert(productionWorkflow.includes("r.version !== '3.5.3'")&&!productionWorkflow.includes("r.version !== '3.5.0'"),"Production workflow guard must allow only the approved stable 3.5.3 release");
 
 const prodFn=fs.readFileSync(path.join(ROOT,"supabase/functions/upstatus/index.ts"),"utf8");
 const testFn=fs.readFileSync(path.join(ROOT,"supabase/functions/upstatus-353-beta2/index.ts"),"utf8");
@@ -27,15 +27,15 @@ function assert(ok,msg){if(!ok)throw new Error("VALIDATION FAILED: "+msg);}
 function headerValue(text,name){const m=text.match(new RegExp("^// @"+name+"\\s+(.+)$","m"));return m?m[1].trim():"";}
 function decodeHex(code){const m=code.match(/const USERSCRIPT_HEX = "([0-9a-f]+)";/i);assert(m,"USERSCRIPT_HEX missing");return Buffer.from(m[1],"hex").toString("utf8");}
 function checkSyntax(text,label){new vm.Script(text,{filename:label});}
-assert(headerValue(prodUser,"version")===stableVersion,"production userscript must match the approved 3.5.2 stable release");
+assert(headerValue(prodUser,"version")===stableVersion,"production userscript must match the approved 3.5.3 stable release");
 const updaterStart=prodUser.indexOf("function versionParts(v){");
 const updaterEnd=prodUser.indexOf("var updatePromptShown",updaterStart);
 assert(updaterStart>=0&&updaterEnd>updaterStart,"Updater version comparison helper must exist in the stable artifact");
 const updaterHelpers=prodUser.slice(updaterStart,updaterEnd);
 const stableVersionCompare=new Function(updaterHelpers+";return compareVersions;")();
-assert(stableVersionCompare("3.5.2","3.4.7")>0,"UpStatus 3.5.2 must be offered to installations starting at 3.4.7");
-assert(stableVersionCompare("3.5.2","3.4.8")>0&&stableVersionCompare("3.5.2","3.5.0")>0,"UpStatus 3.5.2 must remain newer than every supported 3.4.7+ baseline before 3.5.2");
-assert(stableVersionCompare("3.5.2","3.5.2")===0,"The updater must not prompt an already updated 3.5.2 installation");
+assert(stableVersionCompare("3.5.3","3.4.7")>0,"UpStatus 3.5.2 must be offered to installations starting at 3.4.7");
+assert(stableVersionCompare("3.5.3","3.4.8")>0&&stableVersionCompare("3.5.3","3.5.2")>0,"UpStatus 3.5.2 must remain newer than every supported 3.4.7+ baseline before 3.5.2");
+assert(stableVersionCompare("3.5.3","3.5.3")===0,"The updater must not prompt an already updated 3.5.2 installation");
 assert(headerValue(testUser,"version")===testVersion,"test userscript version mismatch");
 assert(prodUser.includes("var CLOUD_SERVER='https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus'"),"stable API requests must target the official upstatus function, not the screen-share function");
 assert(headerValue(prodUser,"namespace")==="upseller","production namespace mismatch");
@@ -69,7 +69,7 @@ assert(prodUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-3-1-1-b
 assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-3-1-1-beta9-2-ringtone-stop-v1';"),"Beta 2 must share live-team ringtone coordination");
 assert(prodUser.includes("var upRingtoneStorageKey='upstatus_screen_share_beta8_ringtone_stop_bus';"),"production ringtone storage mismatch");
 assert(testUser.includes("var upRingtoneStorageKey='upstatus_screen_share_beta8_ringtone_stop_bus';"),"Beta 2 must share live-team ringtone storage coordination");
-assert(prodFn.includes('const VERSION = "'+stableVersion+'";'),"production backend must remain on official 3.5.0");
+assert(prodFn.includes('const VERSION = "'+stableVersion+'";'),"production backend must remain on official 3.5.3");
 assert(testFn.includes('const VERSION = "'+testVersion+'";'),"test backend version mismatch");
 assert(prodFn.includes('const marker="/upstatus";'),"production path marker mismatch");
 assert(testFn.includes('const marker="/upstatus-353-beta2";'),"Beta 2 backend path marker mismatch");
@@ -306,4 +306,4 @@ assert(agendaWeekStartTest("2026-11-30")==="2026-11-30"&&agendaWeekStartTest("20
 
 assert(testUser.includes("upstatus-beta2-agenda-viewport-layout")&&testUser.includes("position:fixed!important")&&testUser.includes("min-height:0!important"),"Beta 3.5.3 agenda must fit the viewport without minimum-height overflow");
 assert(testUser.includes("flex-direction:row!important"),"Beta 3.5.3 agenda title header must stay horizontal");
-console.log("Validation OK: PROD "+stableVersion+" / TEST "+testVersion+" (3.5.2 stable; 3.5.3-beta.2 live-data candidate)");
+console.log("Validation OK: PROD "+stableVersion+" / TEST "+testVersion+" (3.5.3 stable; 3.5.3-beta.2 accepted live-data beta)");
