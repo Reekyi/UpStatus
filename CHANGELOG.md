@@ -1,3 +1,26 @@
+## 3.5.3 (2026-11-30, stable release)
+
+### Corrigido
+- A beta anterior foi rejeitada: ela usava o projeto Staging, que não contém a programação real da equipe, por isso a agenda aparecia vazia.
+- A nova beta usa a função isolada `upstatus-353-beta2` no projeto de produção, compartilhando o banco e o canal Realtime oficiais sem substituir a função estável `upstatus`.
+- Isola namespace e prefixo local da beta e mantém o canal Realtime existente para interoperabilidade com a equipe.
+- Corrige o layout da agenda para posicionamento seguro em relação à viewport, altura rolável em telas baixas/estreitas e cabeçalho horizontal com ícone/título/data.
+- Corrige a allowlist de atualização para reconhecer o novo endpoint beta no projeto Supabase de produção.
+
+### Segurança e escopo
+- Nenhuma migration, alteração de schema, exclusão de dados ou mudança em Storage.
+- A função oficial `upstatus` permanece intacta. Esta é uma Edge Function beta separada para teste com dados reais.
+- A versão estável utiliza o banco, a agenda e o canal Realtime oficiais. Os testes de aceitação foram concluídos por Ricardo com o instalador beta 3.5.3-beta.2 antes da promoção.
+- Deploy Staging/Production: função `upstatus-353-beta2` v1 ACTIVE, source hash `980b8f3aebe58003e6080a06f6360bc88b0e048eb432784637dbede906de0648`. `/health` e `/api/update-info` confirmaram `3.5.3-beta.2`; o userscript servido confirmou a versão, namespace `upseller-test` e URL de atualização; o manifesto beta aponta para a mesma função. `/api/agenda` sem sessão retornou 401, como esperado pelo gate de login. GitHub Actions validation run #2388 passou.
+
+## 3.5.3-beta.1 (2026-11-30, agenda API routing fix)
+
+### Corrigido
+- Corrige o endereço base de API embutido no userscript estável: as chamadas de API passam a apontar para a Edge Function `upstatus`, em vez da função separada de screen-share, que não possui as rotas da agenda.
+- Adiciona teste de regressão no validador para garantir que o userscript estável use o endpoint oficial da API.
+- Beta de validação isolada em Staging, função `upstatus-353-beta1`, namespace e armazenamento próprios. Nenhuma alteração na função oficial ou nos dados de produção.
+- Staging v1 ACTIVE; `/health` e `/api/update-info` confirmaram `3.5.3-beta.1`; o userscript servido confirmou namespace `upseller-test` e API base no próprio Staging. `/api/agenda` sem sessão retornou 401 esperado, confirmando a rota em vez de 404. GitHub Actions #2384 passou.
+
 ## 3.5.2 (2026-11-27, approved stable release)
 
 ### Sale Smartly status synchronization

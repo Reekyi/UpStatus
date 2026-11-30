@@ -7,13 +7,15 @@ Last reviewed: 2026-11-30
 - Official production version: **3.5.2**; promoted and runtime-verified on 2026-11-30 using the connected Supabase deployment tool after the GitHub Actions CLI deploy returned 403.
 - GitHub default branch: `master`; official release merge commit: `a9019ada2ab4dae05540520eda04211b38a301c7` (PR #184).
 - `release.json`: `version=3.5.2`, empty `preRelease`, stable installer `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
-- Official Supabase function: `upstatus`, project `mvjqunhjxkbfcrxkjtgf`, deployment version **6**, status **ACTIVE**, `verify_jwt=false`, source hash `d4127ecf63de3e26901d4d4b306f03da38114605dfac1ef4ca2505b6e39240b9`.
+- Official Supabase function: `upstatus`, project `mvjqunhjxkbfcrxkjtgf`, deployment version **7**, status **ACTIVE**, `verify_jwt=false`, source hash `247debddd99c7eb88f65bc04656b1b1483eab3f324e6caf7317d4f654cffa6b7`.
 - Official `/health` returned `ok:true`, version `3.5.2`; `/api/update-info` returned version `3.5.2` and the matching stable update route. Served userscript reports `@version 3.5.2`, namespace `upseller`.
-- Active candidate: **3.5.1-beta.2**, branch `beta/3.5.1-beta.2-agenda-status-mirror`, separate from master. (Stable 3.5.2 promotion does not close that isolated beta record.)
+- Rejected beta: **3.5.3-beta.1** (`beta/3.5.3-beta.1-agenda-api-fix`); it used Staging, so it could not display the official live agenda values and its viewport layout was not accepted.
+- Active candidate: **3.5.3-beta.2**, branch `beta/3.5.3-beta.2-live-agenda-responsive`, deployed as isolated function `upstatus-353-beta2` in the production project to share the existing live DB and Realtime without overwriting stable `upstatus`.
 - Existing production live-integration function `upstatus-test` remains ACTIVE at deployment version **4**, `3.5.0-beta.5`, hash `71c0446cfb0608b831088f8782f883198758561f809c496e82f0ed7c77f798b7`; it is not used or overwritten.
-- Beta 2 uses a new dedicated production-project function `upstatus-351-test` in project `mvjqunhjxkbfcrxkjtgf`. It shares production DB, Storage, profiles, chat and established Realtime/ringtone coordination to expose the live team data, while keeping a separate Edge Function route, userscript namespace `upseller-test`, updater manifest and local storage prefix `upstatus_351_beta2_`.
-- The beta installer URL is `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-351-test/upstatus.user.js`.
-- Official function `upstatus` v6 and Beta 5 function `upstatus-test` v4 must not be modified. The Staging Beta 1 function `upstatus-test` v8 is also left intact.
+- Legacy `3.5.1-beta.2` remains in the dedicated production-project function `upstatus-351-test` (v1) and is retained for traceability. The current candidate is `3.5.3-beta.2` at `upstatus-353-beta2` (v1), with its own local prefix `upstatus_353_beta2_`.
+- Legacy 3.5.1-beta.2 installer: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-351-test/upstatus.user.js`.
+- Current 3.5.3-beta.2 installer: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-353-beta2/upstatus.user.js`.
+- Official function `upstatus` v7 and Beta 5 function `upstatus-test` v4 must not be modified. The Staging Beta 1 function `upstatus-test` v8 is also left intact.
 - Last user-provided quota screenshot before official deploy (2026-11-27): Egress 0.56/5 GB (11.2%); DB 38/500 MB (7.6%); MAU 0/50,000; Storage 0/1 GB; Log Ingestion 0.53/1 GB (53%); Log Query 1.37/100 GB (1.37%). This is a pre-deploy snapshot, not live post-deploy telemetry.
 - Recheck current quota usage before any future usage-intensive changes. Log Ingestion was above the 50% alert threshold but below the 60% investigation threshold in the last supplied screenshot.
 - Never infer runtime state from GitHub alone. Recheck the function metadata and public health/update endpoints before future release claims.
@@ -209,3 +211,32 @@ Log ingestion is the current pressure point: nearly half of its monthly allowanc
 - Verification: `/health` returned `{ok:true,service:UpStatus,version:3.5.2}`; `/api/update-info` returned version 3.5.2; served userscript header reports `@version 3.5.2` and namespace `upseller`.
 - No database migration, deletion, Storage change, or beta-function deployment was made. Supabase quota metrics were not live-readable during this promotion; the last supplied quota snapshot remains historical only.
 - The production GitHub workflow authentication/authorization 403 remains a technical issue to fix separately; this manual connected-tool deployment is a one-time release workaround, not a permanent pipeline replacement.
+
+
+## 3.5.3-beta.1 agenda API routing fix (2026-11-30)
+
+- Root cause of the 3.5.2 agenda `Não encontrado` failure: the stable userscript's embedded `CLOUD_SERVER` was incorrectly rendered as the separate screen-share Edge Function (`upstatus-screen-share-3-1-1-beta10`), which does not expose the team-agenda API routes. API calls to `/api/agenda` therefore returned 404.
+- Fix: stable build's API base is now `upstatus` (the actual API Edge Function). Screen-sharing signaling remains separate.
+- Regression assertion added to `scripts/validate.mjs`.
+- Candidate 3.5.3-beta.1 is isolated in Staging at function `upstatus-353-beta1`; no production function, schema, or data was changed as part of beta validation.
+- Beta validation uses a unique userscript namespace/prefix, Staging Realtime topic and Staging project only.
+
+
+### Beta runtime verification (2026-11-30)
+- Staging project `akbgmmpnnpwcwgcfrltw`, function `upstatus-353-beta1`, deployment v1 ACTIVE, source hash `8b59e5a92d4d7a9e3adb1d80c31cf33458cd89c8779eb7cddc6126d26b12262a`.
+- `/health` verified `3.5.3-beta.1`; `/api/update-info` verified the matching beta; the served userscript header verified `@version 3.5.3-beta.1`, namespace `upseller-test`, and the API base pointed to the same Staging function.
+- Unauthenticated `/api/agenda` returned HTTP 401 (expected authentication gate), not 404, confirming the agenda route exists at the beta API endpoint.
+- GitHub Actions validation PR #190 passed (run #2384). No migration or production deployment was performed.
+- Supabase quota usage could not be live-read; only a small, bounded set of smoke requests was made. The last known production snapshot remains historical.
+
+
+## 3.5.3-beta.2 — live agenda and viewport correction (2026-11-30)
+
+- Beta 3.5.3-beta.1 was rejected after manual inspection: its function was deployed in Staging project `akbgmmpnnpwcwgcfrltw`; Staging has no `team-agenda-v1` row, while production does. It therefore displayed the default empty schedule and could not represent the official team's data.
+- Production's existing `upstatus_state.team-agenda-v1` record was read-only inspected and contains the team's saved lunch, training, and weekly Aulão assignments. No data was changed by this inspection.
+- Beta 3.5.3-beta.2 is deployed to the existing production project `mvjqunhjxkbfcrxkjtgf` under new function slug `upstatus-353-beta2`; deployment v1 is ACTIVE with source hash `980b8f3aebe58003e6080a06f6360bc88b0e048eb432784637dbede906de0648`. Stable `upstatus` v7 and all previous beta functions remain untouched.
+- Verified `/health` and `/api/update-info` return `3.5.3-beta.2`; served userscript header reports `@version 3.5.3-beta.2`, namespace `upseller-test`; release-beta manifest points to the new installer. Unaithenticated `/api/agenda` returns 401 as expected for its login gate, rather than 404. GitHub validation run #2388 passed. This live-data beta shares the production DB and existing Realtime topic intentionally. The userscript keeps a separate namespace (`upseller-test`) and local storage prefix (`upstatus_353_beta2_`).
+- Agenda viewport CSS now uses a fixed viewport anchor, bounded width/height with `dvh`, no conflicting minimum dimensions, scrollable content, and an explicit horizontal header layout for the icon/title/date.
+- The updater whitelist includes `upstatus-353-beta2`, and the branch's `release-beta.json` identifies `3.5.3-beta.2` and its isolated installer.
+- Because DB is shared with production, any agenda edits made while testing this beta will persist in the real shared schedule. Do not save test changes unless intended. No migration, schema change, deletion or Storage modification is included.
+- Quota metrics were not available via the connected tools. The last supplied production quota snapshot remains historical (2026-11-27 Log Ingestion 53%); do not treat it as current.

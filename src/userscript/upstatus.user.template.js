@@ -1104,7 +1104,7 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
   }
   function openUpdate(url){
     var target=String(url||UPDATE_URL).trim();
-    if(!/^https:\/\/(?:mvjqunhjxkbfcrxkjtgf|akbgmmpnnpwcwgcfrltw)\.supabase\.co\/functions\/v1\/(?:upstatus|upstatus-test|upstatus-351-test)\/upstatus\.user\.js$/.test(target))target=UPDATE_URL;
+    if(!/^https:\/\/(?:mvjqunhjxkbfcrxkjtgf|akbgmmpnnpwcwgcfrltw)\.supabase\.co\/functions\/v1\/(?:upstatus|upstatus-test|upstatus-351-test|upstatus-353-beta2)\/upstatus\.user\.js$/.test(target))target=UPDATE_URL;
     try{
       if(typeof GM_openInTab==='function'){
         var updateTab=GM_openInTab(target,{active:true,insert:true,setParent:true});
@@ -4893,3 +4893,21 @@ document.addEventListener('click',function(ev){if(ev.target&&ev.target.closest&&
   bind();
 })();
 
+
+
+/* 3.5.3-beta.2: keep the agenda attached to the viewport and readable on narrow/short windows. */
+(function upStatusBeta2AgendaViewportLayout(){
+  var id='upstatus-beta2-agenda-viewport-layout';
+  if(document.getElementById(id))return;
+  var style=document.createElement('style');
+  style.id=id;
+  style.textContent=
+    '#upstatus-root #upstatus-agenda{position:fixed!important;left:auto!important;top:auto!important;right:16px!important;bottom:80px!important;width:min(365px,calc(100vw - 32px))!important;max-width:calc(100vw - 32px)!important;height:min(520px,calc(100dvh - 112px))!important;max-height:calc(100dvh - 112px)!important;min-width:0!important;min-height:0!important;box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important}'+
+    '#upstatus-root .up-agenda-head>div.up-agenda-head-main{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;min-width:0!important}'+
+    '#upstatus-root .up-agenda-head-main>div{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:2px!important;min-width:0!important}'+
+    '#upstatus-root .up-agenda-head-main>div b,#upstatus-root .up-agenda-head-main>div small{display:block!important;max-width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important}'+
+    '#upstatus-root #upstatus-agenda .up-agenda-topline,#upstatus-root #upstatus-agenda .up-agenda-head,#upstatus-root #upstatus-agenda .up-agenda-section,#upstatus-root #upstatus-agenda .up-agenda-permissions,#upstatus-root #upstatus-agenda .up-agenda-message{flex-shrink:0!important}'+
+    '@media(max-width:480px){#upstatus-root #upstatus-agenda{right:12px!important;bottom:80px!important;width:calc(100vw - 24px)!important;max-width:calc(100vw - 24px)!important;height:calc(100dvh - 104px)!important;max-height:calc(100dvh - 104px)!important;padding:12px!important;gap:9px!important}}'+
+    '@media(max-height:600px){#upstatus-root #upstatus-agenda{bottom:72px!important;height:calc(100dvh - 88px)!important;max-height:calc(100dvh - 88px)!important;padding:10px!important;gap:8px!important}}';
+  (document.head||document.documentElement).appendChild(style);
+})();
