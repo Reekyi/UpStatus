@@ -11,6 +11,7 @@
 - Nenhuma migration, alteração de schema, exclusão de dados ou mudança em Storage.
 - A função oficial `upstatus` permanece intacta. Esta é uma Edge Function beta separada para teste com dados reais.
 - O uso de dados reais significa que ajustes salvos na agenda durante o teste serão gravados no banco compartilhado de produção; testar preferencialmente sem salvar alterações até validar a tela.
+- Deploy Staging/Production: função `upstatus-353-beta2` v1 ACTIVE, source hash `980b8f3aebe58003e6080a06f6360bc88b0e048eb432784637dbede906de0648`. `/health` e `/api/update-info` confirmaram `3.5.3-beta.2`; o userscript servido confirmou a versão, namespace `upseller-test` e URL de atualização; o manifesto beta aponta para a mesma função. `/api/agenda` sem sessão retornou 401, como esperado pelo gate de login. GitHub Actions validation run #2388 passou.
 
 ## 3.5.3-beta.1 (2026-11-30, agenda API routing fix)
 
