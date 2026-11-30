@@ -22,7 +22,7 @@
 - The general light-theme call-control appearance still has visual adjustments pending and is intentionally not claimed as fixed by this release; Ricardo will address those one by one in a later update.
 - No database migration, account deletion, history cleanup, or Storage migration is included.
 - Official installer: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
-- Production promotion is approved. Runtime verification details will be recorded after the production workflow completes.
+- Production promotion completed on 2026-11-30 via connected Supabase deployment tool after the GitHub Actions CLI deploy returned 403. Runtime deployment version 7 is ACTIVE, `verify_jwt=false`. `/health` returned `ok:true`, version `3.5.2`; `/api/update-info` returned `3.5.2`; served installer header verified `@version 3.5.2`, namespace `upseller`. Quota metrics were not live-readable at deploy time; no migration, deletion or storage change was performed. The GitHub workflow 403 remains unresolved.
 
 ## 3.5.1-beta.2 (2026-11-27, isolated live-data candidate)
 
