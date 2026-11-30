@@ -11,7 +11,7 @@ Last reviewed: 2026-11-30
 - Official `/health` returned `ok:true`, version `3.5.3`; `/api/update-info` returned version `3.5.3`; served userscript reports `@version 3.5.3`, namespace `upseller`, and the official `upstatus` API URL.
 - The production deploy was completed directly through the connected Supabase deployment capability because the GitHub Actions/Supabase CLI deployment path previously returned 403. The production workflow guard is updated to 3.5.3; the CLI authorization issue remains separate and unresolved.
 - Rejected beta: **3.5.3-beta.1** (`beta/3.5.3-beta.1-agenda-api-fix`); it used Staging, so it could not display the official live agenda values and its viewport layout was not accepted.
-- Active candidate: **3.5.4-beta.1**, branch beta/3.5.4-beta.1-agenda-automation-permissions, intended isolated live-data function upstatus-354-beta1 in the existing production project. This beta has not yet been deployed or accepted.
+- Active candidate: **3.5.4-beta.1**, branch beta/3.5.4-beta.1-agenda-automation-permissions, deployed as isolated function upstatus-354-beta1 (v1 ACTIVE) in the existing production project. Manual acceptance by Ricardo is pending. If rejected, next beta is 3.5.4-beta.2.
 - Existing production live-integration function `upstatus-test` remains ACTIVE at deployment version **4**, `3.5.0-beta.5`, hash `71c0446cfb0608b831088f8782f883198758561f809c496e82f0ed7c77f798b7`; it is not used or overwritten.
 - Legacy `3.5.1-beta.2` remains in the dedicated production-project function `upstatus-351-test` (v1) and is retained for traceability. The accepted `3.5.3-beta.2` comparison runtime is `upstatus-353-beta2` (v1), with its own local prefix `upstatus_353_beta2_`; it is not an active candidate.
 - Legacy 3.5.1-beta.2 installer: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-351-test/upstatus.user.js`.
@@ -269,3 +269,15 @@ Log ingestion is the current pressure point: nearly half of its monthly allowanc
 - Lunch start/end boundaries remain in Sao Paulo local time and are executed independently by each member's open Sale Smartly session. Ricardo must manually test pause and automatic Online restoration for each member before stable promotion.
 - No migrations, data deletion, schema changes, Storage changes, project creation, or new database branch. Current Supabase quotas were not available from connected tools. Last user-provided snapshot is historical (2026-11-27, Log Ingestion 53%); measure again before further usage-intensive changes.
 - Manual acceptance is pending; do not merge to master or deploy to stable upstatus until Ricardo explicitly approves.
+
+
+### 3.5.4-beta.1 deployment checkpoint (2026-11-30)
+
+- GitHub Actions PR validation run #2404 passed on commit 1ad9dff093df65489889c921e2a0ced9ce40f99a.
+- New function upstatus-354-beta1 deployment v1 ACTIVE, verify_jwt=false, source hash 6d446a490b82ebd1531f09d64dfbe9332019ac502c8fe037e9d53ffd7f6d586b. It is in the existing Free-plan production project, not the stable function route.
+- Installer: https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-354-beta1/upstatus.user.js. Manifest: release-beta.json on the beta branch. Userscript @version 3.5.4-beta.1, namespace upseller-test, local prefix upstatus_354_beta1_.
+- Runtime smoke checks: /health returns ok:true and 3.5.4-beta.1; /api/update-info returns 3.5.4-beta.1 and /upstatus.user.js. Served installer header matches the beta version and namespace. Unauthenticated /api/agenda and /api/agenda/failures return 401 as expected from the existing custom session gate.
+- Stable production function upstatus remains v8 ACTIVE with unchanged hash be7f556c2533660a78962cbe291c834dfa896c86e8e40617ea732069f0c76036. The accepted 3.5.3-beta.2 comparison function and prior beta functions remain untouched.
+- Read-only verification after deployment: team-agenda-v1 still contains the existing lunch/training/Aulão data; team-agenda-runtime-v1 remained empty; the same three database migrations remain registered. No migration, schema change, deletion, Storage modification or project creation occurred.
+- Manual tests with Ricardo, Guilherme and Lohan are still pending. In particular, automatic lunch start and Online restoration, failure badge behavior, disabled-queue detection, agenda role permissions, and light-theme mini-control hiding require live browser validation.
+- Quota metrics could not be queried from the connected tools. Last supplied 2026-11-27 snapshot is historical only: Log Ingestion 0.53/1 GB (53%), Egress 0.56/5 GB, DB 38/500 MB, Storage 0/1 GB, Log Query 1.37/100 GB.
