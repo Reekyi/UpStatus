@@ -6,6 +6,8 @@ For every new AI-assisted task, first read [`AGENTS.md`](AGENTS.md), then [`docs
 
 ## Current release checkpoint
 
+- Candidate 3.5.4-beta.5: internal team-chat text repository button + Shift+X, plus optional waiting-screen caption reset when removing custom artwork. Branch `beta/3.5.4-beta.5-team-chat-repository`; not deployed yet.
+
 - New candidate under development: **3.5.4-beta.5**, branch `beta/3.5.4-beta.5-team-chat-repository`. It adds the existing text/link repository to the UpStatus internal team chat (separate from the media-library folder button), with `Shift+X` shortcut. Not deployed or accepted yet; stable 3.5.3 is unchanged.
 
 - Current official production version: **3.5.3**, runtime verified on 2026-11-30; production Edge Function `upstatus` deployment v8, ACTIVE.
