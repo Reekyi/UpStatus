@@ -48,7 +48,7 @@ function renderUser({version,test}){
   const ringtoneChannel=test?TEST_RINGTONE_CHANNEL:PROD_RINGTONE_CHANNEL;
   const ringtoneStorage=test?TEST_RINGTONE_STORAGE:PROD_RINGTONE_STORAGE;
   const project=test?TEST_PROJECT:PROD_PROJECT;
-  const cloud="https://"+project+".supabase.co/functions/v1/"+(test?fn:"upstatus-screen-share-3-1-1-beta10");
+  const cloud="https://"+project+".supabase.co/functions/v1/"+(test?fn:PROD_FUNCTION);
   const realtimeUrl=test?TEST_REALTIME_URL:PROD_REALTIME_URL;
   const realtimeKey=test?TEST_REALTIME_KEY:PROD_REALTIME_KEY;
   // The beta API and updater use a dedicated function slug while sharing approved live data services.
