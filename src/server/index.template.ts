@@ -232,6 +232,110 @@ async function statusRoute(req:Request,name:string){
   return response({name,status,reason,updatedAt:now,sync:old.sync||"not_configured",version:VERSION,source});
 }
 
+
+function normalizeRepositoryUrl(raw:string){
+  try{
+    const parsed=new URL(String(raw||"").trim());
+    if(!["http:","https:"].includes(parsed.protocol)||parsed.username||parsed.password)return null;
+    parsed.hash="";
+    const value=parsed.toString();
+    return {url:value,key:value};
+  }catch{return null}
+}
+function repositoryItem(row:any){
+  return {
+    id:String(row.id),kind:String(row.kind),title:String(row.title||""),
+    content:String(row.content||""),url:String(row.url||""),
+    visibility:String(row.visibility),createdBy:String(row.created_by),
+    source:String(row.source||"manual"),createdAt:row.created_at,updatedAt:row.updated_at
+  };
+}
+async function repositoryRoute(req:Request,name:string,id=""){
+  const columns="id,kind,title,content,url,visibility,created_by,source,created_at,updated_at";
+  if(req.method==="GET"){
+    const url=new URL(req.url),view=url.searchParams.get("view")||"all";
+    const offset=Math.max(0,Math.min(10000,Number(url.searchParams.get("offset")||0)||0));
+    const limit=Math.max(1,Math.min(100,Number(url.searchParams.get("limit")||50)||50));
+    let query=db.from("upstatus_saved_items").select(columns);
+    if(view==="personal")query=query.eq("created_by",name).eq("visibility","private");
+    else query=query.or("visibility.eq.public,created_by.eq."+name);
+    if(view==="links")query=query.eq("kind","link");
+    const {data,error}=await query.order("updated_at",{ascending:false}).range(offset,offset+limit-1);
+    if(error)throw error;
+    return response({items:(data||[]).map(repositoryItem),offset,limit,hasMore:(data||[]).length===limit});
+  }
+  if(req.method==="POST"){
+    const p:any=await readBody(req),kind=p.kind==="link"?"link":"text";
+    const title=String(p.title||"").trim(),visibility=p.visibility==="private"?"private":"public";
+    if(!title)return response({error:"Informe um título para o item."},400);
+    let content=String(p.content==null?"":p.content),urlValue:string|null=null,urlKey:string|null=null;
+    if(kind==="link"){
+      const parsed=normalizeRepositoryUrl(p.url||content);
+      if(!parsed)return response({error:"Informe um link HTTP ou HTTPS válido, sem credenciais embutidas."},400);
+      urlValue=parsed.url;urlKey=parsed.key;content=parsed.url;
+    }else if(!content.trim())return response({error:"O conteúdo da mensagem não pode ficar vazio."},400);
+    const {data,error}=await db.from("upstatus_saved_items").insert({
+      kind,title,content,url:urlValue,url_key:urlKey,visibility,created_by:name,source:"manual",updated_at:new Date().toISOString()
+    }).select(columns).single();
+    if(error)throw error;
+    return response({ok:true,item:repositoryItem(data)});
+  }
+  if(!id)return response({error:"Item não informado."},400);
+  const {data:existing,error:readError}=await db.from("upstatus_saved_items").select("id,kind,created_by").eq("id",id).maybeSingle();
+  if(readError)throw readError;
+  if(!existing)return response({error:"Item não encontrado."},404);
+  if(existing.created_by!==name)return response({error:"Somente quem criou este item pode editá-lo ou excluí-lo."},403);
+  if(req.method==="PATCH"){
+    const p:any=await readBody(req),title=String(p.title||"").trim(),visibility=p.visibility==="private"?"private":p.visibility==="public"?"public":"";
+    if(!title)return response({error:"Informe um título para o item."},400);
+    if(!visibility)return response({error:"Visibilidade inválida."},400);
+    let content=String(p.content==null?"":p.content),urlValue:string|null=null,urlKey:string|null=null;
+    if(existing.kind==="link"){
+      const parsed=normalizeRepositoryUrl(p.url||content);
+      if(!parsed)return response({error:"Informe um link HTTP ou HTTPS válido, sem credenciais embutidas."},400);
+      urlValue=parsed.url;urlKey=parsed.key;content=parsed.url;
+    }else if(!content.trim())return response({error:"O conteúdo da mensagem não pode ficar vazio."},400);
+    const update:any={title,content,visibility,updated_at:new Date().toISOString()};
+    if(existing.kind==="link"){update.url=urlValue;update.url_key=urlKey;}
+    const {data,error}=await db.from("upstatus_saved_items").update(update).eq("id",id).eq("created_by",name).select(columns).maybeSingle();
+    if(error)throw error;
+    if(!data)return response({error:"Não foi possível atualizar o item."},409);
+    return response({ok:true,item:repositoryItem(data)});
+  }
+  if(req.method==="DELETE"){
+    const {error}=await db.from("upstatus_saved_items").delete().eq("id",id).eq("created_by",name);
+    if(error)throw error;
+    return response({ok:true,id});
+  }
+  return response({error:"Método não permitido."},405);
+}
+async function repositoryAutoLinkRoute(req:Request,name:string){
+  const p:any=await readBody(req),parsed=normalizeRepositoryUrl(p.url);
+  if(!parsed)return response({error:"Link HTTP ou HTTPS inválido."},400);
+  const {data:existing,error:lookupError}=await db.from("upstatus_saved_items")
+    .select("id,kind,title,content,url,visibility,created_by,source,created_at,updated_at")
+    .eq("created_by",name).eq("kind","link").eq("source","auto").eq("url_key",parsed.key).maybeSingle();
+  if(lookupError)throw lookupError;
+  if(existing)return response({ok:true,duplicate:true,item:repositoryItem(existing)});
+  const host=new URL(parsed.url).hostname;
+  const title="Link enviado · "+host;
+  const {data,error}=await db.from("upstatus_saved_items").insert({
+    kind:"link",title,content:parsed.url,url:parsed.url,url_key:parsed.key,
+    visibility:"private",created_by:name,source:"auto",updated_at:new Date().toISOString()
+  }).select("id,kind,title,content,url,visibility,created_by,source,created_at,updated_at").single();
+  if(error){
+    if(error.code==="23505"){
+      const {data:duplicate, error:duplicateError}=await db.from("upstatus_saved_items")
+        .select("id,kind,title,content,url,visibility,created_by,source,created_at,updated_at")
+        .eq("created_by",name).eq("kind","link").eq("source","auto").eq("url_key",parsed.key).maybeSingle();
+      if(duplicateError)throw duplicateError;
+      if(duplicate)return response({ok:true,duplicate:true,item:repositoryItem(duplicate)});
+    }
+    throw error;
+  }
+  return response({ok:true,duplicate:false,item:repositoryItem(data)});
+}
+
 async function historyRoute(req:Request,name:string){
   if(!(await admin(name)))return response({error:"Seu perfil não possui acesso ao histórico."},403);
   const limit=Math.min(Math.max(Number(new URL(req.url).searchParams.get("limit")||100),1),500);
@@ -303,7 +407,7 @@ function agendaCurrentEvent(name:string,config:any,now=new Date()){
     const start=Number(slot)*60;
     return String(training[slot]||"")===name&&minute>=start&&minute<start+60;
   });
-  if(aulao||fixed)return {key:p.date+":training",date:p.date,kind:"pause",status:"busy",reason:"Em treinamento"};
+  if(aulao||fixed)return {key:p.date+":training",date:p.date,kind:"pause",status:"busy",reason:aulao?"Em aula aberta":"Em treinamento"};
   return null;
 }
 async function agendaView(name:string){
@@ -821,6 +925,9 @@ Deno.serve(async(req)=>{
     if(path==="/api/chat/reaction"&&req.method==="POST")return await reactionRoute(req,name);
     if(path.startsWith("/api/chat/")&&req.method==="PATCH")return await editRoute(req,name,path.slice("/api/chat/".length));
     if(path.startsWith("/api/chat/")&&req.method==="DELETE")return await deleteRoute(name,path.slice("/api/chat/".length));
+    if(path==="/api/repository/auto-link"&&req.method==="POST")return await repositoryAutoLinkRoute(req,name);
+    if(path==="/api/repository")return await repositoryRoute(req,name);
+    if(path.startsWith("/api/repository/"))return await repositoryRoute(req,name,decodeURIComponent(path.slice("/api/repository/".length)));
     if(path==="/api/profiles")return await profileRoute(req,name);
     if(path==="/api/profile/avatar"&&req.method==="POST")return await profileRoute(req,name);
     if(path==="/api/chat/upload-url"&&req.method==="POST")return await chatUploadUrlRoute(req);
