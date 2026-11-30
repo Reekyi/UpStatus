@@ -1,3 +1,12 @@
+## 3.5.4-beta.5 (2026-11-30, team-chat text repository access)
+
+- Corrects the target surface: the reusable text/link repository is now opened from the UpStatus internal team chat (`#upstatus-chat`), not only from the native Sale Smartly customer-chat toolbar.
+- Adds a dedicated book-style button beside the existing media-library button in the internal team-chat header. The existing folder button continues to open shared images/documents only.
+- Adds `Shift+X` as a shortcut while the UpStatus team chat is open. The shortcut ignores other editable fields and does not fire when the team chat is closed.
+- Reuses the existing authenticated `/api/repository` routes, repository UI, visibility rules, creator permissions and production table. No new table, migration, Realtime topic, Storage bucket, polling loop or success logging.
+- Candidate branch: `beta/3.5.4-beta.5-team-chat-repository`, based on Beta 3 (not the failed Beta 4 header-injection attempt). Candidate runtime slug reserved: `upstatus-354-beta5`; not deployed yet.
+- GitHub validation and browser acceptance are pending. Beta 4 is not accepted; stable production remains 3.5.3 and unchanged.
+
 ## 3.5.4-beta.3 (2026-11-30, agenda reason and Sale Smartly library)
 
 ### Agenda
