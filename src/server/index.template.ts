@@ -337,43 +337,51 @@ function repositoryCleanAutoLinkTitle(rawTitle:string,rawUrl:string):string{
   return title.slice(0,120);
 }
 async function repositoryAutoLinkRoute(req:Request,name:string){
-  const p:any=await readBody(req),parsed=normalizeRepositoryUrl(p.url);
-  if(!parsed)return response({error:"Link HTTP ou HTTPS inválido."},400);
-  const {data:existing,error:lookupError}=await db.from("upstatus_saved_items")
-    .select("id,kind,title,content,url,visibility,created_by,source,created_at,updated_at")
-    .eq("created_by",name).eq("kind","link").eq("source","auto").eq("url_key",parsed.key).maybeSingle();
-  if(lookupError)throw lookupError;
-  if(existing){
-    const currentTitle=String(existing.title||"");
-    if(!currentTitle||/^link enviado\\s*[·-]/i.test(currentTitle)){
-      const recoveredTitle=repositoryCleanAutoLinkTitle(p.title,parsed.url);
-      if(recoveredTitle&&recoveredTitle!==currentTitle){
-        const {data:updated,error:updateError}=await db.from("upstatus_saved_items")
-          .update({title:recoveredTitle,updated_at:new Date().toISOString()})
-          .eq("id",existing.id).eq("created_by",name)
-          .select("id,kind,title,content,url,visibility,created_by,source,created_at,updated_at").maybeSingle();
-        if(updateError)throw updateError;
-        if(updated)return response({ok:true,duplicate:true,item:repositoryItem(updated)});
+  if(req.method!=="POST")return response({error:"Método não permitido."},405);
+  const p:any=await readBody(req);
+  const incoming:Array<any>=Array.isArray(p.links)?p.links.slice(0,5):[{url:p.url,title:p.title}];
+  if(!incoming.length)return response({error:"Nenhum link válido foi enviado."},400);
+  const saved:any[]=[];let invalidCount=0;
+  for(const entry of incoming){
+    const parsed=normalizeRepositoryUrl(entry&&entry.url);
+    if(!parsed){invalidCount++;continue;}
+    const title=repositoryCleanAutoLinkTitle(entry&&entry.title,parsed.url);
+    const {data:existing,error:lookupError}=await db.from("upstatus_saved_items")
+      .select("id,kind,title,content,url,visibility,created_by,source,created_at,updated_at")
+      .eq("created_by",name).eq("kind","link").eq("source","auto").eq("url_key",parsed.key).maybeSingle();
+    if(lookupError)throw lookupError;
+    if(existing){
+      const currentTitle=String(existing.title||"");
+      if(!currentTitle||/^link enviado\s*[·-]/i.test(currentTitle)){
+        if(title&&title!==currentTitle){
+          const {data:updated,error:updateError}=await db.from("upstatus_saved_items")
+            .update({title,updated_at:new Date().toISOString()})
+            .eq("id",existing.id).eq("created_by",name)
+            .select("id,kind,title,content,url,visibility,created_by,source,created_at,updated_at").maybeSingle();
+          if(updateError)throw updateError;
+          saved.push(repositoryItem(updated||existing));continue;
+        }
       }
+      saved.push(repositoryItem(existing));continue;
     }
-    return response({ok:true,duplicate:true,item:repositoryItem(existing)});
-  }
-  const title=repositoryCleanAutoLinkTitle(p.title,parsed.url);
-  const {data,error}=await db.from("upstatus_saved_items").insert({
-    kind:"link",title,content:parsed.url,url:parsed.url,url_key:parsed.key,
-    visibility:"private",created_by:name,source:"auto",updated_at:new Date().toISOString()
-  }).select("id,kind,title,content,url,visibility,created_by,source,created_at,updated_at").single();
-  if(error){
-    if(error.code==="23505"){
-      const {data:duplicate, error:duplicateError}=await db.from("upstatus_saved_items")
-        .select("id,kind,title,content,url,visibility,created_by,source,created_at,updated_at")
-        .eq("created_by",name).eq("kind","link").eq("source","auto").eq("url_key",parsed.key).maybeSingle();
-      if(duplicateError)throw duplicateError;
-      if(duplicate)return response({ok:true,duplicate:true,item:repositoryItem(duplicate)});
+    const {data,error}=await db.from("upstatus_saved_items").insert({
+      kind:"link",title,content:parsed.url,url:parsed.url,url_key:parsed.key,
+      visibility:"private",created_by:name,source:"auto",updated_at:new Date().toISOString()
+    }).select("id,kind,title,content,url,visibility,created_by,source,created_at,updated_at").single();
+    if(error){
+      if(error.code==="23505"){
+        const {data:duplicate,error:duplicateError}=await db.from("upstatus_saved_items")
+          .select("id,kind,title,content,url,visibility,created_by,source,created_at,updated_at")
+          .eq("created_by",name).eq("kind","link").eq("source","auto").eq("url_key",parsed.key).maybeSingle();
+        if(duplicateError)throw duplicateError;
+        if(duplicate){saved.push(repositoryItem(duplicate));continue;}
+      }
+      throw error;
     }
-    throw error;
+    saved.push(repositoryItem(data));
   }
-  return response({ok:true,duplicate:false,item:repositoryItem(data)});
+  if(!saved.length)return response({error:"Nenhum link HTTP ou HTTPS válido foi enviado.",invalidCount},400);
+  return response({ok:true,items:saved,invalidCount});
 }
 
 async function historyRoute(req:Request,name:string){
