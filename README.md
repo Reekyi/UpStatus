@@ -8,12 +8,12 @@ For every new AI-assisted task, first read [`AGENTS.md`](AGENTS.md), then [`docs
 
 - Current official production version: **3.5.3**, runtime verified on 2026-11-30; production Edge Function `upstatus` deployment v8, ACTIVE.
 - Superseded candidate: 3.5.4-beta.1, branch beta/3.5.4-beta.1-agenda-automation-permissions, retained as separate live-data function upstatus-354-beta1 (v1 ACTIVE). It did not resolve the light-theme visibility defect because a higher-specificity CSS rule overrode the `.hidden` state.
-- Current candidate: 3.5.4-beta.2, branch beta/3.5.4-beta.2-light-theme-hidden-controls. It carries the agenda/automation scope forward and fixes the light-theme selectors so hidden call controls remain hidden. The new runtime upstatus-354-beta2 has not yet been deployed.
+- Current candidate: 3.5.4-beta.2, branch beta/3.5.4-beta.2-light-theme-hidden-controls, deployed as isolated function upstatus-354-beta2 (v1 ACTIVE) with source hash 5e674440e9650f6c29cd96052f414c1b7e23c33be102c5e2d878069d0ea599aa. GitHub Actions PR validation #2408 passed; runtime health/update-info and the served userscript header confirmed 3.5.4-beta.2. Ricardo's visual acceptance is pending.
 - Stable 3.5.3 includes Sale Smartly native status synchronization, the official live team agenda, corrected API routing to upstatus, and viewport-responsive agenda layout. The 3.5.4 beta cycle adds open team editing for training/Aulão, Ricardo's cross-member lunch administration, and explicit failure tracking/retry for native Sale Smartly agenda transitions.
 - Legacy `3.5.1-beta.2` function `upstatus-351-test` remains ACTIVE for traceability. The accepted 3.5.3 beta used namespace `upseller-test` and local prefix `upstatus_353_beta2_`.
 - Existing production Beta 5 `upstatus-test` remains ACTIVE at deployment v4, `3.5.0-beta.5`. It is not overwritten.
 - The official 3.5.3 installer is `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`. Installations from 3.4.7 onward are covered by updater version-comparison regression tests.
-- Beta 3.5.4-beta.1 attempted to hide inactive floating call controls but left the voice-room action buttons visible in light mode. Beta 3.5.4-beta.2 corrects the CSS cascade by applying visual display rules only to controls without `.hidden`.
+- Beta 3.5.4-beta.1 attempted to hide inactive floating call controls but left the voice-room action buttons visible in light mode. Beta 3.5.4-beta.2 corrects the CSS cascade by applying visual display rules only to controls without `.hidden`; its isolated runtime is deployed for manual validation.
 - This checkpoint was verified against GitHub and the production runtime on 2026-11-30.
 
 ## Supabase environments
