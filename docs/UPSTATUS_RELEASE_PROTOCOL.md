@@ -13,7 +13,7 @@ Last reviewed: 2026-11-30
 - Rejected beta: **3.5.3-beta.1** (`beta/3.5.3-beta.1-agenda-api-fix`); it used Staging, so it could not display the official live agenda values and its viewport layout was not accepted.
 - No beta candidate is awaiting acceptance. The accepted and promoted beta **3.5.3-beta.2** remains deployed as separate function `upstatus-353-beta2` (v1 ACTIVE) for comparison/rollback reference. The next independent beta cycle is **3.5.4-beta.1**.
 - Existing production live-integration function `upstatus-test` remains ACTIVE at deployment version **4**, `3.5.0-beta.5`, hash `71c0446cfb0608b831088f8782f883198758561f809c496e82f0ed7c77f798b7`; it is not used or overwritten.
-- Legacy `3.5.1-beta.2` remains in the dedicated production-project function `upstatus-351-test` (v1) and is retained for traceability. The current candidate is `3.5.3-beta.2` at `upstatus-353-beta2` (v1), with its own local prefix `upstatus_353_beta2_`.
+- Legacy `3.5.1-beta.2` remains in the dedicated production-project function `upstatus-351-test` (v1) and is retained for traceability. The accepted `3.5.3-beta.2` comparison runtime is `upstatus-353-beta2` (v1), with its own local prefix `upstatus_353_beta2_`; it is not an active candidate.
 - Legacy 3.5.1-beta.2 installer: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-351-test/upstatus.user.js`.
 - Accepted 3.5.3-beta.2 comparison installer: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-353-beta2/upstatus.user.js`.
 - Official function `upstatus` v8 and Beta 5 function `upstatus-test` v4 must not be modified without a new approved release. The Staging Beta 1 function `upstatus-test` v8 is also left intact.
