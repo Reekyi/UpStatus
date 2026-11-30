@@ -1,3 +1,17 @@
+## 3.5.4-beta.7 (2026-11-30, repository behavior fixes and live team data)
+
+- Branch: `beta/3.5.4-beta.7-library-toggle-public-links-live-roster`, started from Beta 6 HEAD `f02fddbf632902c776d66b9bb041f93967415140`.
+- Shift+X is a toggle: first press opens the repository; second press closes it, including with focus inside its search/editor. Close also removes the Escape listener.
+- Link previews no longer apply an extra 35px indentation on top of the parent content margin.
+- The Team-chat repository button and search field use explicit light-theme colors.
+- Automatically saved links sent to the UpStatus Team chat are public. Existing auto-link duplicates are promoted from private to public when that same URL is sent again; manually saved items and unrelated personal entries remain unchanged.
+- Common external domains are declared in userscript `@connect` metadata, retaining `@connect *`. Tampermonkey still controls persistent permission grants; the script cannot accept extension permissions on the user's behalf.
+- Root-cause finding: the Beta 5 and Beta 6 status/profile routes and client refresh/avatar functions were compared and are identical. Beta 5's function used the Production project's live team data; Beta 6's function used isolated Staging. Staging has no profile-avatar rows and no current team activity history, so the missing roster photos/live team state are an environment-data isolation issue, not deleted feature code.
+- The candidate build is configured to use a **new isolated function** `upstatus-354-beta7` in Production project `mvjqunhjxkbfcrxkjtgf`, with its own `upseller-test` namespace, `upstatus_354_beta7_` local prefix, API route and update URL. It does not target the official `upstatus` function. **No deployment has been made.** Because this function reads live team data in the Production project, deploy only after Ricardo's explicit authorization.
+- No database migration, table recreation, RLS/grant changes, new Realtime channel, extra polling, Storage upload, or success logging is included. Production `public.upstatus_saved_items` already exists with RLS enabled.
+- Beta 6 Staging runtime remains untouched. Production stable 3.5.3 / `upstatus` v8 remains untouched.
+- GitHub PR and Actions result are pending documentation update after creation. Supabase Free-plan usage is not currently readable; last known historical Log Ingestion snapshot is 53% on 2026-11-27.
+
 ## 3.5.4-beta.6 (2026-11-30, repository polish and automatic links)
 
 - Corrige a paleta do repositório para acompanhar os temas claro/escuro do UpStatus, inclusive quando o tema muda com o modal aberto.
@@ -25,16 +39,15 @@
 
 # UpStatus — Release Protocol & Continuity
 
-## Latest verified checkpoint (2026-11-30, Beta 3 in progress)
-- Official production remains 3.5.3, function upstatus deployment v8 ACTIVE, hash be7f556c2533660a78962cbe291c834dfa896c86e8e40617ea732069f0c76036. Keep the stable function untouched.
-- Ricardo confirmed Beta 3.5.4-beta.2 fixed the light-theme controls. Beta2 runtime upstatus-354-beta2 v2 ACTIVE and PR #193 Draft remain preserved; the return of Guilherme's queue to Online at 17h is still awaiting browser confirmation.
-- Current development: branch beta/3.5.4-beta.3-agenda-reason-chat-library, based on the Beta2 source. Aulão remains Busy from 15h–17h but now uses reason Em aula aberta; fixed training slots retain Em treinamento.
-- New library is placed in the native Sale Smartly customer-chat toolbar, not the UpStatus internal chat. Tabs Todos/Pessoal/Links; text title/content, link title/URL, visibility public/private, creator avatar, creator-only edit/delete.
-- Automatic links sent by the operator are deduplicated and saved privately by default. This protects customer-specific URLs and their query parameters; creator may explicitly promote an entry to public.
-- Production and Staging both reported ACTIVE_HEALTHY. Production table public.upstatus_saved_items was created with RLS enabled; PUBLIC, anon and authenticated have no table privileges, service_role has CRUD. SQL verification: RLS=true, anon/authenticated SELECT=false, service_role SELECT=true; empty table measured 48 KB after creation.
-- Beta3 runtime upstatus-354-beta3 deployment v1 ACTIVE, hash fd6174adf2f1cefa2b8810205ba412099af33957af488fe4a828a755da291945. /health and /api/update-info confirm 3.5.4-beta.3; installer header confirms namespace upseller-test and Beta3 route. Embedded userscript UTF-8 hex payload was compared exactly with expected build. PR #194 remains Draft; GitHub Actions validation run #2415 passed. No stable deployment or changes to the existing Beta2 runtime.
-- Live quotas could not be read. Latest historical user screenshot (2026-11-27): Log Ingestion 0.53/1 GB (53%), Egress 0.56/5 GB, DB 38/500 MB, Storage 0, Log Query 1.37/100 GB. The new feature adds a DB row for each saved item/link; no polling, Storage uploads, new Realtime topics or success logs.
-
+## Latest verified checkpoint (2026-11-30, Beta 7 candidate in progress)
+- Official production: 3.5.3, function `upstatus` v8 ACTIVE, hash `be7f556c2533660a78962cbe291c834dfa896c86e8e40617ea732069f0c76036`. Keep it untouched.
+- Beta 6 remains deployed only in Staging: `upstatus-354-beta6` v1 ACTIVE, hash `bebe708dc012b7c405e8fb7953c3fb52062a23095c0dc22876a3e5fa4c4a6464`.
+- Current candidate source branch: `beta/3.5.4-beta.7-library-toggle-public-links-live-roster`, based on Beta 6 HEAD `f02fddbf632902c776d66b9bb041f93967415140`.
+- Changes in this branch: Shift+X toggle, link-preview alignment, explicit light-theme trigger/search colors, public Team-chat auto-links and duplicate-link promotion.
+- Missing team presence/avatar root cause: Beta 5 and Beta 6 status/profile handlers were compared and are identical. Beta 5 points to live Production data; Beta 6 points to Staging. Staging has no profile rows and lacks the live team state. Beta 7 is therefore configured for a new isolated Production-project function `upstatus-354-beta7`; no such deployment has been made yet.
+- **Required gate:** obtain Ricardo's explicit authorization before deploying this live-data candidate to the Production project. Never deploy it to or modify the official `upstatus` v8 function. Beta 6 and all prior runtime slugs remain unchanged.
+- No new schema or migration; the Production saved-items table already exists with RLS. No new Realtime channel, polling, Storage uploads or success logs.
+- Both projects are `ACTIVE_HEALTHY`; current quota telemetry is unavailable. Latest historical log-ingestion snapshot remains 53% on 2026-11-27. Do not describe it as live.
 
 Last reviewed: 2026-11-30
 
