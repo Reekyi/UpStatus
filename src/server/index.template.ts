@@ -340,7 +340,7 @@ async function repositoryPromoteAutoLink(existing:any,name:string,title:string){
   const currentTitle=String(existing.title||"");
   const update:any={};
   if(existing.visibility!=="public")update.visibility="public";
-  if(title&&title!==currentTitle&&(!currentTitle||/^link enviado\\s*[·-]/i.test(currentTitle)))update.title=title;
+  if(title&&title!==currentTitle&&(!currentTitle||/^link enviado\s*[·-]/i.test(currentTitle)))update.title=title;
   if(!Object.keys(update).length)return existing;
   update.updated_at=new Date().toISOString();
   const {data,error}=await db.from("upstatus_saved_items").update(update)
