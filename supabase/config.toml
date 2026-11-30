@@ -16,3 +16,6 @@ verify_jwt = false
 
 [functions.upstatus-351-test]
 verify_jwt = false
+
+[functions.upstatus-354-beta6]
+verify_jwt = false
