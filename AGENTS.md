@@ -11,4 +11,6 @@ Before making changes or answering a project-specific question:
 6. Follow the Supabase Free-plan quota guardrails in the release protocol. The latest supplied quota snapshot (2026-11-27) showed Log Ingestion at 53% of the 1 GB monthly allowance; this is historical, not a live reading. Avoid verbose/per-request logs and broad log queries.
 7. Never claim automatic context loading in a blank ChatGPT chat. The user must paste the new-chat prompt to trigger repository/Supabase inspection.
 
+Current verified release checkpoint (2026-11-30): official stable is 3.5.3. Beta 3.5.4-beta.1 is superseded after the light-theme hidden-control regression remained. Beta 3.5.4-beta.2 is being prepared on `beta/3.5.4-beta.2-light-theme-hidden-controls`; its separate runtime `upstatus-354-beta2` is not deployed yet. Production stable `upstatus` v8 remains untouched.
+
 The release protocol is authoritative for detailed workflow and guardrails.
