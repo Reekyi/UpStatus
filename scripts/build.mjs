@@ -18,11 +18,12 @@ const serverTemplate=fs.readFileSync(path.join(ROOT,"src/server/index.template.t
 
 const PROD_PROJECT="mvjqunhjxkbfcrxkjtgf";
 // Beta 3.5.4-beta.6 adds a shared text/link library through an isolated function slug.
-const TEST_PROJECT=PROD_PROJECT;
+// Beta candidates are always isolated in the existing Staging project.
+const TEST_PROJECT="akbgmmpnnpwcwgcfrltw";
 const PROD_REALTIME_URL="https://mvjqunhjxkbfcrxkjtgf.supabase.co";
 const PROD_REALTIME_KEY="sb_publishable_4_dLUWGGqyPP0prupYq8Jw_DTLJ2FlQ";
-const TEST_REALTIME_URL=PROD_REALTIME_URL;
-const TEST_REALTIME_KEY=PROD_REALTIME_KEY;
+const TEST_REALTIME_URL="https://akbgmmpnnpwcwgcfrltw.supabase.co";
+const TEST_REALTIME_KEY="sb_publishable_YZKmAyA19mkOfByJ5Y-Cmg_VbNnNkbA";
 const PROD_FUNCTION="upstatus";
 const TEST_FUNCTION="upstatus-354-beta6";
 const PROD_TOPIC="upstatus-screen-share-live-3-1-1-beta10";
