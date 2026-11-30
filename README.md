@@ -6,6 +6,8 @@ For every new AI-assisted task, first read [`AGENTS.md`](AGENTS.md), then [`docs
 
 ## Current release checkpoint
 
+- New candidate under development: **3.5.4-beta.5**, branch `beta/3.5.4-beta.5-team-chat-repository`. It adds the existing text/link repository to the UpStatus internal team chat (separate from the media-library folder button), with `Shift+X` shortcut. Not deployed or accepted yet; stable 3.5.3 is unchanged.
+
 - Current official production version: **3.5.3**, runtime verified on 2026-11-30; production Edge Function `upstatus` deployment v8, ACTIVE.
 - Superseded candidate: 3.5.4-beta.1, branch beta/3.5.4-beta.1-agenda-automation-permissions, retained as separate live-data function upstatus-354-beta1 (v1 ACTIVE). It did not resolve the light-theme visibility defect because a higher-specificity CSS rule overrode the `.hidden` state.
 - Beta 3.5.4-beta.2: Ricardo confirmou que a correção visual do Modo Claro funcionou. Runtime de comparação preservado em upstatus-354-beta2 v2 ACTIVE; não sobrescrever nem promover. A restauração da fila do Aulão às 17h ainda aguarda teste manual.
