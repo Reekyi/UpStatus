@@ -4,6 +4,7 @@
 - Corrige o endereço base de API embutido no userscript estável: as chamadas de API passam a apontar para a Edge Function `upstatus`, em vez da função separada de screen-share, que não possui as rotas da agenda.
 - Adiciona teste de regressão no validador para garantir que o userscript estável use o endpoint oficial da API.
 - Beta de validação isolada em Staging, função `upstatus-353-beta1`, namespace e armazenamento próprios. Nenhuma alteração na função oficial ou nos dados de produção.
+- Staging v1 ACTIVE; `/health` e `/api/update-info` confirmaram `3.5.3-beta.1`; o userscript servido confirmou namespace `upseller-test` e API base no próprio Staging. `/api/agenda` sem sessão retornou 401 esperado, confirmando a rota em vez de 404. GitHub Actions #2384 passou.
 
 ## 3.5.2 (2026-11-27, approved stable release)
 
