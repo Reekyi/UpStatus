@@ -1,3 +1,26 @@
+## 3.5.4 (2026-11-30, official stable release)
+
+### Biblioteca de textos e links
+- Promove a biblioteca compartilhada do Chat da equipe, com abas Todos, Pessoal e Links, criação/edição/exclusão de mensagens e links, cópia e identificação dos autores.
+- Links enviados no Chat interno da equipe são salvos como públicos. Links capturados em conversas nativas com clientes do Sale Smartly permanecem pessoais.
+- Um link automático pessoal existente só é promovido a público quando a mesma URL é deliberadamente compartilhada no Chat interno.
+- Os previews exibem título/favicon e destino compacto, mantendo a URL original para abrir/copiar. A consulta de metadados permanece no navegador e o backend não faz requisições externas para URLs fornecidas por usuários.
+
+### Correções de interface e presença
+- O Shift+X alterna a biblioteca: abre no primeiro acionamento e fecha no segundo, inclusive com foco na busca/editor.
+- Corrige o alinhamento dos previews de links e as cores do botão de acesso e da pesquisa no modo claro.
+- Recupera os dados reais de presença e os avatares da equipe ao usar a função oficial com o banco/Realtime de Production.
+- Amplia o metadata `@connect` do Tampermonkey para domínios comuns, mantendo o curinga existente.
+
+### Promoção e segurança
+- Beta 3.5.4-beta.7 foi testada e aceita por Ricardo antes da promoção.
+- PR #198 promove o código validado para `master`; a validação inclui regressões de toggle, tema claro, alinhamento, links públicos/privados por origem, status/perfis e compatibilidade do updater.
+- A função de comparação `upstatus-354-beta7` permanece separada como referência; o instalador oficial continua sendo a função `upstatus`.
+- Não foi aplicada migration nova, nem alterados RLS/grants, Storage, canais Realtime ou rotinas de polling. A tabela `public.upstatus_saved_items` já existe nos dois ambientes com as colunas esperadas.
+- O salvamento automático adiciona apenas a gravação em lote dos links de mensagens: até cinco links por mensagem numa única chamada. Não adiciona log de sucesso ou nova assinatura Realtime.
+- O consumo atual das cotas Supabase não pôde ser lido pelas ferramentas conectadas. Último snapshot histórico (27/11): Log Ingestion 53% (0,53/1 GB), Egress 11,2%, DB 7,6%, Storage 0%, Log Query 1,37%. Não tratar como leitura atual.
+- Runtime de Production e hash serão registrados após o deploy e a verificação final dos endpoints.
+
 ## 3.5.4-beta.7 (2026-11-30, repository behavior fixes and live team data)
 
 - Shift+X passa a alternar a biblioteca: a primeira combinação abre e a segunda fecha, inclusive quando o foco está na busca/editor do repositório. O listener de Escape é removido ao fechar.
