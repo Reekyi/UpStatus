@@ -6,15 +6,13 @@ For every new AI-assisted task, first read [`AGENTS.md`](AGENTS.md), then [`docs
 
 ## Current release checkpoint
 
-- Official stable release: **3.5.3**. Production runtime `upstatus` v8 remains ACTIVE and unchanged.
-- Beta 6 remains deployed only in Staging as `upstatus-354-beta6` v1 ACTIVE, source hash `bebe708dc012b7c405e8fb7953c3fb52062a23095c0dc22876a3e5fa4c4a6464`.
-- Current candidate source: **3.5.4-beta.7**, branch `beta/3.5.4-beta.7-library-toggle-public-links-live-roster`, PR #198 Draft, created from Beta 6 commit `f02fddbf632902c776d66b9bb041f93967415140`. GitHub Actions #2458 passed on commit `3ffd3c597e133ab72ae1157ad2d786c773835d38`.
-- Beta 7 changes: Shift+X opens/closes the repository, link previews align with card content, and the trigger/search controls use explicit light-theme colors. Links sent in the internal UpStatus Team chat are public; links captured in native Sale Smartly customer conversations stay personal. An existing automatic personal link is promoted only when its URL is deliberately shared in the Team chat.
-- Root cause of missing team avatars/status in Beta 6: the beta used the intentionally isolated Staging project. Staging contains no profile-avatar rows; Beta 5 used a dedicated function in the Production project. Beta 7 preserves the existing, unchanged status/profile code and is deployed as isolated function `upstatus-354-beta7` in Production.
-- **Beta 7 runtime:** deployment v2 ACTIVE, hash `9a786e332aa8980ec4edba4bd9535856c82daa6d7462bd55ccbb4bfdb91eff8a`. GitHub Actions #2470 passed on code commit `39876ef2e0c0bd6fce36e5d156d3e2e198fa5af8`. `/health` and `/api/update-info` confirm 3.5.4-beta.7; unauthenticated `/api/me` correctly returns `authenticated:false`; the public installer header was checked. Installer: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-354-beta7/upstatus.user.js`.
-- This is a separate function sharing the existing live DB and Realtime services. The official stable `upstatus` v8 (3.5.3) remains unchanged. Beta 6 Staging also remains active and unchanged.
-- No Beta 7 database migration was run. Production `upstatus_saved_items` already exists with RLS enabled; anon/authenticated SELECT are false and service_role SELECT is true. Production currently has 3 team profile rows with avatars.
-- Current quota usage could not be read. The latest historical Log Ingestion snapshot is 53% from 2026-11-27; do not treat it as live telemetry.
+- Official target release: **3.5.4**, with an empty `preRelease` value. The production installer remains `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
+- Beta 3.5.4-beta.7 was manually tested and explicitly accepted by Ricardo for promotion. PR #198 is the stable-promotion change set.
+- Stable behavior includes the shared text/link repository, chat-origin-aware public/private link saving, Shift+X toggle, link-preview alignment, light-theme repository controls/search, and live team status/profile integration.
+- The isolated `upstatus-354-beta7` deployment remains available as a test/reference function and is not the official installer.
+- The existing `public.upstatus_saved_items` table is already present in Production and Staging with the expected columns and RLS. No new schema migration is required for this promotion.
+- The official Production `upstatus` deployment and served installer version/hash are recorded in the release protocol after runtime verification.
+- Current quota telemetry is unavailable from the connected tools. The last historical snapshot (2026-11-27) showed Log Ingestion at 0.53/1 GB (53%); this is not a live measurement.
 
 ## Supabase environments
 
