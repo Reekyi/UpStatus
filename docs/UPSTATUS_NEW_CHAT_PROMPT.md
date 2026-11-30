@@ -13,8 +13,9 @@
 
 ## Estado atual verificado em 30/11/2026
 
-- Beta 3.5.4-beta.5 também inclui correção na tela de espera: clique direito na imagem abre caixa com opção desmarcada para apagar também o texto personalizado e restaurar “Tome um chá! Faça uma pausa.”. Isso remove `upstatus.emptyStateMessage.v1` do localStorage. O reset é local ao navegador, sem impacto no banco.
-- O botão do repositório de textos/links fica no chat interno do UpStatus, com atalho Shift+X. Deploy da Beta 5 ainda pendente.
+- Beta 3.5.4-beta.5 inclui a correção da tela de espera: clique direito na imagem abre uma caixa com checkbox desmarcado para apagar também o texto personalizado e restaurar “Tome um chá! Faça uma pausa.”. O reset remove `upstatus.emptyStateMessage.v1` do localStorage e é local ao navegador.
+- O botão do repositório de textos/links fica no chat interno do UpStatus, com atalho Shift+X.
+- Runtime isolado `upstatus-354-beta5` v1 ACTIVE no projeto integrado, hash `418926e5c455e6d56100f6b5ca73b216acfbb665bda2150bfb67ca0f60381c69`. Health/update-info e payload servidos confirmados. GitHub Actions #2437 passou; teste manual de Ricardo ainda pendente.
 
 - Candidata atual: 3.5.4-beta.5, branch `beta/3.5.4-beta.5-team-chat-repository`, baseada na Beta 3. Corrige o alvo da biblioteca: botão dedicado no cabeçalho do chat interno do UpStatus, ao lado da biblioteca de mídias, e atalho Shift+X enquanto o chat interno estiver aberto. Não implantada ainda. Beta 4 não foi aceita porque tentou inserir o botão no cabeçalho do chat nativo do Sale Smartly, que não é o chat mostrado no print de Ricardo.
 - Versão oficial: 3.5.3, confirmada no runtime de produção upstatus deployment v8.
