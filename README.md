@@ -11,7 +11,10 @@ For every new AI-assisted task, first read [`AGENTS.md`](AGENTS.md), then [`docs
 - Stable behavior includes the shared text/link repository, chat-origin-aware public/private link saving, Shift+X toggle, link-preview alignment, light-theme repository controls/search, and live team status/profile integration.
 - The isolated `upstatus-354-beta7` deployment remains available as a test/reference function and is not the official installer.
 - The existing `public.upstatus_saved_items` table is already present in Production and Staging with the expected columns and RLS. No new schema migration is required for this promotion.
-- The official Production `upstatus` deployment and served installer version/hash are recorded in the release protocol after runtime verification.
+- Official Production runtime: upstatus deployment v9 ACTIVE, verify_jwt=false, source hash 8683116eb3f13d64fbd9506b0c8bc63c32d38729da36c75902ae7fb99d3bd609. Live /health, /api/update-info, /api/members, unauthenticated /api/me, and the served installer header were verified for 3.5.4.
+- Stable installer: https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js
+- PR #198 was merged as 588de5dfb9317500877a656355452abbef0fa7d0; GitHub Actions master validation #2479 passed. The separate Beta 7 v2 runtime remains available for comparison but is not the official update route.
+- The next independent beta target is 3.5.5-beta.1; no newer beta candidate has been started.
 - Current quota telemetry is unavailable from the connected tools. The last historical snapshot (2026-11-27) showed Log Ingestion at 0.53/1 GB (53%); this is not a live measurement.
 
 ## Supabase environments
