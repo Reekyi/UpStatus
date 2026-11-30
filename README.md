@@ -6,13 +6,13 @@ For every new AI-assisted task, first read [`AGENTS.md`](AGENTS.md), then [`docs
 
 ## Current release checkpoint
 
-- Current official production version: **3.5.2**, runtime verified on 2026-11-30.
-- Active candidate: **3.5.3-beta.2**, isolated Edge Function `upstatus-353-beta2` in the existing production project to test against live agenda data; stable `upstatus` is not overwritten.
-- Stable 3.5.2 includes the Sale Smartly native status synchronization and team agenda. The 3.5.3 beta corrects the API route and responsive agenda viewport.
-- Legacy `3.5.1-beta.2` function `upstatus-351-test` remains ACTIVE for traceability. The current candidate `3.5.3-beta.2` uses the new `upstatus-353-beta2` function, namespace `upseller-test`, and local prefix `upstatus_353_beta2_`.
+- Current official production version: **3.5.3**, runtime verified on 2026-11-30; production Edge Function `upstatus` deployment v8, ACTIVE.
+- No beta candidate is awaiting acceptance. The accepted `3.5.3-beta.2` test function `upstatus-353-beta2` remains ACTIVE (deployment v1) as a comparison/rollback reference; it is no longer the active release candidate.
+- Stable 3.5.3 includes Sale Smartly native status synchronization, the official live team agenda, corrected API routing to `upstatus`, and viewport-responsive agenda layout.
+- Legacy `3.5.1-beta.2` function `upstatus-351-test` remains ACTIVE for traceability. The accepted 3.5.3 beta used namespace `upseller-test` and local prefix `upstatus_353_beta2_`.
 - Existing production Beta 5 `upstatus-test` remains ACTIVE at deployment v4, `3.5.0-beta.5`. It is not overwritten.
-- The intended 3.5.2 official installer is `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`. Installations from 3.4.7 onward are covered by updater version-comparison regression tests.
-- The remaining non-agenda light-theme call-control adjustments are intentionally deferred; they are not represented as fixed in 3.5.2.
+- The official 3.5.3 installer is `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`. Installations from 3.4.7 onward are covered by updater version-comparison regression tests.
+- The remaining non-agenda light-theme call-control adjustments are intentionally deferred; they are not represented as fixed in 3.5.3.
 - Reconcile this pending-release snapshot with live GitHub/Supabase state after deployment.
 
 ## Supabase environments
@@ -31,7 +31,7 @@ GitHub is the source of truth for code and release history. Supabase is the runt
 
 - `master`: stable/production line.
 - Confirm the current integration and TEST branch/workflow configuration before use; do not assume stale documentation is correct.
-- Production deployment is manual and requires explicit user approval. Ricardo approved 3.5.2; keep the workflow guard pinned to that exact stable version.
+- Production deployment is manual and requires explicit user approval. Ricardo approved 3.5.3; keep the workflow guard pinned to that exact stable version.
 - New work normally starts as a beta in the existing Staging Supabase project. When Ricardo explicitly requests live-team interoperability, use a new dedicated function slug (Beta 2: `upstatus-351-test`) inside the production project while leaving official `upstatus` and the existing Beta 5 `upstatus-test` untouched.
 
 ## Versioning
