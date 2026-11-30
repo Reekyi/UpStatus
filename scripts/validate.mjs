@@ -10,19 +10,19 @@ execFileSync(process.execPath,[path.join(ROOT,"scripts/build.mjs")],{stdio:"inhe
 const release=JSON.parse(fs.readFileSync(path.join(ROOT,"release.json"),"utf8"));
 const baseVersion=String(release.version).trim();
 const preRelease=String(release.preRelease||"").trim();
-const testVersion="3.5.4-beta.2";
+const testVersion="3.5.4-beta.3";
 const stableVersion=preRelease?"3.5.0":baseVersion;
 const liveProject="mvjqunhjxkbfcrxkjtgf";
-const betaFunction="upstatus-354-beta2";
+const betaFunction="upstatus-354-beta3";
 assert(baseVersion==="3.5.3"&&preRelease===""&&stableVersion==="3.5.3","Stable release manifest must identify 3.5.3 without a prerelease suffix");
 assert(release.scriptUrl==="https://"+liveProject+".supabase.co/functions/v1/upstatus/upstatus.user.js","Stable manifest must point to the official production installer");
 const productionWorkflow=fs.readFileSync(path.join(ROOT,".github/workflows/deploy-production.yml"),"utf8");
 assert(productionWorkflow.includes("r.version !== '3.5.3'")&&!productionWorkflow.includes("r.version !== '3.5.0'"),"Production workflow guard must allow only the approved stable 3.5.3 release");
 
 const prodFn=fs.readFileSync(path.join(ROOT,"supabase/functions/upstatus/index.ts"),"utf8");
-const testFn=fs.readFileSync(path.join(ROOT,"supabase/functions/upstatus-354-beta2/index.ts"),"utf8");
+const testFn=fs.readFileSync(path.join(ROOT,"supabase/functions/upstatus-354-beta3/index.ts"),"utf8");
 const prodUser=fs.readFileSync(path.join(ROOT,"dist/upstatus.user.js"),"utf8");
-const testUser=fs.readFileSync(path.join(ROOT,"dist/upstatus-354-beta2.user.js"),"utf8");
+const testUser=fs.readFileSync(path.join(ROOT,"dist/upstatus-354-beta3.user.js"),"utf8");
 function assert(ok,msg){if(!ok)throw new Error("VALIDATION FAILED: "+msg);}
 function headerValue(text,name){const m=text.match(new RegExp("^// @"+name+"\\s+(.+)$","m"));return m?m[1].trim():"";}
 function decodeHex(code){const m=code.match(/const USERSCRIPT_HEX = "([0-9a-f]+)";/i);assert(m,"USERSCRIPT_HEX missing");return Buffer.from(m[1],"hex").toString("utf8");}
@@ -41,14 +41,14 @@ assert(prodUser.includes("var CLOUD_SERVER='https://mvjqunhjxkbfcrxkjtgf.supabas
 assert(headerValue(prodUser,"namespace")==="upseller","production namespace mismatch");
 assert(headerValue(testUser,"namespace")==="upseller-test","test namespace mismatch");
 assert(headerValue(prodUser,"updateURL").includes("/upstatus/upstatus.user.js"),"production updateURL mismatch");
-assert(headerValue(testUser,"updateURL").includes("/upstatus-354-beta2/upstatus.user.js"),"test updateURL mismatch");
+assert(headerValue(testUser,"updateURL").includes("/upstatus-354-beta3/upstatus.user.js"),"test updateURL mismatch");
 assert(headerValue(prodUser,"run-at")==="document-end"&&headerValue(testUser,"run-at")==="document-end","userscript must wait until the page DOM is ready");
 for(const artifact of [prodUser,testUser]){
   assert(artifact.includes("function requestUpdateText(url){"),"updater must use the Tampermonkey request helper");
   assert(artifact.includes("GM_xmlhttpRequest({"),"updater must use GM_xmlhttpRequest to avoid page fetch/CORS failures");
   assert(artifact.includes("timeout:20000"),"updater requests must have a bounded timeout");
   assert(artifact.includes("function openUpdate(url)"),"updater must open the URL verified from the release manifest");
-  assert(artifact.includes("mvjqunhjxkbfcrxkjtgf")&&artifact.includes("(?:upstatus|upstatus-test|upstatus-351-test|upstatus-353-beta2|upstatus-354-beta1|upstatus-354-beta2)"),"updater must allow stable, Beta 5 and isolated beta routes on the live Supabase project");
+  assert(artifact.includes("mvjqunhjxkbfcrxkjtgf")&&artifact.includes("(?:upstatus|upstatus-test|upstatus-351-test|upstatus-353-beta2|upstatus-354-beta1|upstatus-354-beta2|upstatus-354-beta3)"),"updater must allow stable, Beta 5 and isolated beta routes on the live Supabase project");
   assert(artifact.includes("showUpdatePrompt(served,url)"),"update prompt must preserve the verified script URL");
   assert(artifact.includes("function(){openUpdate(url)}"),"manual update button must use the verified script URL");
   assert(!artifact.includes("fetch('https://raw.githubusercontent.com/Reekyi/UpStatus/master/release.json"),"updater must not use page-context fetch for its manifest");
@@ -56,27 +56,27 @@ for(const artifact of [prodUser,testUser]){
 
 assert(!testUser.includes("/functions/v1/upstatus/upstatus.user.js"),"test userscript contains production updateURL");
 assert(prodUser.includes("var key='upstatus_screen_share_beta8_';"),"production storage prefix mismatch");
-assert(testUser.includes("var key='upstatus_354_beta2_';"),"Beta 3.5.4-beta.2 local storage prefix mismatch");
+assert(testUser.includes("var key='upstatus_354_beta3_';"),"Beta 3.5.4-beta.3 local storage prefix mismatch");
 assert(prodUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-live-3-1-1-beta10';"),"production realtime topic compatibility check");
-assert(testUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-live-3-1-1-beta10';"),"3.5.4-beta.2 must share the live-team Realtime topic");
+assert(testUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-live-3-1-1-beta10';"),"3.5.4-beta.3 must share the live-team Realtime topic");
 assert(prodUser.includes("var UP_REALTIME_URL='https://mvjqunhjxkbfcrxkjtgf.supabase.co';"),"Production Realtime must point to the active Supabase project");
-assert(testUser.includes("var UP_REALTIME_URL='https://mvjqunhjxkbfcrxkjtgf.supabase.co';"),"3.5.4-beta.2 Realtime must point to the live project");
+assert(testUser.includes("var UP_REALTIME_URL='https://mvjqunhjxkbfcrxkjtgf.supabase.co';"),"3.5.4-beta.3 Realtime must point to the live project");
 assert(!prodUser.includes("dlfvkawaiqduhlazsszm.supabase.co")&&!testUser.includes("dlfvkawaiqduhlazsszm.supabase.co"),"Obsolete Supabase host must not remain in generated clients");
-assert(testUser.includes("var UP_REALTIME_KEY='sb_publishable_4_dLUWGGqyPP0prupYq8Jw_DTLJ2FlQ';"),"3.5.4-beta.2 Realtime must use the live project's publishable key");
+assert(testUser.includes("var UP_REALTIME_KEY='sb_publishable_4_dLUWGGqyPP0prupYq8Jw_DTLJ2FlQ';"),"3.5.4-beta.3 Realtime must use the live project's publishable key");
 assert(prodUser.includes("var UP_REALTIME_KEY='sb_publishable_4_dLUWGGqyPP0prupYq8Jw_DTLJ2FlQ';"),"Production build must retain the active project's enabled publishable key");
 
 assert(prodUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-3-1-1-beta9-2-ringtone-stop-v1';"),"production ringtone channel mismatch");
-assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-3-1-1-beta9-2-ringtone-stop-v1';"),"3.5.4-beta.2 must share live-team ringtone coordination");
+assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-3-1-1-beta9-2-ringtone-stop-v1';"),"3.5.4-beta.3 must share live-team ringtone coordination");
 assert(prodUser.includes("var upRingtoneStorageKey='upstatus_screen_share_beta8_ringtone_stop_bus';"),"production ringtone storage mismatch");
-assert(testUser.includes("var upRingtoneStorageKey='upstatus_screen_share_beta8_ringtone_stop_bus';"),"3.5.4-beta.2 must share live-team ringtone storage coordination");
+assert(testUser.includes("var upRingtoneStorageKey='upstatus_screen_share_beta8_ringtone_stop_bus';"),"3.5.4-beta.3 must share live-team ringtone storage coordination");
 assert(prodFn.includes('const VERSION = "'+stableVersion+'";'),"production backend must remain on official 3.5.3");
 assert(testFn.includes('const VERSION = "'+testVersion+'";'),"test backend version mismatch");
 assert(prodFn.includes('const marker="/upstatus";'),"production path marker mismatch");
-assert(testFn.includes('const marker="/upstatus-354-beta2";'),"3.5.4-beta.2 backend path marker mismatch");
+assert(testFn.includes('const marker="/upstatus-354-beta3";'),"3.5.4-beta.3 backend path marker mismatch");
 assert(decodeHex(prodFn)===prodUser,"production embedded userscript does not match build output");
 assert(decodeHex(testFn)===testUser,"test embedded userscript does not match build output");
 checkSyntax(prodUser,"dist/upstatus.user.js");
-checkSyntax(testUser,"dist/upstatus-354-beta2.user.js");
+checkSyntax(testUser,"dist/upstatus-354-beta3.user.js");
 const bridgeMarker="s.textContent=`";
 const bridgeStart=testUser.indexOf(bridgeMarker);
 assert(bridgeStart>=0,"Sale Smartly page bridge must be present");
@@ -176,7 +176,7 @@ assert((testUser.match(/location\.reload\(\)/g)||[]).length===1,"Only the explic
 assert(!prodFn.match(/lucca|ycaro/i),"production backend contains removed guest identities");
 assert(!testFn.match(/lucca|ycaro/i),"TEST backend contains removed guest identities");
 assert(!prodUser.match(/lucca|ycaro|icaro|luca/i),"production userscript contains removed guest UI");
-assert(!testUser.replace("https://raw.githubusercontent.com/Reekyi/UpStatus/beta/3.5.4-beta.2-light-theme-hidden-controls/release-beta.json","").match(/lucca|ycaro|icaro|luca/i),"Beta 2 userscript contains removed guest UI outside its beta manifest branch URL");
+assert(!testUser.replace("https://raw.githubusercontent.com/Reekyi/UpStatus/beta/3.5.4-beta.3-light-theme-hidden-controls/release-beta.json","").match(/lucca|ycaro|icaro|luca/i),"Beta 2 userscript contains removed guest UI outside its beta manifest branch URL");
 assert(testFn.includes('if(!["Ricardo","Lohan","Guilherme"].includes(name))return null;'),"TEST account lookup must allow only the three current members");
 assert(testFn.includes("needsSetup:!!a&&!a.password_hash"),"Removed accounts must not be offered password setup");
 assert(prodFn.includes("async function contextName(req:Request)")&&prodFn.includes("const ctx=await contextName(req);"),"production backend must resolve authenticated session context");
@@ -184,8 +184,8 @@ assert(testFn.includes("async function contextName(req:Request)")&&testFn.includ
 assert(testFn.includes("if(!name||![\"Ricardo\",\"Lohan\",\"Guilherme\"].includes(name))return null;"),"TEST session context must reject non-allowlisted accounts");
 assert(testFn.includes('.in("name",["Ricardo","Lohan","Guilherme"])'),"TEST status and health payloads must expose only the active team");
 assert(testFn.includes('filter((m:any)=>["Ricardo","Lohan","Guilherme","Sistema"].includes(String(m.user_name)))'),"TEST chat history must exclude removed identities");
-assert(testUser.includes("var CLOUD_SERVER='https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-354-beta2';"),"3.5.4-beta.2 API must use its dedicated live integration function");
-assert(testUser.includes("raw.githubusercontent.com/Reekyi/UpStatus/beta/3.5.4-beta.2-light-theme-hidden-controls/release-beta.json"),"3.5.4-beta.2 updater must read its own branch manifest");
+assert(testUser.includes("var CLOUD_SERVER='https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-354-beta3';"),"3.5.4-beta.3 API must use its dedicated live integration function");
+assert(testUser.includes("raw.githubusercontent.com/Reekyi/UpStatus/beta/3.5.4-beta.3-light-theme-hidden-controls/release-beta.json"),"3.5.4-beta.3 updater must read its own branch manifest");
 assert(testUser.includes('var remotePreRelease=String(manifest.preRelease||\'\').trim();'),"updater must compare full prerelease versions");
 
 for(const artifact of [prodUser,testUser]){
@@ -289,8 +289,8 @@ function agendaAt(date,weekday,hour,minute){
 }
 const testDate="2026-11-30";
 const agendaConfig={
-  days:{[testDate]:{lunch:{Ricardo:"12",Guilherme:"13"},training:{"10":"Ricardo","11":"Guilherme","15":"Lohan","16":""}}},
-  weeks:{[testDate]:"Lohan"}
+  days:{[testDate]:{lunch:{Ricardo:"12",Guilherme:"13"},training:{"10":"Ricardo","11":"Guilherme","15":"Guilherme","16":"Lohan"}}},
+  weeks:{[testDate]:"Guilherme"}
 };
 const lunchNoon=agendaCurrentEventTest("Ricardo",agendaConfig,agendaAt(testDate,"Mon",12,30));
 assert(lunchNoon&&lunchNoon.kind==="pause"&&lunchNoon.status==="busy"&&lunchNoon.reason==="Almoçando","Ricardo's 12h lunch must pause only within 12h-13h");
@@ -300,11 +300,13 @@ const trainingTen=agendaCurrentEventTest("Ricardo",agendaConfig,agendaAt(testDat
 assert(trainingTen&&trainingTen.reason==="Em treinamento"&&trainingTen.status==="busy","10h training assignment must pause its selected owner");
 const trainingEleven=agendaCurrentEventTest("Guilherme",agendaConfig,agendaAt(testDate,"Mon",11,30));
 assert(trainingEleven&&trainingEleven.reason==="Em treinamento","11h training assignment must pause its selected owner");
-const aulaoThree=agendaCurrentEventTest("Lohan",agendaConfig,agendaAt(testDate,"Mon",15,30));
-const aulaoFour=agendaCurrentEventTest("Lohan",agendaConfig,agendaAt(testDate,"Mon",16,30));
-assert(aulaoThree&&aulaoFour&&aulaoThree.reason==="Em treinamento"&&aulaoFour.reason==="Em treinamento","Weekly Aulão must keep its owner paused continuously from 15h to 17h");
-const emptySlot=agendaCurrentEventTest("Guilherme",agendaConfig,agendaAt(testDate,"Mon",16,30));
-assert(emptySlot===null,"An empty 16h training slot must not change anyone's status");
+const aulaoThree=agendaCurrentEventTest("Guilherme",agendaConfig,agendaAt(testDate,"Mon",15,30));
+const aulaoFour=agendaCurrentEventTest("Guilherme",agendaConfig,agendaAt(testDate,"Mon",16,30));
+assert(aulaoThree&&aulaoFour&&aulaoThree.reason==="Em aula aberta"&&aulaoFour.reason==="Em aula aberta"&&aulaoThree.status==="busy","Weekly Aulão must keep its owner busy with reason Em aula aberta continuously from 15h to 17h");
+const fixedTrainingAtThree=agendaCurrentEventTest("Lohan",agendaConfig,agendaAt(testDate,"Mon",16,30));
+assert(fixedTrainingAtThree&&fixedTrainingAtThree.reason==="Em treinamento","A fixed training must retain the Em treinamento reason when it is not the Aulão owner");
+const aulaoEnd=agendaCurrentEventTest("Guilherme",agendaConfig,agendaAt(testDate,"Mon",17,0));
+assert(aulaoEnd===null,"Weekly Aulão event must end at 17h so the native queue can be restored");
 const noAutoStart=agendaCurrentEventTest("Ricardo",agendaConfig,agendaAt(testDate,"Mon",9,30));
 assert(noAutoStart===null,"Agenda must not automatically activate a member at the start of the day");
 const endOfDay=agendaCurrentEventTest("Guilherme",agendaConfig,agendaAt(testDate,"Mon",18,0));
@@ -317,6 +319,16 @@ assert(agendaWeekStartTest("2026-11-29")==="2026-11-23","The weekly Aulão selec
 assert(agendaWeekStartTest("2026-11-30")==="2026-11-30"&&agendaWeekStartTest("2026-11-30")!=="2026-11-23","A new Aulão assignment window must begin with the next Monday");
 
 
+
+const savedItemsMigration=fs.readFileSync(path.join(ROOT,"supabase/migrations/20261130190000_create_upstatus_saved_items.sql"),"utf8");
+assert(savedItemsMigration.includes("enable row level security")&&savedItemsMigration.includes("revoke all on table public.upstatus_saved_items from public, anon, authenticated")&&savedItemsMigration.includes("to service_role"),"Saved-items table must be RLS-enabled and accessible only to the Edge Function service role");
+assert(testFn.includes("async function repositoryRoute")&&testFn.includes("async function repositoryAutoLinkRoute"),"Beta 3 backend must expose authenticated repository list/create/edit/delete and automatic-link routes");
+assert(testFn.includes('query.or("visibility.eq.public,created_by.eq."+name)')&&testFn.includes('eq("created_by",name).eq("visibility","private")'),"Repository list access must include public items and only the current user's personal entries");
+assert(testFn.includes('existing.created_by!==name')&&testFn.includes('visibility:"private",created_by:name,source:"auto"'),"Only the creator may modify or delete an item; automatically captured links must default to private");
+assert(testFn.includes("normalizeRepositoryUrl")&&testFn.includes('!["http:","https:"]'),"Repository must accept only safe HTTP/HTTPS links and reject embedded credentials");
+assert(testUser.includes("upstatus-sale-library-trigger")&&testUser.includes("Biblioteca de mensagens e links")&&testUser.includes('data-view="all"')&&testUser.includes('data-view="personal"')&&testUser.includes('data-view="links"'),"Sale Smartly customer chat must have Todos, Pessoal and Links repository tabs");
+assert(testUser.includes("upStatusSaleLibraryEditor")&&testUser.includes("upStatusSaleLibraryCopy")&&testUser.includes("upStatusSaleLibraryInstallButton"),"Repository UI must support creating/editing entries, copying content and inserting its toolbar trigger");
+assert(testUser.includes("upStatusSaleLibraryWatchSentLinks")&&testUser.includes('"/api/repository/auto-link"'),"Only outgoing links detected in the native chat composer should be automatically saved");
 assert(testUser.includes("upstatus-beta2-agenda-viewport-layout")&&testUser.includes("position:fixed!important")&&testUser.includes("min-height:0!important"),"Beta Accepted 3.5.3 agenda layout must fit the viewport without minimum-height overflow");
 assert(testUser.includes("flex-direction:row!important"),"Beta Accepted agenda title header must stay horizontal");
-console.log("Validation OK: PROD "+stableVersion+" / TEST "+testVersion+" (3.5.3 stable; 3.5.4-beta.2 live-data candidate)");
+console.log("Validation OK: PROD "+stableVersion+" / TEST "+testVersion+" (3.5.3 stable; 3.5.4-beta.3 live-data candidate)");
