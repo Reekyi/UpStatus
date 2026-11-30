@@ -209,3 +209,12 @@ Log ingestion is the current pressure point: nearly half of its monthly allowanc
 - Verification: `/health` returned `{ok:true,service:UpStatus,version:3.5.2}`; `/api/update-info` returned version 3.5.2; served userscript header reports `@version 3.5.2` and namespace `upseller`.
 - No database migration, deletion, Storage change, or beta-function deployment was made. Supabase quota metrics were not live-readable during this promotion; the last supplied quota snapshot remains historical only.
 - The production GitHub workflow authentication/authorization 403 remains a technical issue to fix separately; this manual connected-tool deployment is a one-time release workaround, not a permanent pipeline replacement.
+
+
+## 3.5.3-beta.1 agenda API routing fix (2026-11-30)
+
+- Root cause of the 3.5.2 agenda `Não encontrado` failure: the stable userscript's embedded `CLOUD_SERVER` was incorrectly rendered as the separate screen-share Edge Function (`upstatus-screen-share-3-1-1-beta10`), which does not expose the team-agenda API routes. API calls to `/api/agenda` therefore returned 404.
+- Fix: stable build's API base is now `upstatus` (the actual API Edge Function). Screen-sharing signaling remains separate.
+- Regression assertion added to `scripts/validate.mjs`.
+- Candidate 3.5.3-beta.1 is isolated in Staging at function `upstatus-353-beta1`; no production function, schema, or data was changed as part of beta validation.
+- Beta validation uses a unique userscript namespace/prefix, Staging Realtime topic and Staging project only.
