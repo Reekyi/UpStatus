@@ -1,3 +1,17 @@
+## 3.5.3-beta.2 (2026-11-30, live agenda data + responsive layout)
+
+### Corrigido
+- A beta anterior foi rejeitada: ela usava o projeto Staging, que não contém a programação real da equipe, por isso a agenda aparecia vazia.
+- A nova beta usa a função isolada `upstatus-353-beta2` no projeto de produção, compartilhando o banco e o canal Realtime oficiais sem substituir a função estável `upstatus`.
+- Isola namespace e prefixo local da beta e mantém o canal Realtime existente para interoperabilidade com a equipe.
+- Corrige o layout da agenda para posicionamento seguro em relação à viewport, altura rolável em telas baixas/estreitas e cabeçalho horizontal com ícone/título/data.
+- Corrige a allowlist de atualização para reconhecer o novo endpoint beta no projeto Supabase de produção.
+
+### Segurança e escopo
+- Nenhuma migration, alteração de schema, exclusão de dados ou mudança em Storage.
+- A função oficial `upstatus` permanece intacta. Esta é uma Edge Function beta separada para teste com dados reais.
+- O uso de dados reais significa que ajustes salvos na agenda durante o teste serão gravados no banco compartilhado de produção; testar preferencialmente sem salvar alterações até validar a tela.
+
 ## 3.5.3-beta.1 (2026-11-30, agenda API routing fix)
 
 ### Corrigido
