@@ -7,12 +7,13 @@ For every new AI-assisted task, first read [`AGENTS.md`](AGENTS.md), then [`docs
 ## Current release checkpoint
 
 - Current official production version: **3.5.3**, runtime verified on 2026-11-30; production Edge Function `upstatus` deployment v8, ACTIVE.
-- No beta candidate is awaiting acceptance. The accepted `3.5.3-beta.2` test function `upstatus-353-beta2` remains ACTIVE (deployment v1) as a comparison/rollback reference; it is no longer the active release candidate.
-- Stable 3.5.3 includes Sale Smartly native status synchronization, the official live team agenda, corrected API routing to `upstatus`, and viewport-responsive agenda layout.
+- Superseded candidate: 3.5.4-beta.1, branch beta/3.5.4-beta.1-agenda-automation-permissions, retained as separate live-data function upstatus-354-beta1 (v1 ACTIVE). It did not resolve the light-theme visibility defect because a higher-specificity CSS rule overrode the `.hidden` state.
+- Current candidate: 3.5.4-beta.2, branch beta/3.5.4-beta.2-light-theme-hidden-controls, deployed as isolated function upstatus-354-beta2 (v2 ACTIVE) with source hash 224eaf5cf0060f0a549954ec6b0f199ca015f9ad92be0f3b5d2a067d45bc738b. GitHub Actions PR validation #2410 passed. The initial manual v1 package had an UTF-8 encoding defect that prevented activation; runtime v2 was redeployed with a byte-for-byte verified UTF-8 payload. Health/update-info and the served userscript header confirmed 3.5.4-beta.2. Ricardo's visual acceptance is pending.
+- Stable 3.5.3 includes Sale Smartly native status synchronization, the official live team agenda, corrected API routing to upstatus, and viewport-responsive agenda layout. The 3.5.4 beta cycle adds open team editing for training/Aulão, Ricardo's cross-member lunch administration, and explicit failure tracking/retry for native Sale Smartly agenda transitions.
 - Legacy `3.5.1-beta.2` function `upstatus-351-test` remains ACTIVE for traceability. The accepted 3.5.3 beta used namespace `upseller-test` and local prefix `upstatus_353_beta2_`.
 - Existing production Beta 5 `upstatus-test` remains ACTIVE at deployment v4, `3.5.0-beta.5`. It is not overwritten.
 - The official 3.5.3 installer is `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`. Installations from 3.4.7 onward are covered by updater version-comparison regression tests.
-- The remaining non-agenda light-theme call-control adjustments are intentionally deferred; they are not represented as fixed in 3.5.3.
+- Beta 3.5.4-beta.1 attempted to hide inactive floating call controls but left the voice-room action buttons visible in light mode. Beta 3.5.4-beta.2 corrects the CSS cascade by applying visual display rules only to controls without `.hidden`; its isolated runtime is deployed for manual validation.
 - This checkpoint was verified against GitHub and the production runtime on 2026-11-30.
 
 ## Supabase environments

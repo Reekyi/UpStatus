@@ -1,3 +1,36 @@
+## 3.5.4-beta.2 (2026-11-30, light-theme hidden-control correction)
+
+### Corrigido
+- Corrige a especificidade do CSS no Modo Claro: os estilos visuais dos botões de microfone, áudio recebido e compartilhamento agora só são aplicados quando o elemento não possui a classe `.hidden`.
+- A regra anterior usava `display:inline-flex!important` sem respeitar `.hidden`, sobrepondo a ocultação definida pelo estado da chamada. Isso mantinha os botões de áudio e compartilhamento visíveis na sala vazia, apesar de o JavaScript marcá-los como ocultos.
+- Preserva a aparência dos controles quando estão realmente disponíveis e mantém o comportamento do Modo Escuro.
+- Adiciona regressões estáticas para impedir que os seletores do Modo Claro voltem a sobrepor o estado `.hidden`.
+
+### Histórico da candidata anterior
+- A 3.5.4-beta.1 não foi aceita como correção visual: ela ocultava a mini dock flutuante, mas não corrigia os seletores de estilo dos botões na barra de ações da sala de voz.
+- As demais alterações de agenda e automação da beta anterior são mantidas nesta candidata para permitir novo teste integrado.
+- Implantação de teste: função `upstatus-354-beta2`, v2 ACTIVE, hash `224eaf5cf0060f0a549954ec6b0f199ca015f9ad92be0f3b5d2a067d45bc738b`, no projeto existente de produção, sob rota isolada. GitHub Actions PR #193 run #2410 passou. `/health`, `/api/update-info` e o cabeçalho do instalador confirmaram 3.5.4-beta.2 e namespace `upseller-test`. A função oficial `upstatus` v8 e a Beta 1 `upstatus-354-beta1` v1 permaneceram inalteradas.
+- Instalador beta: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-354-beta2/upstatus.user.js`. A implantação inicial v1 teve erro de codificação UTF-8 no empacotamento manual do userscript, impedindo a ativação. A função foi reimplantada como v2 com codificação UTF-8 correta e payload hexadecimal comparado byte-a-byte com a saída esperada.
+- Aceite visual manual ainda pendente; esta versão não foi promovida para oficial.
+- Não houve migration, alteração de schema, exclusão de dados ou mudança de Storage. Quotas atuais não puderam ser lidas; último snapshot histórico (27/11) mostrava Log Ingestion em 53%.
+
+## 3.5.4-beta.1 (2026-11-30, agenda automation and permissions)
+
+### Corrigido e melhorado
+- Remove os controles flutuantes de microfone/compartilhamento quando não há uma chamada local realmente ativa; aplica a regra em temas claro e escuro.
+- Libera treinamentos diários e responsável pelo Aulão para edição por Ricardo, Guilherme e Lohan.
+- Mantém cada membro limitado ao próprio almoço; Ricardo pode editar o almoço de qualquer membro.
+- Confirma a troca de status por meio da Store nativa do Sale Smartly. A automação não força um patch local de status para simular sucesso.
+- Na entrada e no fim de cada almoço, tenta pausar a fila como Ocupado/Almoçando e restaurá-la para Online.
+- Se a sessão correta do Sale Smartly não estiver aberta, a conta ativa não corresponder ao membro ou a fila recusar a ação, a falha fica registrada no estado JSONB existente e aparece como um indicador vermelho "!" ao lado da versão do membro.
+- Falhas são tentadas novamente a cada 60 segundos enquanto a sessão correspondente estiver disponível; foco/retorno à aba e reconexão também disparam reconciliação.
+
+### Limites conhecidos
+- A mudança nativa exige que o Sale Smartly esteja aberto, conectado e autenticado na conta do membro correspondente. O servidor não consegue alterar a fila de um navegador fechado.
+- Runtime beta: função upstatus-354-beta1 deployment v1 ACTIVE, source hash 6d446a490b82ebd1531f09d64dfbe9332019ac502c8fe037e9d53ffd7f6d586b, no projeto de produção. /health e /api/update-info confirmaram 3.5.4-beta.1; o userscript servido confirmou namespace upseller-test, rota e prefixo beta. /api/agenda e /api/agenda/failures sem sessão retornaram 401, o gate de autenticação esperado. A função estável upstatus v8 permanece intacta.
+- Validação GitHub Actions PR #2404 passou. Não há migration, alteração de schema ou limpeza de dados. Falhas usam team-agenda-runtime-v1, o registro JSONB já existente; a leitura pós-deploy confirmou que a agenda oficial e o runtime não foram alterados pelo deploy.
+- Quotas Supabase atuais não puderam ser consultadas por ferramenta conectada; o último snapshot conhecido é histórico (27/11/2026, Log Ingestion 53%).
+
 ## 3.5.3 (2026-11-30, official stable release)
 
 ### Corrigido
