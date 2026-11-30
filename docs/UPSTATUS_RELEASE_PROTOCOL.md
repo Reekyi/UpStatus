@@ -10,7 +10,7 @@
 - The candidate build is configured to use a **new isolated function** `upstatus-354-beta7` in Production project `mvjqunhjxkbfcrxkjtgf`, with its own `upseller-test` namespace, `upstatus_354_beta7_` local prefix, API route and update URL. It does not target the official `upstatus` function. **No deployment has been made.** Because this function reads live team data in the Production project, deploy only after Ricardo's explicit authorization.
 - No database migration, table recreation, RLS/grant changes, new Realtime channel, extra polling, Storage upload, or success logging is included. Production `public.upstatus_saved_items` already exists with RLS enabled.
 - Beta 6 Staging runtime remains untouched. Production stable 3.5.3 / `upstatus` v8 remains untouched.
-- GitHub PR and Actions result are pending documentation update after creation. Supabase Free-plan usage is not currently readable; last known historical Log Ingestion snapshot is 53% on 2026-11-27.
+- GitHub PR #198 permanece Draft. GitHub Actions run #2458 passou no commit `3ffd3c597e133ab72ae1157ad2d786c773835d38`. Supabase Free-plan usage is not currently readable; last known historical Log Ingestion snapshot is 53% on 2026-11-27.
 
 ## 3.5.4-beta.6 (2026-11-30, repository polish and automatic links)
 
@@ -42,7 +42,7 @@
 ## Latest verified checkpoint (2026-11-30, Beta 7 candidate in progress)
 - Official production: 3.5.3, function `upstatus` v8 ACTIVE, hash `be7f556c2533660a78962cbe291c834dfa896c86e8e40617ea732069f0c76036`. Keep it untouched.
 - Beta 6 remains deployed only in Staging: `upstatus-354-beta6` v1 ACTIVE, hash `bebe708dc012b7c405e8fb7953c3fb52062a23095c0dc22876a3e5fa4c4a6464`.
-- Current candidate source branch: `beta/3.5.4-beta.7-library-toggle-public-links-live-roster`, based on Beta 6 HEAD `f02fddbf632902c776d66b9bb041f93967415140`.
+- Current candidate source branch: `beta/3.5.4-beta.7-library-toggle-public-links-live-roster`, PR #198 Draft, based on Beta 6 HEAD `f02fddbf632902c776d66b9bb041f93967415140`. GitHub Actions #2458 passed on source commit `3ffd3c597e133ab72ae1157ad2d786c773835d38`.
 - Changes in this branch: Shift+X toggle, link-preview alignment, explicit light-theme trigger/search colors, public Team-chat auto-links and duplicate-link promotion.
 - Missing team presence/avatar root cause: Beta 5 and Beta 6 status/profile handlers were compared and are identical. Beta 5 points to live Production data; Beta 6 points to Staging. Staging has no profile rows and lacks the live team state. Beta 7 is therefore configured for a new isolated Production-project function `upstatus-354-beta7`; no such deployment has been made yet.
 - **Required gate:** obtain Ricardo's explicit authorization before deploying this live-data candidate to the Production project. Never deploy it to or modify the official `upstatus` v8 function. Beta 6 and all prior runtime slugs remain unchanged.
