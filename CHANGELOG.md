@@ -1,11 +1,11 @@
-## 3.5.4-beta.5 (2026-11-30, team-chat text repository access)
+## 3.5.4-beta.5 (2026-11-30, team-chat repository and waiting-screen reset)
 
-- Corrects the target surface: the reusable text/link repository is now opened from the UpStatus internal team chat (`#upstatus-chat`), not only from the native Sale Smartly customer-chat toolbar.
-- Adds a dedicated book-style button beside the existing media-library button in the internal team-chat header. The existing folder button continues to open shared images/documents only.
-- Adds `Shift+X` as a shortcut while the UpStatus team chat is open. The shortcut ignores other editable fields and does not fire when the team chat is closed.
-- Reuses the existing authenticated `/api/repository` routes, repository UI, visibility rules, creator permissions and production table. No new table, migration, Realtime topic, Storage bucket, polling loop or success logging.
-- Candidate branch: `beta/3.5.4-beta.5-team-chat-repository`, based on Beta 3 (not the failed Beta 4 header-injection attempt). Candidate runtime slug reserved: `upstatus-354-beta5`; not deployed yet.
-- GitHub validation and browser acceptance are pending. Beta 4 is not accepted; stable production remains 3.5.3 and unchanged.
+- Adds a dedicated text/link repository button to the UpStatus internal team-chat header, beside the separate media-library button. Shift+X opens it only while the team chat is open.
+- Adds a custom right-click removal dialog for the Sale Smartly waiting-screen artwork. Removing the custom image is always the primary action; an unchecked-by-default checkbox optionally clears `upstatus.emptyStateMessage.v1` and restores the default caption “Tome um chá! Faça uma pausa.” This recovers even a caption containing invisible characters.
+- The text reset is local to the current browser profile and uses the existing localStorage key. No database, migration, Storage, Realtime or server change is involved.
+- Reuses the existing authenticated repository API and table; no additional polling or success logging.
+- Candidate branch: `beta/3.5.4-beta.5-team-chat-repository`; isolated runtime slug: `upstatus-354-beta5`. Deployment is pending until final CI validation completes. Stable production 3.5.3 and all previous runtimes remain untouched.
+- Manual browser acceptance is still required after deployment: test repository button/Shift+X, right-click the waiting image, cancel, remove image only, and remove image with checkbox checked. Confirm the caption returns to the default.
 
 ## 3.5.4-beta.3 (2026-11-30, agenda reason and Sale Smartly library)
 
