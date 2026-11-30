@@ -330,6 +330,10 @@ assert(testUser.includes("upstatus-sale-library-trigger")&&testUser.includes("Bi
 assert(testUser.includes('class="up-chat-repository"')&&testUser.includes('title="Repositório de textos e links (Shift+X)"'),"UpStatus team chat must expose a separate text-repository button beside the media library");
 assert(testUser.includes("repositoryBtn=chat.querySelector('.up-chat-repository')")&&testUser.includes("upStatusSaleLibraryOpen();"),"Team-chat repository button must open the existing shared text/link repository UI");
 assert(testUser.includes("chatRepositoryShortcutBound")&&testUser.includes("toLowerCase()!=='x'")&&testUser.includes("e.shiftKey")&&testUser.includes("chat.classList.contains('hidden')"),"Shift+X must open the repository only while the UpStatus team chat is open");
+assert(testUser.includes("upStatusSaleShowEmptyImageRemovalDialog")&&testUser.includes("upstatus-sale-empty-image-remove-dialog"),"Right-clicking the waiting-screen artwork must open the custom removal dialog");
+assert(testUser.includes("type='checkbox'")&&testUser.includes("Também apagar meu texto personalizado"),"Waiting-screen removal dialog must offer an optional checkbox to reset the custom caption");
+assert(testUser.includes("upStatusSaleResetEmptyCaption")&&testUser.includes("localStorage.removeItem('upstatus.emptyStateMessage.v1')")&&testUser.includes("Tome um chá! Faça uma pausa."),"Confirming the optional caption reset must clear the saved invisible/custom text and restore the default waiting message");
+assert(testUser.includes("upStatusSaleApplyEmptyImage();"),"Removing waiting-screen artwork must reapply the native illustration layout");
 
 assert(testUser.includes("upStatusSaleLibraryEditor")&&testUser.includes("upStatusSaleLibraryCopy")&&testUser.includes("upStatusSaleLibraryInstallButton"),"Repository UI must support creating/editing entries, copying content and inserting its toolbar trigger");
 assert(testUser.includes("upStatusSaleLibraryWatchSentLinks")&&testUser.includes('"/api/repository/auto-link"'),"Only outgoing links detected in the native chat composer should be automatically saved");
