@@ -94,7 +94,7 @@ function voiceRoomMessage(t){var e=card&&card.querySelector('.up-voice-message')
 function voiceRoomPlayCue(kind){try{var AC=window.AudioContext||window.webkitAudioContext;if(!voiceRoom.audioContext&&AC)voiceRoom.audioContext=new AC();var ctx=voiceRoom.audioContext;if(!ctx)return;if(ctx.state==='suspended')ctx.resume().catch(function(){});var notes=kind==='leave'?[620,500,360]:[480,760];var start=ctx.currentTime+.015;notes.forEach(function(freq,i){var osc=ctx.createOscillator(),gain=ctx.createGain(),at=start+i*(kind==='leave'?.105:.09),dur=kind==='leave'?.095:.115;osc.type='sine';osc.frequency.setValueAtTime(freq,at);gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(.065,at+.012);gain.gain.exponentialRampToValueAtTime(.0001,at+dur);osc.connect(gain);gain.connect(ctx.destination);osc.start(at);osc.stop(at+dur+.01);});}catch(e){}}
 async function voiceRoomMeasurePing(){if(!voiceRoom.active)return;var values=[];await Promise.all(Object.keys(voiceRoom.peers).map(async function(n){var p=voiceRoom.peers[n];if(!p||!p.pc||p.pc.connectionState==='closed')return;try{var stats=await p.pc.getStats();stats.forEach(function(st){if(st.type==='candidate-pair'&&(st.selected||st.nominated)&&typeof st.currentRoundTripTime==='number')values.push(st.currentRoundTripTime*1000);});}catch(e){}}));if(!voiceRoom.active)return;var next=values.length?Math.min.apply(Math,values):null;if(voiceRoom.pingMs===null&&next===null)return;if(next===null||voiceRoom.pingMs===null||Math.abs(next-voiceRoom.pingMs)>3){voiceRoom.pingMs=next;voiceRoomRender();}}
 
-function voiceControlSyncVisibility(){if(!voiceControlBubble)return;var panelOpen=!!((card&&!card.classList.contains('hidden'))||(history&&!history.classList.contains('hidden'))||(chat&&!chat.classList.contains('hidden'))||(health&&!health.classList.contains('hidden'))||(agenda&&!agenda.classList.contains('hidden')));var show=!!(voiceRoom&&voiceRoom.active&&!panelOpen);voiceControlBubble.classList.toggle('show',show);voiceControlBubble.setAttribute('aria-hidden',show?'false':'true');voiceControlBubble.title='Controles da chamada';}
+function voiceControlSyncVisibility(){if(!voiceControlBubble)return;var panelOpen=!!((card&&!card.classList.contains('hidden'))||(history&&!history.classList.contains('hidden'))||(chat&&!chat.classList.contains('hidden'))||(health&&!health.classList.contains('hidden'))||(agenda&&!agenda.classList.contains('hidden')));var room=card&&card.querySelector('.up-voice-room');var joined=!!(voiceRoom&&voiceRoom.active&&room&&!room.classList.contains('is-empty'));var show=!!(joined&&!panelOpen);voiceControlBubble.classList.toggle('show',show);voiceControlBubble.setAttribute('aria-hidden',show?'false':'true');voiceControlBubble.title='Controles da chamada';}
 function voiceRoomRender(){
   var p=card&&card.querySelector('.up-voice-room');
   if(!p){voiceControlSyncVisibility();return;}
@@ -480,12 +480,20 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
         var store=resolved.store;
         if(typeof store.switchOnlineStatus!=='function')throw new Error('A ação nativa de status do Sale Smartly não está disponível.');
         var available=store.$state&&store.$state.canSelectOnlineStatuses;
-        if(Array.isArray(available)&&available.indexOf(code)<0)throw new Error('O Sale Smartly não permite este status nas condições atuais da conta.');
+        if(Array.isArray(available)&&available.indexOf(code)<0)throw new Error('O Sale Smartly não permite este status nas condições atuais da fila. Verifique se a fila está ativa.');
+        if(String(store.$state.onlineStatus)===code){
+          return {updated:true,updatedFields:1,status:code,alreadyApplied:true};
+        }
         upStatusMarkExpected(code);
         await store.switchOnlineStatus({online_status:code,event_type:'0'});
-        var visual=applySaleSmartlyStatusVisual(code,memberName);
-        if(!visual.updated)throw new Error(visual.error||'A Store nativa não confirmou a atualização visual.');
-        return visual;
+        var deadline=Date.now()+6000;
+        while(Date.now()<deadline){
+          if(String(store.$state.onlineStatus)===code){
+            return {updated:true,updatedFields:1,status:code};
+          }
+          await new Promise(function(resolve){setTimeout(resolve,200);});
+        }
+        throw new Error('O Sale Smartly não confirmou a mudança da fila para o status solicitado. Verifique se a fila está ativa e se a sessão está conectada.');
       }
       document.addEventListener('UPSTATUS_APPLY_VISUAL',function(e){
         var detail=e.detail||{},name=String(detail.member||''),status=String(detail.status||'');
@@ -532,6 +540,21 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
   var originalTitle=document.title;
   var currentStatus='offline',currentStatusReason='',saleStatusCode='',saleMirrorInFlight=false,saleMirrorQueuedStatus='',saleMirrorBootstrapDone=false;
   var agendaData=null,agendaTimer=null,agendaReconcileBusy=false,agendaReconcileQueued=false,agendaRenderBusy=false,agendaViewWasOpen=false;
+  var agendaFailures={},agendaFailureLoadedAt=0,agendaRetryDelayMs=0;
+
+  (function upStatus354VisualFixes(){
+    if(document.getElementById('upstatus-354-visual-fixes'))return;
+    var style=document.createElement('style');style.id='upstatus-354-visual-fixes';
+    style.textContent=
+      '#upstatus-root .up-voice-control-bubble:not(.show){display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}'+
+      '#upstatus-root .up-voice-control-bubble.show{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}'+
+      '#upstatus-root .up-voice-control-bubble .up-voice-control-screen.hidden{display:none!important;visibility:hidden!important}'+
+      '#upstatus-root .up-member-agenda-failure{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:15px!important;height:15px!important;min-width:15px!important;min-height:15px!important;margin-left:5px!important;border-radius:50%!important;background:#b4233d!important;border:1px solid #ff9aa7!important;color:#fff!important;font-size:10px!important;font-weight:900!important;line-height:1!important;vertical-align:middle!important;cursor:help!important;box-shadow:0 1px 5px rgba(180,35,61,.35)!important}'+
+      '#upstatus-root.up-theme-light .up-member-agenda-failure{background:#b4233d!important;border-color:#c81e3a!important;color:#fff!important}'+
+      '#upstatus-root.up-theme-dark .up-member-agenda-failure{background:#b4233d!important;border-color:#ff9aa7!important;color:#fff!important}';
+    (document.head||document.documentElement).appendChild(style);
+  })();
+
   var CURRENT_VERSION='__UPSTATUS_VERSION__'
   var UPDATE_URL='__UPSTATUS_UPDATE_URL__';
   var externalNotifPermission='default';
@@ -1104,7 +1127,7 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
   }
   function openUpdate(url){
     var target=String(url||UPDATE_URL).trim();
-    if(!/^https:\/\/(?:mvjqunhjxkbfcrxkjtgf|akbgmmpnnpwcwgcfrltw)\.supabase\.co\/functions\/v1\/(?:upstatus|upstatus-test|upstatus-351-test|upstatus-353-beta2)\/upstatus\.user\.js$/.test(target))target=UPDATE_URL;
+    if(!/^https:\/\/(?:mvjqunhjxkbfcrxkjtgf|akbgmmpnnpwcwgcfrltw)\.supabase\.co\/functions\/v1\/(?:upstatus|upstatus-test|upstatus-351-test|upstatus-353-beta2|upstatus-354-beta1|upstatus-354-beta2|upstatus-354-beta3|upstatus-354-beta4)\/upstatus\.user\.js$/.test(target))target=UPDATE_URL;
     try{
       if(typeof GM_openInTab==='function'){
         var updateTab=GM_openInTab(target,{active:true,insert:true,setParent:true});
@@ -2279,6 +2302,7 @@ function renderChatText(text){
         .on('broadcast',{event:'chat_read'},function(payload){handleRealtimeChatRead(payload&&payload.payload||{});})
         .on('broadcast',{event:'user_status'},function(payload){var p=payload&&payload.payload||{};if(p.name&&p.status)applySaleSmartlyVisualOnPage(p.name,p.status);refresh();})
         .on('broadcast',{event:'agenda_changed'},function(){loadAgenda();agendaReconcile();})
+        .on('broadcast',{event:'agenda_failure'},function(payload){var p=payload&&payload.payload||{};if(!p.name)return;if(p.failure)agendaFailures[p.name]=p.failure;else delete agendaFailures[p.name];refresh();})
         .on('broadcast',{event:'chat_presence'},function(payload){var p=payload&&payload.payload||{};if(!p.name)return;chatPresence[p.name]=p.open?Date.now()+25000:0;updateChatHeaderPresence();})
         .on('broadcast',{event:'health_ping'},function(payload){handleHealthPing(payload&&payload.payload||{});})
         .on('broadcast',{event:'health_pong'},function(payload){handleHealthPong(payload&&payload.payload||{});})
@@ -2298,7 +2322,7 @@ function renderChatText(text){
           }
         })
         .subscribe(function(status){
-          if(status==='SUBSCRIBED'){realtimeActive=true;if(realtimeRetryTimer){clearTimeout(realtimeRetryTimer);realtimeRetryTimer=null;}broadcastChatPresence(!chat.classList.contains('hidden'));return;}
+          if(status==='SUBSCRIBED'){realtimeActive=true;if(realtimeRetryTimer){clearTimeout(realtimeRetryTimer);realtimeRetryTimer=null;}broadcastChatPresence(!chat.classList.contains('hidden'));loadAgendaFailures(false);return;}
           if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){
             realtimeActive=false;
             try{if(realtimeChannel)realtimeChannel.unsubscribe();}catch(e){}
@@ -3316,7 +3340,7 @@ function chatAvatarPresence(name){
     card.querySelector('.up-screen-share-toggle').onclick=function(e){e.preventDefault();e.stopPropagation();if(screenShare.active)screenShareStop(true);else screenShareStart();};
     voiceRoomRender();
     document.addEventListener('click',function(e){if(box&&!box.contains(e.target))menu.classList.add('hidden')});
-    card.querySelector('.up-logout').onclick=function(){voiceRoomLeave();broadcastChatPresence(false);stopRealtime();stopAgendaScheduler();saleStatusCode='';currentStatus='offline';currentStatusReason='';saleMirrorBootstrapDone=false;agendaData=null;agendaViewWasOpen=false;agenda.classList.add('hidden');token='';member='';role='implementation_user';GM_setValue(key+'token','');GM_setValue(key+'member','');GM_setValue(key+'role','');history.classList.add('hidden');health.classList.add('hidden');img.src=profileFallback();login()};
+    card.querySelector('.up-logout').onclick=function(){voiceRoomLeave();broadcastChatPresence(false);stopRealtime();stopAgendaScheduler();saleStatusCode='';currentStatus='offline';currentStatusReason='';saleMirrorBootstrapDone=false;agendaData=null;agendaFailures={};agendaFailureLoadedAt=0;agendaRetryDelayMs=0;agendaViewWasOpen=false;agenda.classList.add('hidden');token='';member='';role='implementation_user';GM_setValue(key+'token','');GM_setValue(key+'member','');GM_setValue(key+'role','');history.classList.add('hidden');health.classList.add('hidden');img.src=profileFallback();login()};
     history.querySelector('.up-close').onclick=function(){history.classList.add('hidden')};
     history.querySelector('.up-export').onclick=function(){exportHistoryTxt()};
     if(settingsBtn)settingsBtn.onclick=function(e){e.stopPropagation();settingsMenu.classList.toggle('hidden');};
@@ -3454,11 +3478,18 @@ function chatAvatarPresence(name){
         var controls='';
         var callSummary='';
         var version=m.version?'<span class="up-member-version">v'+esc(m.version)+'</span>':'<span class="up-member-version">v?</span>';
+        var agendaFailure=agendaFailures[m.name],failureBadge='';
+        if(agendaFailure){
+          var failureStatus=agendaFailure.status==='online'?'Online':agendaFailure.status==='busy'?'Ocupado':agendaFailure.status==='away'?'Ausente':'status da fila';
+          var failureWhen=agendaFailure.at?fmtTime(agendaFailure.at):'horário não identificado';
+          var failureTitle='Falha na mudança automática para '+failureStatus+(agendaFailure.reason?' ('+agendaFailure.reason+')':'')+' às '+failureWhen+': '+String(agendaFailure.error||'Não foi possível confirmar a alteração no Sale Smartly.')+'. O UpStatus tentará novamente enquanto a sessão correta do Sale Smartly estiver aberta e conectada.';
+          failureBadge='<span class="up-member-agenda-failure" role="img" aria-label="Falha na automação da agenda" title="'+esc(failureTitle)+'">!</span>';
+        }
         var sub=[];
         if(m.reason)sub.push(reasonIcon(m.reason)+' '+esc(reasonLabel(m.reason)));
         if(m.updatedAt)sub.push('Desde '+fmtTime(m.updatedAt));
         var presenceTitle=presence==='chat'?'No bate-papo':presence==='active'?'UpStatus Ativo':'Offline';
-        return '<div class="up-member"><div class="up-member-main"><span class="up-member-avatar-wrap"><img class="up-member-avatar presence-'+presence+'" data-member-avatar="'+esc(m.name)+'" data-presence-name="'+esc(m.name)+'" title="'+presenceTitle+'" alt=""></span><div class="up-member-info"><div class="up-member-top"><b>'+esc(m.name)+'</b>'+version+'</div><div class="up-member-sub">'+(sub.length?sub.join(' <span class="up-member-separator">•</span> '):'Sem atualização registrada')+'</div></div></div><div class="up-member-actions">'+(role==='implementation_admin'&&m.name!==member?'<button type="button" class="up-badge b-'+m.status+' up-member-status-button" data-target="'+esc(m.name)+'" title="Alterar status de '+esc(m.name)+'">'+labels[m.status]+'</button>':'<span class="up-badge b-'+m.status+'" title="Status da fila do Sale Smartly">'+labels[m.status]+'</span>')+'</div></div>';
+        return '<div class="up-member"><div class="up-member-main"><span class="up-member-avatar-wrap"><img class="up-member-avatar presence-'+presence+'" data-member-avatar="'+esc(m.name)+'" data-presence-name="'+esc(m.name)+'" title="'+presenceTitle+'" alt=""></span><div class="up-member-info"><div class="up-member-top"><b>'+esc(m.name)+'</b>'+version+failureBadge+'</div><div class="up-member-sub">'+(sub.length?sub.join(' <span class="up-member-separator">•</span> '):'Sem atualização registrada')+'</div></div></div><div class="up-member-actions">'+(role==='implementation_admin'&&m.name!==member?'<button type="button" class="up-badge b-'+m.status+' up-member-status-button" data-target="'+esc(m.name)+'" title="Alterar status de '+esc(m.name)+'">'+labels[m.status]+'</button>':'<span class="up-badge b-'+m.status+'" title="Status da fila do Sale Smartly">'+labels[m.status]+'</span>')+'</div></div>';
       }).join('');
       team.querySelectorAll('.up-member-avatar').forEach(function(a){
         hydrateAvatar(a,a.getAttribute('data-member-avatar')||'');
@@ -3581,6 +3612,22 @@ function chatAvatarPresence(name){
     var get=function(type){var item=parts.find(function(x){return x.type===type;});return item?item.value:'';};
     return {date:get('year')+'-'+get('month')+'-'+get('day'),weekday:get('weekday'),hour:Number(get('hour')),minute:Number(get('minute')),second:Number(get('second'))};
   }
+  function setAgendaFailure(name,failure,broadcast){
+    var who=String(name||'');if(!who)return;
+    var before=agendaFailures[who]||null,after=failure||null;
+    if(JSON.stringify(before)===JSON.stringify(after))return;
+    if(after)agendaFailures[who]=after;else delete agendaFailures[who];
+    if(broadcast)sendRealtimeEvent('agenda_failure',{name:who,failure:after});
+    refresh();
+  }
+  async function loadAgendaFailures(force){
+    if(!token||!member)return;
+    var now=Date.now();if(!force&&now-agendaFailureLoadedAt<60000)return;
+    try{
+      var result=await api('GET','/api/agenda/failures');
+      agendaFailures=result&&result.failures||{};agendaFailureLoadedAt=Date.now();refresh();
+    }catch(e){}
+  }
   function agendaNextBoundaryDelay(){
     var now=agendaSaoPauloParts(new Date()),minute=now.hour*60+now.minute+now.second/60;
     var dayIndex={Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6}[now.weekday];
@@ -3598,41 +3645,55 @@ function chatAvatarPresence(name){
   function agendaScheduleNext(){
     if(agendaTimer){clearTimeout(agendaTimer);agendaTimer=null;}
     if(!token||!member)return;
+    var nextDelay=agendaRetryDelayMs>0?agendaRetryDelayMs:agendaNextBoundaryDelay();
     agendaTimer=setTimeout(async function(){
       agendaTimer=null;
       await agendaReconcile();
       if(agendaViewWasOpen)loadAgenda();
       agendaScheduleNext();
-    },agendaNextBoundaryDelay());
+    },nextDelay);
   }
   async function agendaRunAction(action){
     if(!action||!action.status)return;
     var desiredCode=saleStatusToCode(action.status);
     if(!desiredCode)throw new Error('A agenda retornou um status inválido.');
-    if(saleStatusCode!==desiredCode){
-      await syncSaleSmartly(action.status);
-      saleStatusCode=desiredCode;
-    }
+    await syncSaleSmartly(action.status);
+    saleStatusCode=desiredCode;
     await api('POST','/api/status',{status:action.status,reason:action.reason||'',source:'agenda',confirmedBySaleSmartly:true,agendaEventKey:action.eventKey||''});
     currentStatus=action.status;currentStatusReason=action.reason||'';
+    agendaRetryDelayMs=0;setAgendaFailure(member,null,true);
     sendRealtimeEvent('user_status',{name:member,status:action.status});
     refresh();
   }
   async function agendaReconcile(){
-    if(!token||!member||!saleStatusCode)return;
+    if(!token||!member)return;
     if(agendaReconcileBusy){agendaReconcileQueued=true;return;}
-    var actual=saleCodeToStatus(saleStatusCode);if(!actual)return;
+    var actual=saleCodeToStatus(saleStatusCode)||'offline';
     agendaReconcileBusy=true;
     try{
       var result=await api('POST','/api/agenda/reconcile',{status:actual,reason:currentStatusReason||''});
+      if(result&&Object.prototype.hasOwnProperty.call(result,'failure')){
+        setAgendaFailure(member,result.failure||null,!!result.failure);
+        agendaRetryDelayMs=result.failure?60000:0;
+        if(result.failure)agendaScheduleNext();
+      }
       if(result&&result.action){
         try{await agendaRunAction(result.action);}
         catch(e){
-          try{await api('POST','/api/agenda/reconcile/fail',{eventKey:result.action.eventKey||''});}catch(_){}
-          if(card&&!card.classList.contains('hidden'))message('Agenda: não foi possível confirmar a alteração no Sale Smartly: '+(e.message||e),true);
+          var failure={eventKey:result.action.eventKey||'',kind:result.action.status==='online'?'restore':result.action.status==='away'?'end':'pause',status:result.action.status,reason:result.action.reason||'',at:new Date().toISOString(),attempts:1,error:String(e&&e.message||'Falha ao executar a alteração nativa no Sale Smartly.').slice(0,220)};
+          try{
+            var saved=await api('POST','/api/agenda/reconcile/fail',{eventKey:failure.eventKey,kind:failure.kind,status:failure.status,reason:failure.reason,error:failure.error});
+            if(saved&&saved.failure)failure=saved.failure;
+          }catch(_){}
+          setAgendaFailure(member,failure,true);
+          agendaRetryDelayMs=60000;agendaScheduleNext();
+          if(card&&!card.classList.contains('hidden'))message('Agenda: mudança não confirmada no Sale Smartly. Nova tentativa em 1 minuto: '+failure.error,true);
         }
       }
     }catch(e){
+      var requestFailure={eventKey:'',kind:'agenda',status:'',reason:'',at:new Date().toISOString(),attempts:1,error:String(e&&e.message||'Não foi possível consultar a agenda.').slice(0,220)};
+      setAgendaFailure(member,requestFailure,false);
+      agendaRetryDelayMs=60000;agendaScheduleNext();
       if(card&&!card.classList.contains('hidden'))message('Não foi possível consultar a agenda: '+(e.message||e),true);
     }finally{
       agendaReconcileBusy=false;
@@ -3646,8 +3707,8 @@ function chatAvatarPresence(name){
     agendaScheduleNext();
   }
   function stopAgendaScheduler(){if(agendaTimer){clearTimeout(agendaTimer);agendaTimer=null;}}
-  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){agendaReconcile();agendaScheduleNext();}});
-  window.addEventListener('focus',function(){agendaReconcile();agendaScheduleNext();});
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){loadAgendaFailures(false);agendaReconcile();agendaScheduleNext();}});
+  window.addEventListener('focus',function(){loadAgendaFailures(false);agendaReconcile();agendaScheduleNext();});
   window.addEventListener('pageshow',function(){agendaReconcile();agendaScheduleNext();});
   async function loadAgenda(){
     if(!token||!member)return;
@@ -3670,14 +3731,14 @@ function chatAvatarPresence(name){
   }
   function renderAgenda(){
     if(!agenda||!agendaData)return;
-    var a=agendaData,canEdit=!!a.canEditTeam;
+    var a=agendaData,canEdit=!!a.canEditTeam,canEditAllLunch=!!a.canEditAllLunch;
     var dateObject=new Date(a.date+'T12:00:00Z'),weekStartDate=new Date(a.weekStart+'T12:00:00Z');
     var weekEndDate=new Date(weekStartDate.getTime());weekEndDate.setUTCDate(weekEndDate.getUTCDate()+6);
     var dateLabel=new Intl.DateTimeFormat('pt-BR',{weekday:'long',day:'2-digit',month:'long',timeZone:'America/Sao_Paulo'}).format(dateObject);
     var weekDateFormat=new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short',timeZone:'America/Sao_Paulo'});
     var weekLabel=weekDateFormat.format(weekStartDate)+' - '+weekDateFormat.format(weekEndDate);
     var lunchRows=['Ricardo','Guilherme','Lohan'].map(function(n){
-      var own=n===member,editable=own;
+      var own=n===member,editable=own||canEditAllLunch;
       var value=String((a.lunch||{})[n]||'');
       return '<label class="up-agenda-row"><span class="up-agenda-person">'+esc(n)+(own?' <small>Você</small>':'')+'</span><select data-agenda-lunch="'+n+'" '+(editable?'':'disabled')+'><option value="">Não definido</option><option value="12"'+(value==='12'?' selected':'')+'>12h às 13h</option><option value="13"'+(value==='13'?' selected':'')+'>13h às 14h</option></select></label>';
     }).join('');
@@ -3696,11 +3757,11 @@ function chatAvatarPresence(name){
       '<div class="up-agenda-section up-agenda-section-lunch"><div class="up-agenda-section-head"><span class="up-agenda-section-icon">'+iconSvg('clock')+'</span><div class="up-agenda-section-title"><b>Almoço</b><small>Escolha individual para hoje</small></div><span class="up-agenda-section-tag">DIÁRIO</span></div>'+lunchRows+'</div>'+
       '<div class="up-agenda-section up-agenda-section-training"><div class="up-agenda-section-head"><span class="up-agenda-section-icon">'+iconSvg('calendar')+'</span><div class="up-agenda-section-title"><b>Treinamentos do dia</b><small>Slots vazios não alteram nenhuma fila</small></div><span class="up-agenda-section-tag">DIÁRIO</span></div>'+trainingRows+'</div>'+
       '<div class="up-agenda-section up-agenda-section-aulao"><div class="up-agenda-section-head"><span class="up-agenda-section-icon">'+iconSvg('calendar')+'</span><div class="up-agenda-section-title"><b>Aulão da semana</b><small>Segunda a sexta · 15h às 17h</small></div><span class="up-agenda-section-tag up-agenda-weekly-tag">SEMANAL</span></div><div class="up-agenda-weekly-note">'+aulaoDescription+'</div><label class="up-agenda-row"><span class="up-agenda-time">Responsável</span><select data-agenda-aulao '+(canEdit?'':'disabled')+'>'+agendaMemberOptions(aulaoOwner)+'</select></label></div>'+
-      '<div class="up-agenda-permissions">'+(canEdit?'Você pode editar o almoço, os treinamentos e o responsável pelo Aulão.':'Você pode editar somente o seu horário de almoço. Treinamentos e Aulão são definidos pelo Ricardo.')+'</div>'+
+      '<div class="up-agenda-permissions">'+(canEditAllLunch?'Você pode editar todos os almoços, treinamentos e o responsável pelo Aulão.':'Você pode editar seu próprio almoço, os treinamentos e o responsável pelo Aulão.')+'</div>'+
       '<div class="up-agenda-message" aria-live="polite"></div>';
     agenda.querySelector('.up-agenda-close').onclick=openUpStatusPanel;
     agenda.querySelectorAll('[data-agenda-lunch]').forEach(function(select){
-      select.addEventListener('change',function(){if(select.getAttribute('data-agenda-lunch')!==member)return;saveAgendaSetting({type:'lunch',time:select.value},select);});
+      select.addEventListener('change',function(){var target=select.getAttribute('data-agenda-lunch');if(target!==member&&!canEditAllLunch)return;saveAgendaSetting({type:'lunch',member:target,time:select.value},select);});
     });
     agenda.querySelectorAll('[data-agenda-training]').forEach(function(select){
       select.addEventListener('change',function(){if(!canEdit)return;saveAgendaSetting({type:'training',slot:select.getAttribute('data-agenda-training'),owner:select.value},select);});
@@ -3950,7 +4011,252 @@ function chatAvatarPresence(name){
       upStatusSaleChatClose.button=button;
     }
     upStatusSalePositionButton();
+    upStatusSaleLibraryInstallButton();
   }
+
+  // Biblioteca de mensagens e links da conversa nativa do Sale Smartly.
+  var upStatusSaleLibrary={button:null,overlay:null,headerObserver:null,headerObserverTarget:null,view:"all",items:[],editing:null,loading:false,offset:0,hasMore:false,search:""};
+  function upStatusSaleLibraryEl(tag,cls,text){
+    var el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;
+  }
+  function upStatusSaleLibraryInstallButton(){
+    var panel=upStatusSaleChatPanel();
+    if(!panel||!panel.isConnected||upStatusSaleChatClose.deselected){
+      if(upStatusSaleLibrary.button){upStatusSaleLibrary.button.remove();upStatusSaleLibrary.button=null;}
+      if(upStatusSaleLibrary.overlay)upStatusSaleLibraryClose();
+      return;
+    }
+    var header=panel.querySelector(".chat-session-panel__header");
+    if(!header)return;
+    if(!upStatusSaleLibrary.button){
+      var button=document.createElement("button");
+      button.type="button";button.className="upstatus-sale-library-trigger";
+      button.title="Biblioteca de mensagens e links";button.setAttribute("aria-label",button.title);
+      button.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5v-17Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M5 4.5v17M9 7h7M9 10.5h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+      button.style.cssText="display:inline-flex!important;visibility:visible!important;opacity:1!important;position:relative;align-items:center;justify-content:center;width:34px;height:34px;min-width:34px;max-width:34px;padding:0;border:0;border-radius:5px;background:#1767c8;color:#fff;box-shadow:0 2px 7px rgba(0,0,0,.18);cursor:pointer;z-index:2147483000;line-height:1;box-sizing:border-box;flex:0 0 34px;margin:0 6px 0 0;order:9999;";
+      button.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();upStatusSaleLibraryOpen();});
+      upStatusSaleLibrary.button=button;
+    }
+    var reference=upStatusSaleChatClose.button&&header.contains(upStatusSaleChatClose.button)?upStatusSaleChatClose.button:null;
+    if(reference&&reference.parentElement){
+      reference.parentElement.insertBefore(upStatusSaleLibrary.button,reference);
+    }else if(upStatusSaleLibrary.button.parentElement!==header){
+      header.appendChild(upStatusSaleLibrary.button);
+    }
+    upStatusSaleLibrary.button.style.setProperty("display","inline-flex","important");
+    upStatusSaleLibrary.button.style.setProperty("visibility","visible","important");
+    upStatusSaleLibrary.button.style.setProperty("opacity","1","important");
+    if(!upStatusSaleLibrary.headerObserver||upStatusSaleLibrary.headerObserverTarget!==header){if(upStatusSaleLibrary.headerObserver)upStatusSaleLibrary.headerObserver.disconnect();upStatusSaleLibrary.headerObserver=new MutationObserver(function(){if(!header.contains(upStatusSaleLibrary.button))upStatusSaleLibraryInstallButton();});upStatusSaleLibrary.headerObserverTarget=header;upStatusSaleLibrary.headerObserver.observe(header,{childList:true,subtree:true});}
+  }
+  function upStatusSaleLibraryClose(){
+    if(upStatusSaleLibrary.overlay){upStatusSaleLibrary.overlay.remove();upStatusSaleLibrary.overlay=null;}
+    upStatusSaleLibrary.editing=null;
+  }
+  function upStatusSaleLibraryStyle(){
+    if(document.getElementById("upstatus-sale-library-style"))return;
+    var style=document.createElement("style");style.id="upstatus-sale-library-style";
+    style.textContent="#upstatus-sale-library{position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(8,15,28,.56);backdrop-filter:blur(3px);font-family:Segoe UI,Arial,sans-serif;color:#172033}#upstatus-sale-library *{box-sizing:border-box}#upstatus-sale-library .usl-modal{display:flex;flex-direction:column;width:min(760px,calc(100vw - 26px));height:min(760px,calc(100vh - 32px));min-height:340px;background:#fff;border:1px solid #dbe4f0;border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.34);overflow:hidden}#upstatus-sale-library .usl-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid #e6edf5}#upstatus-sale-library .usl-title{font-size:17px;font-weight:750;color:#172033}#upstatus-sale-library .usl-subtitle{font-size:11px;color:#718096;margin-top:3px}#upstatus-sale-library button{font:inherit;cursor:pointer}#upstatus-sale-library .usl-close{width:32px;height:32px;border:0;border-radius:9px;background:#f0f4f9;color:#53647a;font-size:20px}#upstatus-sale-library .usl-tabs{display:flex;gap:6px;padding:12px 18px 0}#upstatus-sale-library .usl-tab{border:1px solid transparent;border-radius:9px;background:transparent;color:#68788d;padding:8px 13px;font-size:12px;font-weight:650}#upstatus-sale-library .usl-tab.active{background:#eaf2ff;border-color:#c9dcfb;color:#1457a6}#upstatus-sale-library .usl-toolbar{display:flex;align-items:center;gap:8px;padding:12px 18px;border-bottom:1px solid #edf1f6}#upstatus-sale-library .usl-search{flex:1;min-width:80px;height:34px;border:1px solid #d8e1ed;border-radius:9px;padding:0 10px;color:#1b293b;font:12px Segoe UI,Arial,sans-serif}#upstatus-sale-library .usl-action{height:34px;border:0;border-radius:9px;padding:0 11px;background:#1767c8;color:#fff;font-size:11px;font-weight:700;white-space:nowrap}#upstatus-sale-library .usl-action.alt{background:#eaf2ff;color:#1457a6;border:1px solid #d4e4fb}#upstatus-sale-library .usl-list{flex:1;overflow:auto;padding:12px 18px 18px}#upstatus-sale-library .usl-empty{padding:38px 14px;text-align:center;color:#7b899a;font-size:13px}#upstatus-sale-library .usl-card{padding:12px;border:1px solid #e3eaf2;border-radius:12px;background:#fff;margin-bottom:9px}#upstatus-sale-library .usl-cardtop{display:flex;align-items:center;gap:8px;min-width:0}#upstatus-sale-library .usl-avatar{width:27px;height:27px;flex:0 0 27px;border-radius:50%;object-fit:cover;background:#dce7f5;color:#294b73;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800}#upstatus-sale-library .usl-cardtitle{font-size:13px;font-weight:750;color:#172033;min-width:0;overflow-wrap:anywhere;flex:1}#upstatus-sale-library .usl-meta{font-size:10px;color:#7b899a;margin-top:2px}#upstatus-sale-library .usl-badge{font-size:9px;font-weight:750;border-radius:20px;padding:4px 7px;background:#eef3f9;color:#53647a;white-space:nowrap}#upstatus-sale-library .usl-badge.public{background:#e5f6ee;color:#167248}#upstatus-sale-library .usl-badge.private{background:#fff3dc;color:#94600a}#upstatus-sale-library .usl-content{white-space:pre-wrap;overflow-wrap:anywhere;max-height:125px;overflow:auto;margin:10px 0 0 35px;font-size:12px;line-height:1.45;color:#42536a}#upstatus-sale-library .usl-content a{color:#1767c8;text-decoration:underline;overflow-wrap:anywhere}#upstatus-sale-library .usl-cardactions{display:flex;justify-content:flex-end;gap:6px;margin-top:10px}#upstatus-sale-library .usl-small{height:28px;padding:0 9px;border:1px solid #dce5ef;border-radius:8px;background:#f7f9fc;color:#41536a;font-size:10px;font-weight:650}#upstatus-sale-library .usl-small.danger{color:#ac263c}#upstatus-sale-library .usl-editor{padding:14px 18px;border-bottom:1px solid #e8edf4;background:#f8fafd}#upstatus-sale-library .usl-editor[hidden]{display:none}#upstatus-sale-library .usl-editor label{display:block;margin:0 0 5px;color:#52647a;font-size:10px;font-weight:700}#upstatus-sale-library .usl-field{width:100%;border:1px solid #d5dfeb;border-radius:9px;background:#fff;color:#172033;padding:9px 10px;font:12px Segoe UI,Arial,sans-serif;margin-bottom:10px}#upstatus-sale-library textarea.usl-field{height:130px;resize:vertical;line-height:1.45}#upstatus-sale-library .usl-editorrow{display:flex;align-items:center;gap:8px;justify-content:space-between}#upstatus-sale-library .usl-editorrow select{width:150px;margin:0}#upstatus-sale-library .usl-editorbuttons{display:flex;gap:6px}#upstatus-sale-library .usl-footnote{font-size:10px;color:#8491a2;margin-top:6px}@media(max-width:560px){#upstatus-sale-library{padding:8px}#upstatus-sale-library .usl-modal{width:100%;height:calc(100vh - 16px);border-radius:12px}#upstatus-sale-library .usl-toolbar{flex-wrap:wrap}#upstatus-sale-library .usl-search{flex-basis:100%}#upstatus-sale-library .usl-tabs{padding-left:10px}#upstatus-sale-library .usl-head{padding:12px}}";
+    (document.head||document.documentElement).appendChild(style);
+  }
+  function upStatusSaleLibraryOpen(){
+    if(!token||!member){message("Entre no UpStatus para abrir a biblioteca.",true);return;}
+    if(upStatusSaleLibrary.overlay){upStatusSaleLibrary.overlay.style.display="flex";upStatusSaleLibraryLoad(true);return;}
+    upStatusSaleLibraryStyle();
+    var overlay=upStatusSaleLibraryEl("div","");overlay.id="upstatus-sale-library";
+    var modal=upStatusSaleLibraryEl("section","usl-modal");modal.setAttribute("role","dialog");modal.setAttribute("aria-modal","true");modal.setAttribute("aria-label","Biblioteca de mensagens e links");
+    var head=upStatusSaleLibraryEl("div","usl-head");
+    var titleWrap=upStatusSaleLibraryEl("div","");
+    titleWrap.appendChild(upStatusSaleLibraryEl("div","usl-title","Biblioteca da conversa"));
+    titleWrap.appendChild(upStatusSaleLibraryEl("div","usl-subtitle","Mensagens prontas e links salvos pela equipe"));
+    head.appendChild(titleWrap);
+    var close=upStatusSaleLibraryEl("button","usl-close","×");close.type="button";close.title="Fechar";close.addEventListener("click",upStatusSaleLibraryClose);head.appendChild(close);modal.appendChild(head);
+    var tabs=upStatusSaleLibraryEl("div","usl-tabs");
+    [["all","Todos"],["personal","Pessoal"],["links","Links"]].forEach(function(pair){
+      var tab=upStatusSaleLibraryEl("button","usl-tab",pair[1]);tab.type="button";tab.dataset.view=pair[0];
+      tab.addEventListener("click",function(){upStatusSaleLibrary.view=pair[0];tabs.querySelectorAll(".usl-tab").forEach(function(x){x.classList.toggle("active",x===tab);});upStatusSaleLibraryLoad(true);});
+      tabs.appendChild(tab);
+    });modal.appendChild(tabs);
+    var toolbar=upStatusSaleLibraryEl("div","usl-toolbar");
+    var search=upStatusSaleLibraryEl("input","usl-search");search.type="search";search.placeholder="Buscar por título, texto ou link";search.addEventListener("input",function(){upStatusSaleLibrary.search=search.value.toLowerCase();upStatusSaleLibraryRender();});
+    var addText=upStatusSaleLibraryEl("button","usl-action","＋ Mensagem");addText.type="button";addText.addEventListener("click",function(){upStatusSaleLibraryEditor("text",null);});
+    var addLink=upStatusSaleLibraryEl("button","usl-action alt","＋ Link");addLink.type="button";addLink.addEventListener("click",function(){upStatusSaleLibraryEditor("link",null);});
+    toolbar.append(search,addText,addLink);modal.appendChild(toolbar);
+    var editor=upStatusSaleLibraryEl("div","usl-editor");editor.hidden=true;editor.dataset.editor="1";
+    var list=upStatusSaleLibraryEl("div","usl-list");list.dataset.list="1";
+    modal.append(editor,list);overlay.appendChild(modal);
+    overlay.addEventListener("click",function(e){if(e.target===overlay)upStatusSaleLibraryClose();});
+    document.addEventListener("keydown",upStatusSaleLibraryEscape,true);
+    document.body.appendChild(overlay);upStatusSaleLibrary.overlay=overlay;upStatusSaleLibrary.view="all";
+    tabs.querySelector('[data-view="all"]').classList.add("active");
+    loadProfiles(true).then(function(){upStatusSaleLibraryLoad(true);}).catch(function(){upStatusSaleLibraryLoad(true);});
+  }
+  function upStatusSaleLibraryEscape(e){if(e.key==="Escape"&&upStatusSaleLibrary.overlay){e.preventDefault();e.stopPropagation();upStatusSaleLibraryClose();document.removeEventListener("keydown",upStatusSaleLibraryEscape,true);}}
+  function upStatusSaleLibraryEditor(kind,item){
+    var overlay=upStatusSaleLibrary.overlay;if(!overlay)return;
+    var editor=overlay.querySelector("[data-editor]");editor.replaceChildren();editor.hidden=false;
+    var editing=!!item;upStatusSaleLibrary.editing=item||null;
+    var titleLabel=upStatusSaleLibraryEl("label","", "Título");
+    var titleInput=upStatusSaleLibraryEl("input","usl-field");titleInput.type="text";titleInput.placeholder=kind==="link"?"Ex.: Link do catálogo":"Ex.: Como configurar a integração";titleInput.value=item?item.title:"";
+    editor.append(titleLabel,titleInput);
+    var contentLabel=upStatusSaleLibraryEl("label","",kind==="link"?"Endereço do link":"Conteúdo da mensagem");
+    var content=kind==="link"?upStatusSaleLibraryEl("input","usl-field"):upStatusSaleLibraryEl("textarea","usl-field");
+    if(kind==="link"){content.type="url";content.placeholder="https://...";content.value=item?(item.url||item.content):"";}
+    else{content.placeholder="Escreva ou cole aqui a mensagem pronta…";content.value=item?item.content:"";}
+    editor.append(contentLabel,content);
+    var row=upStatusSaleLibraryEl("div","usl-editorrow");
+    var visibility=upStatusSaleLibraryEl("select","usl-field");
+    var publicOption=upStatusSaleLibraryEl("option","","Público para a equipe");publicOption.value="public";
+    var privateOption=upStatusSaleLibraryEl("option","","Pessoal, só eu");privateOption.value="private";
+    visibility.append(publicOption,privateOption);visibility.value=item?item.visibility:"public";
+    row.appendChild(visibility);
+    var actions=upStatusSaleLibraryEl("div","usl-editorbuttons");
+    var cancel=upStatusSaleLibraryEl("button","usl-small","Cancelar");cancel.type="button";cancel.addEventListener("click",function(){editor.hidden=true;upStatusSaleLibrary.editing=null;});
+    var save=upStatusSaleLibraryEl("button","usl-action",editing?"Salvar alterações":"Salvar");save.type="button";
+    save.addEventListener("click",function(){
+      var payload={kind:kind,title:titleInput.value,content:content.value,visibility:visibility.value};
+      if(kind==="link")payload.url=content.value;
+      if(!String(payload.title||"").trim()){titleInput.focus();return;}
+      if(!String(payload.content||"").trim()){content.focus();return;}
+      save.disabled=true;
+      var request=editing?api("PATCH","/api/repository/"+encodeURIComponent(item.id),payload):api("POST","/api/repository",payload);
+      request.then(function(){editor.hidden=true;upStatusSaleLibrary.editing=null;upStatusSaleLibraryLoad(true);})
+        .catch(function(e){message("Não foi possível salvar: "+e.message,true);})
+        .finally(function(){save.disabled=false;});
+    });
+    actions.append(cancel,save);row.appendChild(actions);editor.appendChild(row);
+    if(kind==="text")editor.appendChild(upStatusSaleLibraryEl("div","usl-footnote","O conteúdo não tem limite artificial de caracteres no formulário."));
+    titleInput.focus();
+  }
+  function upStatusSaleLibraryRender(){
+    var overlay=upStatusSaleLibrary.overlay;if(!overlay)return;
+    var list=overlay.querySelector("[data-list]");list.replaceChildren();
+    var items=upStatusSaleLibrary.items.filter(function(item){
+      var q=upStatusSaleLibrary.search;if(!q)return true;
+      return (item.title+" "+item.content+" "+item.url).toLowerCase().includes(q);
+    });
+    if(!items.length){list.appendChild(upStatusSaleLibraryEl("div","usl-empty",upStatusSaleLibrary.search?"Nenhum item corresponde à busca.":"Ainda não há itens nesta aba. Salve uma mensagem ou link para começar."));return;}
+    items.forEach(function(item){
+      var card=upStatusSaleLibraryEl("article","usl-card"),top=upStatusSaleLibraryEl("div","usl-cardtop");
+      var avatar=upStatusSaleLibraryEl("div","usl-avatar");
+      var avatarUrl=profileCache[item.createdBy];
+      if(avatarUrl){var img=document.createElement("img");img.className="usl-avatar";img.alt="Criado por "+item.createdBy;img.src=avatarUrl;avatar=img;}
+      else avatar.textContent=String(item.createdBy||"?").slice(0,1).toUpperCase();
+      top.appendChild(avatar);
+      var titleWrap=upStatusSaleLibraryEl("div","");titleWrap.style.cssText="min-width:0;flex:1";
+      titleWrap.appendChild(upStatusSaleLibraryEl("div","usl-cardtitle",item.title));
+      titleWrap.appendChild(upStatusSaleLibraryEl("div","usl-meta","Por "+item.createdBy+(item.source==="auto"?" · salvo automaticamente":"")));
+      top.appendChild(titleWrap);
+      var badge=upStatusSaleLibraryEl("span","usl-badge "+(item.visibility==="public"?"public":"private"),item.visibility==="public"?"Público":"Pessoal");top.appendChild(badge);
+      if(item.kind==="link")top.appendChild(upStatusSaleLibraryEl("span","usl-badge","LINK"));
+      card.appendChild(top);
+      var body=upStatusSaleLibraryEl("div","usl-content");
+      if(item.kind==="link"){
+        var a=upStatusSaleLibraryEl("a","",item.url||item.content);a.href=item.url||item.content;a.target="_blank";a.rel="noopener noreferrer";body.appendChild(a);
+      }else body.textContent=item.content;
+      card.appendChild(body);
+      var actions=upStatusSaleLibraryEl("div","usl-cardactions");
+      var copy=upStatusSaleLibraryEl("button","usl-small","Copiar");copy.type="button";
+      copy.addEventListener("click",function(){upStatusSaleLibraryCopy(item.kind==="link"?(item.url||item.content):item.content);});
+      actions.appendChild(copy);
+      if(item.createdBy===member){
+        var edit=upStatusSaleLibraryEl("button","usl-small","Editar");edit.type="button";edit.addEventListener("click",function(){upStatusSaleLibraryEditor(item.kind,item);});actions.appendChild(edit);
+        var remove=upStatusSaleLibraryEl("button","usl-small danger","Excluir");remove.type="button";remove.addEventListener("click",function(){
+          if(!window.confirm("Excluir este item da biblioteca?"))return;
+          api("DELETE","/api/repository/"+encodeURIComponent(item.id)).then(function(){upStatusSaleLibraryLoad(true);}).catch(function(e){message("Não foi possível excluir: "+e.message,true);});
+        });actions.appendChild(remove);
+      }
+      card.appendChild(actions);list.appendChild(card);
+    });
+    if(upStatusSaleLibrary.hasMore){
+      var more=upStatusSaleLibraryEl("button","usl-small","Carregar mais");more.type="button";
+      more.style.cssText="display:block;margin:10px auto 4px";
+      more.addEventListener("click",function(){upStatusSaleLibraryLoad(false);});list.appendChild(more);
+    }
+  }
+  function upStatusSaleLibraryCopy(value){
+    var text=String(value||"");
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){message("Copiado para a área de transferência.");}).catch(function(){upStatusSaleLibraryCopyFallback(text);});}
+    else upStatusSaleLibraryCopyFallback(text);
+  }
+  function upStatusSaleLibraryCopyFallback(value){
+    var field=document.createElement("textarea");field.value=value;field.style.cssText="position:fixed;left:-9999px;top:0";document.body.appendChild(field);field.select();
+    try{document.execCommand("copy");message("Copiado para a área de transferência.");}catch(e){message("Não foi possível copiar automaticamente. Selecione o conteúdo manualmente.",true);}field.remove();
+  }
+  function upStatusSaleLibraryLoad(reset){
+    if(!upStatusSaleLibrary.overlay||upStatusSaleLibrary.loading)return;
+    if(reset){upStatusSaleLibrary.offset=0;upStatusSaleLibrary.items=[];}
+    upStatusSaleLibrary.loading=true;
+    var list=upStatusSaleLibrary.overlay.querySelector("[data-list]");
+    if(list&&!upStatusSaleLibrary.items.length)list.textContent="Carregando…";
+    api("GET","/api/repository?view="+encodeURIComponent(upStatusSaleLibrary.view)+"&offset="+upStatusSaleLibrary.offset+"&limit=50")
+      .then(function(result){
+        upStatusSaleLibrary.items=upStatusSaleLibrary.items.concat(result.items||[]);
+        upStatusSaleLibrary.offset+=Number(result.items&&result.items.length||0);
+        upStatusSaleLibrary.hasMore=!!result.hasMore;
+        upStatusSaleLibraryRender();
+      }).catch(function(e){if(list)list.textContent="Não foi possível carregar a biblioteca: "+e.message;})
+      .finally(function(){upStatusSaleLibrary.loading=false;});
+  }
+  function upStatusSaleLibraryComposerText(composer){
+    if(!composer)return "";
+    return String(composer.value!==undefined?composer.value:(composer.innerText||composer.textContent||"")).trim();
+  }
+  function upStatusSaleLibraryFindComposer(panel){
+    var header=panel.querySelector(".chat-session-panel__header"),headerRect=header?header.getBoundingClientRect():panel.getBoundingClientRect();
+    var candidates=Array.from(panel.querySelectorAll("textarea,[contenteditable=true],[role=textbox]")).filter(function(el){
+      if(el.closest("#upstatus-root")||el.closest("#upstatus-sale-library"))return false;
+      var r=el.getBoundingClientRect(),cs=getComputedStyle(el);
+      return r.width>=160&&r.height>=8&&r.bottom>headerRect.bottom&&cs.display!=="none"&&cs.visibility!=="hidden";
+    });
+    candidates.sort(function(a,b){return b.getBoundingClientRect().width-a.getBoundingClientRect().width;});
+    return candidates[0]||null;
+  }
+  function upStatusSaleLibraryExtractLinks(text){
+    var found=[],regex=/https?:\/\/[^\s<>"'\u0000-\u001f]+/gi,match;
+    while((match=regex.exec(String(text||"")))!==null){
+      var raw=match[0].replace(/[),.;!?\]}]+$/g,"");
+      try{var url=new URL(raw);if(["http:","https:"].includes(url.protocol)&&!url.username&&!url.password){url.hash="";if(!found.includes(url.toString()))found.push(url.toString());}}catch(e){}
+    }
+    return found;
+  }
+  function upStatusSaleLibraryWatchSentLinks(composer){
+    var original=upStatusSaleLibraryComposerText(composer),links=upStatusSaleLibraryExtractLinks(original);
+    if(!links.length||!token||!member)return;
+    var saved=false;
+    [500,1200,2200].forEach(function(delay){
+      setTimeout(function(){
+        if(saved)return;
+        var current=upStatusSaleLibraryComposerText(composer);
+        if(!current||links.some(function(link){return original.indexOf(link)>=0&&current.indexOf(link)<0;})){
+          saved=true;
+          links.forEach(function(url){api("POST","/api/repository/auto-link",{url:url}).catch(function(){});});
+        }
+      },delay);
+    });
+  }
+  function upStatusSaleLibraryInstallAutoSave(){
+    if(document.documentElement.dataset.upstatusLibraryAutoSave==="1")return;
+    document.documentElement.dataset.upstatusLibraryAutoSave="1";
+    document.addEventListener("keydown",function(e){
+      if(e.key!=="Enter"||e.shiftKey||e.isComposing)return;
+      var panel=upStatusSaleChatPanel(),target=e.target;
+      if(!panel||!target||!panel.contains(target)||target.closest("#upstatus-root"))return;
+      var composer=target&&target.closest?target.closest("textarea,[contenteditable=true],[role=textbox]"):null;
+      if(!composer||composer.closest("#upstatus-root"))return;
+      upStatusSaleLibraryWatchSentLinks(composer);
+    },true);
+    document.addEventListener("click",function(e){
+      var panel=upStatusSaleChatPanel(),target=e.target,node=target&&target.nodeType===1?target:target&&target.parentElement;
+      if(!panel||!node||!panel.contains(node)||node.closest("#upstatus-root"))return;
+      var button=node.closest("button,[role=button]");if(!button)return;
+      var composer=upStatusSaleLibraryFindComposer(panel);if(!composer)return;
+      var cr=composer.getBoundingClientRect(),br=button.getBoundingClientRect();
+      if(br.width<16||br.height<16||br.right<cr.right-100||br.top>cr.bottom+35||br.bottom<cr.top-35)return;
+      upStatusSaleLibraryWatchSentLinks(composer);
+    },true);
+  }
+  upStatusSaleLibraryInstallAutoSave();
+
   function upStatusSaleRowClick(target){
     var row=target&&target.closest?target.closest('[class*="session-list"] [class*="item"],[class*="session-list"] [data-session-id],[class*="session-list"] [data-chat-user-id]'):null;
     if(!row)return false;
@@ -4734,7 +5040,7 @@ document.addEventListener('click',function(ev){if(ev.target&&ev.target.closest&&
     '#upstatus-root .up-login-update button{flex:0 0 auto!important;margin:0!important;padding:2px 3px!important;font-size:7.5px!important;line-height:1.15!important;white-space:nowrap!important}'+
     '#upstatus-root .up-chat-input-wrap>.up-chat-record.recording{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 34px!important;width:34px!important;height:34px!important;min-width:34px!important;box-sizing:border-box!important;padding:0!important;font-size:0!important;line-height:1!important}'+
     '#upstatus-root .up-chat-input-wrap>.up-chat-record.recording .up-chat-record-cancel-icon{display:block!important;flex:0 0 18px!important;width:18px!important;height:18px!important;max-width:18px!important;max-height:18px!important;margin:0!important}'+
-    '#upstatus-root.up-theme-light .up-voice-actions .up-voice-mute,#upstatus-root.up-theme-light .up-voice-actions .up-voice-speakers,#upstatus-root.up-theme-light .up-voice-actions .up-screen-share-toggle,#upstatus-root.up-theme-light .up-voice-control-bubble .up-voice-control-mute,#upstatus-root.up-theme-light .up-voice-control-bubble .up-voice-control-speakers,#upstatus-root.up-theme-light .up-voice-control-bubble .up-voice-control-screen{display:inline-flex!important;align-items:center!important;justify-content:center!important;background:#e8eef7!important;border:1px solid #bfcee1!important;color:#263750!important;opacity:1!important;box-shadow:0 1px 3px rgba(24,39,60,.10)!important}'+
+    '#upstatus-root.up-theme-light .up-voice-actions .up-voice-mute:not(.hidden),#upstatus-root.up-theme-light .up-voice-actions .up-voice-speakers:not(.hidden),#upstatus-root.up-theme-light .up-voice-actions .up-screen-share-toggle:not(.hidden),#upstatus-root.up-theme-light .up-voice-control-bubble .up-voice-control-mute:not(.hidden),#upstatus-root.up-theme-light .up-voice-control-bubble .up-voice-control-speakers:not(.hidden),#upstatus-root.up-theme-light .up-voice-control-bubble .up-voice-control-screen:not(.hidden){display:inline-flex!important;align-items:center!important;justify-content:center!important;background:#e8eef7!important;border:1px solid #bfcee1!important;color:#263750!important;opacity:1!important;box-shadow:0 1px 3px rgba(24,39,60,.10)!important}'+
     '#upstatus-root.up-theme-light .up-voice-actions .up-voice-join{background:#18794e!important;border-color:#18794e!important;color:#fff!important}'+
     '#upstatus-root.up-theme-light .up-voice-actions .up-voice-mute.is-muted,#upstatus-root.up-theme-light .up-voice-actions .up-voice-speakers.is-muted,#upstatus-root.up-theme-light .up-voice-control-bubble .up-voice-control-mute.is-muted,#upstatus-root.up-theme-light .up-voice-control-bubble .up-voice-control-speakers.is-muted{background:#b4233d!important;border-color:#e34b62!important;color:#fff!important}'+
     '#upstatus-root.up-theme-light .up-voice-actions .up-screen-share-toggle.is-sharing,#upstatus-root.up-theme-light .up-voice-control-bubble .up-voice-control-screen.is-sharing{background:#16845a!important;border-color:#26a875!important;color:#fff!important}'+
