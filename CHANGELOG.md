@@ -25,7 +25,7 @@
 - A função separada Beta 7 upstatus-354-beta7 v2 ACTIVE permanece como referência de comparação/rollback com hash 9a786e332aa8980ec4edba4bd9535856c82daa6d7462bd55ccbb4bfdb91eff8a; a instalação oficial aponta somente para upstatus.
 - O consumo atual das cotas Supabase não pôde ser lido. Último snapshot histórico (27/11): Log Ingestion 53% (0,53/1 GB), Egress 11,2%, DB 7,6%, Storage 0%, Log Query 1,37%. Não tratar como leitura atual. Nenhuma migration nova foi executada nesta promoção.
 
-## 3.5.4-beta.7 (2026-11-30, repository behavior fixes and live team data)
+## 3.5.4-beta.7 (2026-11-30, accepted test candidate promoted to stable 3.5.4)
 
 - Shift+X passa a alternar a biblioteca: a primeira combinação abre e a segunda fecha, inclusive quando o foco está na busca/editor do repositório. O listener de Escape é removido ao fechar.
 - Corrige o alinhamento dos previews de links: o cartão deixa de aplicar uma segunda margem de 35px, acompanhando o alinhamento do conteúdo.
@@ -34,7 +34,7 @@
 - Mantém a consulta de metadados no navegador. Acrescenta origens comuns aos metadados `@connect` e preserva `@connect *`; a concessão persistente de permissões continua sendo controlada pelo Tampermonkey, não pelo userscript.
 - A comparação Beta 5/Beta 6 confirmou que as rotas de status/perfis e a lógica cliente de presença/avatares não foram removidas. O desaparecimento no Beta 6 é explicado pelo uso de Staging, que não contém as fotos e os dados de presença reais. Beta 7 conserva esses handlers e usa uma função de teste separada no projeto de Production para interoperar com os dados reais.
 - Nenhuma migration nova, tabela, canal Realtime, polling adicional, Storage ou log de sucesso foi incluído. A tabela de repositório já existe no banco de Production com RLS.
-- Branch: `beta/3.5.4-beta.7-library-toggle-public-links-live-roster`, derivada da Beta 6; PR #198 permanece Draft. GitHub Actions #2458 passou no commit inicial `3ffd3c597e133ab72ae1157ad2d786c773835d38`; #2470 passou no código final `39876ef2e0c0bd6fce36e5d156d3e2e198fa5af8`.
+- Branch beta/3.5.4-beta.7-library-toggle-public-links-live-roster; PR #198 merged into master as 588de5dfb9317500877a656355452abbef0fa7d0. GitHub Actions #2470 and #2473 passed before promotion; master validation #2479 passed.
 - Função isolada `upstatus-354-beta7` implantada no projeto Production: deployment v2 ACTIVE, `verify_jwt=false`, hash `9a786e332aa8980ec4edba4bd9535856c82daa6d7462bd55ccbb4bfdb91eff8a`. O v2 limita links públicos ao chat interno da equipe; links capturados nas conversas nativas com clientes continuam pessoais por padrão. `/health` e `/api/update-info` confirmam `3.5.4-beta.7`; `/api/me` sem token retorna `authenticated:false`; o GET do instalador público foi verificado. Instalador: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-354-beta7/upstatus.user.js`.
 - A implantação inicial Beta 7 ocorreu após autorização explícita de Ricardo. Naquele ponto, a função oficial upstatus v8 / 3.5.3 permaneceu intacta. Depois do aceite manual explícito de Ricardo, PR #198 promoveu o mesmo código para a versão estável 3.5.4, publicada em upstatus v9. Beta 6 continua ativa apenas em Staging.
 
@@ -46,7 +46,7 @@
 - Os links mostram favicon, título da página quando acessível e fallback útil (por exemplo Google, Planilha Google ou Planilha DingTalk). A lista do repositório usa host/caminho compacto; abrir/copy continua usando a URL integral.
 - A busca de título é feita no navegador, de forma anônima e sem query string/fragmento. O backend apenas sanitiza e persiste o título recebido; não faz fetch para URLs de usuário. Links automáticos continuam pessoais por padrão.
 - Uma chamada em lote de até cinco links por mensagem substitui as chamadas individuais. Sem polling, Realtime novo, Storage, migrations de Production ou novos logs de sucesso.
-- Branch: `beta/3.5.4-beta.6-library-polish-auto-links`; PR #197 Draft. GitHub Actions #2451 passou.
+- Branch beta/3.5.4-beta.6-library-polish-auto-links; PR #197 was closed as superseded by PR #198. GitHub Actions #2451 passed.
 - Runtime isolado implantado somente no Supabase Staging (`akbgmmpnnpwcwgcfrltw`): `upstatus-354-beta6` deployment v1 ACTIVE, verify_jwt=false, hash `bebe708dc012b7c405e8fb7953c3fb52062a23095c0dc22876a3e5fa4c4a6464`. `/health` e `/api/update-info` confirmam 3.5.4-beta.6; o payload instalado foi comparado e contém os recursos desta beta.
 - A tabela `public.upstatus_saved_items` foi criada apenas no Staging pela migration `20261130192944 create_upstatus_saved_items_beta6_staging`. RLS ativo; anon/authenticated sem SELECT; service_role com acesso. Tabela vazia após a migration. Nenhuma migration foi aplicada em Production.
 - Instalador Beta 6 (Staging): `https://akbgmmpnnpwcwgcfrltw.supabase.co/functions/v1/upstatus-354-beta6/upstatus.user.js`.
