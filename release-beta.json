@@ -1,5 +1,5 @@
 {
-  "version": "3.5.3",
-  "preRelease": "beta.2",
-  "scriptUrl": "https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-353-beta2/upstatus.user.js"
+  "version": "3.5.4",
+  "preRelease": "beta.3",
+  "scriptUrl": "https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-354-beta3/upstatus.user.js"
 }
