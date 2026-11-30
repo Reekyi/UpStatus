@@ -12,6 +12,8 @@
 6. Compare tudo com o protocolo. Informe divergências, não invente estado, não comece implementação antes de concluir a contextualização.
 
 ## Estado atual verificado em 30/11/2026
+
+- Candidata atual: 3.5.4-beta.5, branch `beta/3.5.4-beta.5-team-chat-repository`, baseada na Beta 3. Corrige o alvo da biblioteca: botão dedicado no cabeçalho do chat interno do UpStatus, ao lado da biblioteca de mídias, e atalho Shift+X enquanto o chat interno estiver aberto. Não implantada ainda. Beta 4 não foi aceita porque tentou inserir o botão no cabeçalho do chat nativo do Sale Smartly, que não é o chat mostrado no print de Ricardo.
 - Versão oficial: 3.5.3, confirmada no runtime de produção upstatus deployment v8.
 - Release estável: release.json em master com version=3.5.3 e preRelease vazio; instalador oficial: https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js.
 - Beta 3.5.4-beta.1 supersedida/rejeitada para o ajuste visual: branch beta/3.5.4-beta.1-agenda-automation-permissions; runtime upstatus-354-beta1 deployment v1 ACTIVE permanece preservado, hash 6d446a490b82ebd1531f09d64dfbe9332019ac502c8fe037e9d53ffd7f6d586b. A regra CSS do Modo Claro forçava display:inline-flex!important nos botões de áudio/compartilhamento sem respeitar .hidden.
