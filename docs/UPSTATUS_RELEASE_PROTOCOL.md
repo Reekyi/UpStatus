@@ -12,7 +12,7 @@ Last reviewed: 2026-11-30
 - The production deploy was completed directly through the connected Supabase deployment capability because the GitHub Actions/Supabase CLI deployment path previously returned 403. The production workflow guard is updated to 3.5.3; the CLI authorization issue remains separate and unresolved.
 - Rejected beta: **3.5.3-beta.1** (`beta/3.5.3-beta.1-agenda-api-fix`); it used Staging, so it could not display the official live agenda values and its viewport layout was not accepted.
 - Superseded/rejected candidate: **3.5.4-beta.1**, branch `beta/3.5.4-beta.1-agenda-automation-permissions`, retained as isolated function `upstatus-354-beta1` (v1 ACTIVE) in the production project for traceability. It did not resolve the light-theme visibility issue: the theme CSS applied `display:inline-flex!important` to speaker/screen-share buttons without excluding `.hidden`, overriding the JS visibility state.
-- Current candidate: **3.5.4-beta.2**, branch `beta/3.5.4-beta.2-light-theme-hidden-controls`, in development. It carries the previous agenda/automation scope forward and changes the light-theme selectors to apply display styles only to controls matching `:not(.hidden)`. The new runtime `upstatus-354-beta2` is not deployed yet. If this beta is rejected, advance to 3.5.4-beta.3.
+- Current candidate: **3.5.4-beta.2**, branch `beta/3.5.4-beta.2-light-theme-hidden-controls`, deployed as isolated function `upstatus-354-beta2` deployment **v1 ACTIVE** in the existing production project. Source hash `5e674440e9650f6c29cd96052f414c1b7e23c33be102c5e2d878069d0ea599aa`. GitHub Actions PR validation run **#2408 passed**. `/health` and `/api/update-info` confirmed `3.5.4-beta.2`; served installer header confirmed namespace `upseller-test` and the Beta 2 route. Awaiting Ricardo's manual visual/functional acceptance. If rejected, advance to 3.5.4-beta.3.
 - Existing production live-integration function `upstatus-test` remains ACTIVE at deployment version **4**, `3.5.0-beta.5`, hash `71c0446cfb0608b831088f8782f883198758561f809c496e82f0ed7c77f798b7`; it is not used or overwritten.
 - Legacy `3.5.1-beta.2` remains in the dedicated production-project function `upstatus-351-test` (v1) and is retained for traceability. The accepted `3.5.3-beta.2` comparison runtime is `upstatus-353-beta2` (v1), with its own local prefix `upstatus_353_beta2_`; it is not an active candidate.
 - Legacy 3.5.1-beta.2 installer: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-351-test/upstatus.user.js`.
@@ -28,6 +28,19 @@ Last reviewed: 2026-11-30
 - Root cause confirmed in `src/userscript/upstatus.user.template.js`: the late light-theme selector forced `display:inline-flex!important` on `.up-voice-speakers` and `.up-screen-share-toggle` without `:not(.hidden)`. This higher-specificity rule overrode `.up-voice-actions .hidden { display:none!important }`.
 - The Beta 1-only change to `voiceControlSyncVisibility()` targeted the floating mini dock; it did not correct the separate `.up-voice-actions` styling rule shown in the user's screenshot.
 - Beta 1 runtime `upstatus-354-beta1` remains ACTIVE and is not overwritten. The follow-up must use a new slug `upstatus-354-beta2`.
+
+## 3.5.4-beta.2 deployment verification (2026-11-30)
+
+- Branch: `beta/3.5.4-beta.2-light-theme-hidden-controls`; PR #193 remains open as Draft. PR head: `50282ecdedb6eb444994aa3228990a946be3913b`.
+- GitHub Actions PR validation run **#2408 passed** after the Beta 2 updater allowlist was corrected to retain the historical Beta 1 URL and allow the new Beta 2 URL. Earlier run #2407 failed that allowlist assertion; the issue was fixed and #2408 passed all steps.
+- Production project function `upstatus-354-beta2` is deployment **v1 ACTIVE**, `verify_jwt=false`, source hash `5e674440e9650f6c29cd96052f414c1b7e23c33be102c5e2d878069d0ea599aa`. It is a new isolated function; Beta 1 slug `upstatus-354-beta1` was not overwritten.
+- Installer: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-354-beta2/upstatus.user.js`. Served userscript header confirmed version `3.5.4-beta.2`, name `UpStatus TEST - Sale Smartly`, namespace `upseller-test`, and the Beta 2 update URL.
+- Runtime `/health` returned `ok:true`, service `UpStatus`, version `3.5.4-beta.2`. `/api/update-info` returned version `3.5.4-beta.2` and `/upstatus.user.js`.
+- The deployed Edge Function source was retrieved and checked for the encoded light-theme selectors: room speaker/screen-share and floating mini controls all include `:not(.hidden)`.
+- Official production `upstatus` remains deployment v8, ACTIVE, hash `be7f556c2533660a78962cbe291c834dfa896c86e8e40617ea732069f0c76036`. Beta 1 `upstatus-354-beta1` remains v1 ACTIVE, hash `6d446a490b82ebd1531f09d64dfbe9332019ac502c8fe037e9d53ffd7f6d586b`. Neither was modified.
+- No migration, schema change, data deletion, or Storage change. Beta 2 continues the existing live-data integration mode, so agenda writes made while testing still affect the shared team agenda. For this visual test, do not change agenda assignments.
+- Current Supabase quota usage could not be read through connected tools. Last historical dashboard snapshot (2026-11-27) showed Log Ingestion 0.53/1 GB (53%); do not treat this as live telemetry. The CSS correction introduces no new logs, database writes, polling, or Realtime topics.
+- Manual visual acceptance is pending. Disable the stable 3.5.3 userscript in the test browser while Beta 2 is enabled, to avoid duplicate UpStatus panels. This is a live-data test function in the existing production project, not the official production function.
 
 ## Mandatory new-chat onboarding
 
