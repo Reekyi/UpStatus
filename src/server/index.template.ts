@@ -375,8 +375,10 @@ async function agendaReconcileRoute(req:Request,name:string){
       state={date:parts.date,activeKey:eventKey,kind:kind==="end"?"end":"pause",restoreStatus:"online",restoreReason:"",appliedStatus:"",appliedReason:"",overrideKey:"",pending:false};
     }
     const previous=state.lastFailure;
-    state.date=state.date||parts.date;
+    state.date=parts.date;
     state.activeKey=eventKey;
+    if(kind==="end")state.kind="end";
+    else if(kind!=="restore")state.kind="pause";
     state.pending=false;state.pendingAction="";state.pendingAt=0;
     state.lastFailure={
       eventKey,kind,status,reason,
