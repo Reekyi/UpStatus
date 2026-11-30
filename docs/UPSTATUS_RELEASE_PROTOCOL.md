@@ -1,5 +1,16 @@
 # UpStatus — Release Protocol & Continuity
 
+## Latest verified checkpoint (2026-11-30, Beta 3 in progress)
+- Official production remains 3.5.3, function upstatus deployment v8 ACTIVE, hash be7f556c2533660a78962cbe291c834dfa896c86e8e40617ea732069f0c76036. Keep the stable function untouched.
+- Ricardo confirmed Beta 3.5.4-beta.2 fixed the light-theme controls. Beta2 runtime upstatus-354-beta2 v2 ACTIVE and PR #193 Draft remain preserved; the return of Guilherme's queue to Online at 17h is still awaiting browser confirmation.
+- Current development: branch beta/3.5.4-beta.3-agenda-reason-chat-library, based on the Beta2 source. Aulão remains Busy from 15h–17h but now uses reason Em aula aberta; fixed training slots retain Em treinamento.
+- New library is placed in the native Sale Smartly customer-chat toolbar, not the UpStatus internal chat. Tabs Todos/Pessoal/Links; text title/content, link title/URL, visibility public/private, creator avatar, creator-only edit/delete.
+- Automatic links sent by the operator are deduplicated and saved privately by default. This protects customer-specific URLs and their query parameters; creator may explicitly promote an entry to public.
+- Production and Staging both reported ACTIVE_HEALTHY. Production table public.upstatus_saved_items was created with RLS enabled; PUBLIC, anon and authenticated have no table privileges, service_role has CRUD. SQL verification: RLS=true, anon/authenticated SELECT=false, service_role SELECT=true; empty table measured 48 KB after creation.
+- Beta3 isolated runtime upstatus-354-beta3 and PR are not yet deployed/created at the time of this checkpoint. No stable deployment or changes to the existing Beta2 runtime.
+- Live quotas could not be read. Latest historical user screenshot (2026-11-27): Log Ingestion 0.53/1 GB (53%), Egress 0.56/5 GB, DB 38/500 MB, Storage 0, Log Query 1.37/100 GB. The new feature adds a DB row for each saved item/link; no polling, Storage uploads, new Realtime topics or success logs.
+
+
 Last reviewed: 2026-11-30
 
 ## Current release state
@@ -12,7 +23,7 @@ Last reviewed: 2026-11-30
 - The production deploy was completed directly through the connected Supabase deployment capability because the GitHub Actions/Supabase CLI deployment path previously returned 403. The production workflow guard is updated to 3.5.3; the CLI authorization issue remains separate and unresolved.
 - Rejected beta: **3.5.3-beta.1** (`beta/3.5.3-beta.1-agenda-api-fix`); it used Staging, so it could not display the official live agenda values and its viewport layout was not accepted.
 - Superseded/rejected candidate: **3.5.4-beta.1**, branch `beta/3.5.4-beta.1-agenda-automation-permissions`, retained as isolated function `upstatus-354-beta1` (v1 ACTIVE) in the production project for traceability. It did not resolve the light-theme visibility issue: the theme CSS applied `display:inline-flex!important` to speaker/screen-share buttons without excluding `.hidden`, overriding the JS visibility state.
-- Current candidate: **3.5.4-beta.2**, branch `beta/3.5.4-beta.2-light-theme-hidden-controls`, deployed as isolated function `upstatus-354-beta2` deployment **v2 ACTIVE** in the existing production project. Source hash `224eaf5cf0060f0a549954ec6b0f199ca015f9ad92be0f3b5d2a067d45bc738b`. GitHub Actions PR validation run **#2408 passed**. `/health` and `/api/update-info` confirmed `3.5.4-beta.2`; served installer header confirmed namespace `upseller-test` and the Beta 2 route. Awaiting Ricardo's manual visual/functional acceptance. If rejected, advance to 3.5.4-beta.3.
+- Superseded visual-fix candidate: **3.5.4-beta.2**, branch `beta/3.5.4-beta.2-light-theme-hidden-controls`, deployed as isolated function `upstatus-354-beta2` deployment **v2 ACTIVE** in the existing production project. Source hash `224eaf5cf0060f0a549954ec6b0f199ca015f9ad92be0f3b5d2a067d45bc738b`. GitHub Actions PR validation run **#2408 passed**. `/health` and `/api/update-info` confirmed `3.5.4-beta.2`; served installer header confirmed namespace `upseller-test` and the Beta 2 route. Ricardo confirmed the visual correction. Do not overwrite Beta2; 17h agenda restoration is being validated in Beta3.
 - Existing production live-integration function `upstatus-test` remains ACTIVE at deployment version **4**, `3.5.0-beta.5`, hash `71c0446cfb0608b831088f8782f883198758561f809c496e82f0ed7c77f798b7`; it is not used or overwritten.
 - Legacy `3.5.1-beta.2` remains in the dedicated production-project function `upstatus-351-test` (v1) and is retained for traceability. The accepted `3.5.3-beta.2` comparison runtime is `upstatus-353-beta2` (v1), with its own local prefix `upstatus_353_beta2_`; it is not an active candidate.
 - Legacy 3.5.1-beta.2 installer: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-351-test/upstatus.user.js`.
@@ -313,3 +324,13 @@ Log ingestion is the current pressure point: nearly half of its monthly allowanc
 - Read-only verification after deployment: team-agenda-v1 still contains the existing lunch/training/Aulão data; team-agenda-runtime-v1 remained empty; the same three database migrations remain registered. No migration, schema change, deletion, Storage modification or project creation occurred.
 - Manual tests with Ricardo, Guilherme and Lohan are still pending. In particular, automatic lunch start and Online restoration, failure badge behavior, disabled-queue detection, agenda role permissions, and light-theme mini-control hiding require live browser validation.
 - Quota metrics could not be queried from the connected tools. Last supplied 2026-11-27 snapshot is historical only: Log Ingestion 0.53/1 GB (53%), Egress 0.56/5 GB, DB 38/500 MB, Storage 0/1 GB, Log Query 1.37/100 GB.
+
+## 3.5.4-beta.3 development checkpoint (2026-11-30)
+- Branch beta/3.5.4-beta.3-agenda-reason-chat-library, based on Beta2 source. Stable baseline remains master 3.5.3.
+- Agenda logic returns status=busy and reason=Em aula aberta for the weekly Aulão owner between 15:00 and 17:00. Fixed training slots continue using Em treinamento. If the same person is assigned to both at the same time, Aulão has priority. At 17:00 the event ends and existing reconciliation should restore Online; browser verification is pending.
+- The Sale Smartly native customer-chat library has Todos, Pessoal and Links tabs; title/body or title/URL entries; public/private visibility; creator avatar; creator-only edit/delete; copy; 50-item pagination; no artificial text-field limit.
+- Auto-link capture is scoped to the native operator composer. It runs after Enter or a send-button click and saves only after the composer appears cleared. It does not scan customer inbound message bubbles. Automatically captured URLs are private by default, deduplicated by creator and normalized URL, and may be promoted by their owner.
+- Migration applied to production: 20261130190000_create_upstatus_saved_items. Table public.upstatus_saved_items uses RLS and revokes privileges from PUBLIC, anon and authenticated; CRUD is granted only to service_role. SQL verification confirmed the privilege boundaries.
+- No new Storage objects, Realtime subscriptions, polling loops or verbose logs. Each saved item/link is a database row; total use remains subject to the Free 500 MB database cap. Current billing usage unavailable; historical screenshot 2026-11-27 showed DB 38 MB (7.6%) and Log Ingestion 53%.
+- Beta3 function slug planned as upstatus-354-beta3. Deployment and draft PR require build/validation pass. Do not modify official upstatus, Beta2 upstatus-354-beta2 or Beta1 upstatus-354-beta1.
+- Manual acceptance: Aulão reason; 17h return to Online; create/copy/edit text; visibility and ownership; creator avatars; manual links; auto-save outgoing links; verify incoming customer links are not saved.
