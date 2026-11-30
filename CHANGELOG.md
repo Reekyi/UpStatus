@@ -1,3 +1,16 @@
+## 3.5.4-beta.2 (2026-11-30, light-theme hidden-control correction)
+
+### Corrigido
+- Corrige a especificidade do CSS no Modo Claro: os estilos visuais dos botões de microfone, áudio recebido e compartilhamento agora só são aplicados quando o elemento não possui a classe `.hidden`.
+- A regra anterior usava `display:inline-flex!important` sem respeitar `.hidden`, sobrepondo a ocultação definida pelo estado da chamada. Isso mantinha os botões de áudio e compartilhamento visíveis na sala vazia, apesar de o JavaScript marcá-los como ocultos.
+- Preserva a aparência dos controles quando estão realmente disponíveis e mantém o comportamento do Modo Escuro.
+- Adiciona regressões estáticas para impedir que os seletores do Modo Claro voltem a sobrepor o estado `.hidden`.
+
+### Histórico da candidata anterior
+- A 3.5.4-beta.1 não foi aceita como correção visual: ela ocultava a mini dock flutuante, mas não corrigia os seletores de estilo dos botões na barra de ações da sala de voz.
+- As demais alterações de agenda e automação da beta anterior são mantidas nesta candidata para permitir novo teste integrado.
+- Esta candidata ainda está em desenvolvimento; nenhum novo runtime beta foi implantado nesta etapa.
+
 ## 3.5.4-beta.1 (2026-11-30, agenda automation and permissions)
 
 ### Corrigido e melhorado
