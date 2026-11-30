@@ -48,7 +48,7 @@ for(const artifact of [prodUser,testUser]){
   assert(artifact.includes("GM_xmlhttpRequest({"),"updater must use GM_xmlhttpRequest to avoid page fetch/CORS failures");
   assert(artifact.includes("timeout:20000"),"updater requests must have a bounded timeout");
   assert(artifact.includes("function openUpdate(url)"),"updater must open the URL verified from the release manifest");
-  assert(artifact.includes("mvjqunhjxkbfcrxkjtgf")&&artifact.includes("(?:upstatus|upstatus-test|upstatus-351-test|upstatus-353-beta2|upstatus-354-beta1)"),"updater must allow stable, Beta 5 and isolated Beta 2 routes on the live Supabase project");
+  assert(artifact.includes("mvjqunhjxkbfcrxkjtgf")&&artifact.includes("(?:upstatus|upstatus-test|upstatus-351-test|upstatus-353-beta2|upstatus-354-beta1)"),"updater must allow stable, Beta 5 and isolated beta routes on the live Supabase project");
   assert(artifact.includes("showUpdatePrompt(served,url)"),"update prompt must preserve the verified script URL");
   assert(artifact.includes("function(){openUpdate(url)}"),"manual update button must use the verified script URL");
   assert(!artifact.includes("fetch('https://raw.githubusercontent.com/Reekyi/UpStatus/master/release.json"),"updater must not use page-context fetch for its manifest");
@@ -262,7 +262,7 @@ assert(testUser.includes("async function loadAgendaFailures(force)")&&testUser.i
 assert(testUser.includes(".on('broadcast',{event:'agenda_failure'}"),"Failure changes must reach active team clients through existing Realtime");
 assert(testUser.includes("upstatus-354-visual-fixes")&&testUser.includes(".up-voice-control-bubble:not(.show){display:none!important")&&testUser.includes("var joined=!!(voiceRoom&&voiceRoom.active&&room&&!room.classList.contains('is-empty'))"),"Mini voice controls must remain hidden unless the local call is actually joined");
 assert(testUser.includes("function getSaleSmartlyCurrentUserStore")&&testUser.includes("A conta ativa do Sale Smartly não corresponde ao membro UpStatus selecionado.")&&testUser.includes("canSelectOnlineStatuses"),"Automation must validate the active Sale Smartly identity and queue availability");
-assert(testUser.includes("if(String(store.$state.onlineStatus)===code)")&&testUser.includes("A Store nativa não confirmou a atualização visual."),"Same-status operations must still verify the active native Sale Smartly store");
+assert(testUser.includes("if(String(store.$state.onlineStatus)===code)")&&testUser.includes("var deadline=Date.now()+6000")&&testUser.includes("O Sale Smartly não confirmou a mudança da fila para o status solicitado.")&&!testUser.includes("var visual=applySaleSmartlyStatusVisual(code,memberName)"),"Agenda status writes must wait for native Sale Smartly confirmation rather than force a local visual patch");
 
 
 function extractFunction(source,startSignature,endSignature,replacements=[]){
@@ -316,6 +316,6 @@ assert(agendaWeekStartTest("2026-11-29")==="2026-11-23","The weekly Aulão selec
 assert(agendaWeekStartTest("2026-11-30")==="2026-11-30"&&agendaWeekStartTest("2026-11-30")!=="2026-11-23","A new Aulão assignment window must begin with the next Monday");
 
 
-assert(testUser.includes("upstatus-beta2-agenda-viewport-layout")&&testUser.includes("position:fixed!important")&&testUser.includes("min-height:0!important"),"Beta 3.5.3 agenda must fit the viewport without minimum-height overflow");
-assert(testUser.includes("flex-direction:row!important"),"Beta 3.5.3 agenda title header must stay horizontal");
+assert(testUser.includes("upstatus-beta2-agenda-viewport-layout")&&testUser.includes("position:fixed!important")&&testUser.includes("min-height:0!important"),"Beta Accepted 3.5.3 agenda layout must fit the viewport without minimum-height overflow");
+assert(testUser.includes("flex-direction:row!important"),"Beta Accepted agenda title header must stay horizontal");
 console.log("Validation OK: PROD "+stableVersion+" / TEST "+testVersion+" (3.5.3 stable; 3.5.4-beta.1 live-data candidate)");
