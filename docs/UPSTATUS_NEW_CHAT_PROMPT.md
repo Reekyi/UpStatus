@@ -15,7 +15,7 @@
 
 - Versão oficial: **3.5.3**. Production `upstatus` v8 ACTIVE, preservada.
 - Beta 6: função `upstatus-354-beta6` v1 ACTIVE somente em Staging, hash `bebe708dc012b7c405e8fb7953c3fb52062a23095c0dc22876a3e5fa4c4a6464`. A tabela `public.upstatus_saved_items` existe nos dois projetos, com RLS habilitado.
-- Candidata em desenvolvimento: **3.5.4-beta.7**, branch `beta/3.5.4-beta.7-library-toggle-public-links-live-roster`, criada sobre o HEAD Beta 6 `f02fddbf632902c776d66b9bb041f93967415140`.
+- Candidata em desenvolvimento: **3.5.4-beta.7**, branch `beta/3.5.4-beta.7-library-toggle-public-links-live-roster`, PR #198 Draft, criada sobre o HEAD Beta 6 `f02fddbf632902c776d66b9bb041f93967415140`. GitHub Actions #2458 passou no commit `3ffd3c597e133ab72ae1157ad2d786c773835d38`.
 - Escopo: Shift+X abre/fecha a biblioteca; corrige margem duplicada nos previews; botão e busca do repositório recebem estilos explícitos no modo claro; links enviados no Chat da equipe são públicos; reenvio promove auto-links pessoais existentes para público.
 - A investigação confirmou que os handlers de status/perfis e a lógica cliente de presença/avatares são iguais entre Beta 5 e Beta 6. A diferença é o ambiente: Beta 6 usa Staging, que não possui fotos de perfil e dados reais da equipe. Beta 7 está configurada para usar uma nova função isolada `upstatus-354-beta7` no projeto Production, mantendo namespace e prefixo local próprios.
 - **A função Beta 7 não foi implantada.** O deploy no projeto Production compartilha o banco real da equipe e exige autorização explícita de Ricardo. A função oficial `upstatus` v8 não pode ser modificada.
