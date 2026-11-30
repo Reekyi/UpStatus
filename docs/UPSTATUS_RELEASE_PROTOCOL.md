@@ -4,19 +4,20 @@ Last reviewed: 2026-11-30
 
 ## Current release state
 
-- Official production version: **3.5.2**; promoted and runtime-verified on 2026-11-30 using the connected Supabase deployment tool after the GitHub Actions CLI deploy returned 403.
-- GitHub default branch: `master`; official release merge commit: `a9019ada2ab4dae05540520eda04211b38a301c7` (PR #184).
-- `release.json`: `version=3.5.2`, empty `preRelease`, stable installer `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
-- Official Supabase function: `upstatus`, project `mvjqunhjxkbfcrxkjtgf`, deployment version **7**, status **ACTIVE**, `verify_jwt=false`, source hash `247debddd99c7eb88f65bc04656b1b1483eab3f324e6caf7317d4f654cffa6b7`.
-- Official `/health` returned `ok:true`, version `3.5.2`; `/api/update-info` returned version `3.5.2` and the matching stable update route. Served userscript reports `@version 3.5.2`, namespace `upseller`.
+- Official production version: **3.5.3**; promoted and runtime-verified on 2026-11-30 after Ricardo's explicit approval of the tested beta.
+- GitHub default branch: `master`; promotion merge commit: `7380472327d44ab4951bec12ee04b06445934250` (PR #191); GitHub Actions master validation run #2395 passed.
+- `release.json`: `version=3.5.3`, empty `preRelease`, stable installer `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
+- Official Supabase function: `upstatus`, project `mvjqunhjxkbfcrxkjtgf`, deployment version **8**, status **ACTIVE**, `verify_jwt=false`, source hash `be7f556c2533660a78962cbe291c834dfa896c86e8e40617ea732069f0c76036`.
+- Official `/health` returned `ok:true`, version `3.5.3`; `/api/update-info` returned version `3.5.3`; served userscript reports `@version 3.5.3`, namespace `upseller`, and the official `upstatus` API URL.
+- The production deploy was completed directly through the connected Supabase deployment capability because the GitHub Actions/Supabase CLI deployment path previously returned 403. The production workflow guard is updated to 3.5.3; the CLI authorization issue remains separate and unresolved.
 - Rejected beta: **3.5.3-beta.1** (`beta/3.5.3-beta.1-agenda-api-fix`); it used Staging, so it could not display the official live agenda values and its viewport layout was not accepted.
-- Active candidate: **3.5.3-beta.2**, branch `beta/3.5.3-beta.2-live-agenda-responsive`, deployed as isolated function `upstatus-353-beta2` in the production project to share the existing live DB and Realtime without overwriting stable `upstatus`.
+- No beta candidate is awaiting acceptance. The accepted and promoted beta **3.5.3-beta.2** remains deployed as separate function `upstatus-353-beta2` (v1 ACTIVE) for comparison/rollback reference. The next independent beta cycle is **3.5.4-beta.1**.
 - Existing production live-integration function `upstatus-test` remains ACTIVE at deployment version **4**, `3.5.0-beta.5`, hash `71c0446cfb0608b831088f8782f883198758561f809c496e82f0ed7c77f798b7`; it is not used or overwritten.
 - Legacy `3.5.1-beta.2` remains in the dedicated production-project function `upstatus-351-test` (v1) and is retained for traceability. The current candidate is `3.5.3-beta.2` at `upstatus-353-beta2` (v1), with its own local prefix `upstatus_353_beta2_`.
 - Legacy 3.5.1-beta.2 installer: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-351-test/upstatus.user.js`.
-- Current 3.5.3-beta.2 installer: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-353-beta2/upstatus.user.js`.
-- Official function `upstatus` v7 and Beta 5 function `upstatus-test` v4 must not be modified. The Staging Beta 1 function `upstatus-test` v8 is also left intact.
-- Last user-provided quota screenshot before official deploy (2026-11-27): Egress 0.56/5 GB (11.2%); DB 38/500 MB (7.6%); MAU 0/50,000; Storage 0/1 GB; Log Ingestion 0.53/1 GB (53%); Log Query 1.37/100 GB (1.37%). This is a pre-deploy snapshot, not live post-deploy telemetry.
+- Accepted 3.5.3-beta.2 comparison installer: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-353-beta2/upstatus.user.js`.
+- Official function `upstatus` v8 and Beta 5 function `upstatus-test` v4 must not be modified without a new approved release. The Staging Beta 1 function `upstatus-test` v8 is also left intact.
+- Last user-provided quota screenshot currently available (2026-11-27): Egress 0.56/5 GB (11.2%); DB 38/500 MB (7.6%); MAU 0/50,000; Storage 0/1 GB; Log Ingestion 0.53/1 GB (53%); Log Query 1.37/100 GB (1.37%). This is a historical snapshot, not live telemetry. Current quota consumption was not available through the connected Supabase tools during the 3.5.3 deployment.
 - Recheck current quota usage before any future usage-intensive changes. Log Ingestion was above the 50% alert threshold but below the 60% investigation threshold in the last supplied screenshot.
 - Never infer runtime state from GitHub alone. Recheck the function metadata and public health/update endpoints before future release claims.
 
@@ -230,7 +231,7 @@ Log ingestion is the current pressure point: nearly half of its monthly allowanc
 - Supabase quota usage could not be live-read; only a small, bounded set of smoke requests was made. The last known production snapshot remains historical.
 
 
-## 3.5.3-beta.2 — live agenda and viewport correction (2026-11-30)
+## 3.5.3 stable promotion — live agenda and viewport correction (2026-11-30)
 
 - Beta 3.5.3-beta.1 was rejected after manual inspection: its function was deployed in Staging project `akbgmmpnnpwcwgcfrltw`; Staging has no `team-agenda-v1` row, while production does. It therefore displayed the default empty schedule and could not represent the official team's data.
 - Production's existing `upstatus_state.team-agenda-v1` record was read-only inspected and contains the team's saved lunch, training, and weekly Aulão assignments. No data was changed by this inspection.
@@ -240,3 +241,10 @@ Log ingestion is the current pressure point: nearly half of its monthly allowanc
 - The updater whitelist includes `upstatus-353-beta2`, and the branch's `release-beta.json` identifies `3.5.3-beta.2` and its isolated installer.
 - Because DB is shared with production, any agenda edits made while testing this beta will persist in the real shared schedule. Do not save test changes unless intended. No migration, schema change, deletion or Storage modification is included.
 - Quota metrics were not available via the connected tools. The last supplied production quota snapshot remains historical (2026-11-27 Log Ingestion 53%); do not treat it as current.
+
+
+## Quota and impact note for 3.5.3 (2026-11-30)
+
+- The 3.5.3 promotion replaced the stable Edge Function code only; no database migration, schema change, data cleanup, Storage write, or new project/branch was created.
+- The production API route, agenda data model, established Realtime topic, polling/reconciliation behavior and existing error-only logging behavior were retained from the accepted beta. The fix corrects routing and viewport styling; it does not add a new heartbeat or logging loop.
+- Supabase usage metrics could not be read live at deployment time. The last supplied 2026-11-27 snapshot was Log Ingestion 0.53/1 GB (53%), Egress 0.56/5 GB, DB 38/500 MB, Storage 0/1 GB and Log Query 1.37/100 GB. Treat this as historical; recheck dashboard before the next usage-intensive change.
