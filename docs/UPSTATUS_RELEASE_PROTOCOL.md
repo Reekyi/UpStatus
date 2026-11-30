@@ -1,6 +1,6 @@
 # UpStatus — Release Protocol & Continuity
 
-## Latest verified checkpoint (2026-11-30, Beta 3 in progress)
+## Latest verified checkpoint (2026-11-30, Beta 4 hotfix in progress)
 - Official production remains 3.5.3, function upstatus deployment v8 ACTIVE, hash be7f556c2533660a78962cbe291c834dfa896c86e8e40617ea732069f0c76036. Keep the stable function untouched.
 - Ricardo confirmed Beta 3.5.4-beta.2 fixed the light-theme controls. Beta2 runtime upstatus-354-beta2 v2 ACTIVE and PR #193 Draft remain preserved; the return of Guilherme's queue to Online at 17h is still awaiting browser confirmation.
 - Current development: branch beta/3.5.4-beta.3-agenda-reason-chat-library, based on the Beta2 source. Aulão remains Busy from 15h–17h but now uses reason Em aula aberta; fixed training slots retain Em treinamento.
@@ -334,3 +334,11 @@ Log ingestion is the current pressure point: nearly half of its monthly allowanc
 - No new Storage objects, Realtime subscriptions, polling loops or verbose logs. Each saved item/link is a database row; total use remains subject to the Free 500 MB database cap. Current billing usage unavailable; historical screenshot 2026-11-27 showed DB 38 MB (7.6%) and Log Ingestion 53%.
 - Beta3 function slug upstatus-354-beta3 is deployed as v1 ACTIVE (hash fd6174adf2f1cefa2b8810205ba412099af33957af488fe4a828a755da291945). Draft PR #194 is open; GitHub Actions run #2415 passed. Do not modify official upstatus, Beta2 upstatus-354-beta2 or Beta1 upstatus-354-beta1.
 - Manual acceptance: Aulão reason; 17h return to Online; create/copy/edit text; visibility and ownership; creator avatars; manual links; auto-save outgoing links; verify incoming customer links are not saved.
+
+
+## Beta 4 library-button hotfix checkpoint
+- Branch beta/3.5.4-beta.4-library-button-fix, derived from Beta3.
+- Replaces the previous library button placement logic: place directly before UpStatus's own chat-navigation button if available, otherwise append to the chat header. Inline display/visibility/opacity are forced visible. A header MutationObserver re-mounts the trigger if native chat header nodes are replaced.
+- Manifest/build/validation target 3.5.4-beta.4 and isolated function upstatus-354-beta4. Beta3 runtime and PR remain untouched.
+- Manual test needed: open native chat and verify library button visible and opens modal.
+- Do not modify official upstatus, Beta3 runtime or older beta runtimes; no promotion without Ricardo approval.
