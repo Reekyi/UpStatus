@@ -1300,18 +1300,59 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
     return found;
   }
   var chatLinkTitleCache=Object.create(null),chatLinkTitlePending=Object.create(null);
+function chatLinkFallbackTitle(rawUrl){
+  var parsed;try{parsed=new URL(rawUrl);}catch(_){return 'Link compartilhado';}
+  var host=parsed.hostname.toLowerCase().replace(/^www\./,'');
+  var path=parsed.pathname.toLowerCase();
+  if(host==='docs.google.com'){
+    if(path.indexOf('/spreadsheets/d/')>=0)return 'Planilha Google';
+    if(path.indexOf('/document/d/')>=0)return 'Documento Google';
+    if(path.indexOf('/presentation/d/')>=0)return 'Apresentação Google';
+    return 'Google Drive';
+  }
+  if(host==='google.com'||host.endsWith('.google.com'))return 'Google';
+  if(host==='alidocs.dingtalk.com'||host.endsWith('.alidocs.dingtalk.com'))return 'Planilha DingTalk';
+  if(host==='dingtalk.com'||host.endsWith('.dingtalk.com'))return 'DingTalk';
+  var labels=host.split('.').filter(Boolean),brand=labels.length>1?labels[labels.length-2]:labels[0]||host;
+  if(/^(co|com|net|org|gov|edu)$/i.test(brand)&&labels.length>2)brand=labels[labels.length-3];
+  return brand.charAt(0).toUpperCase()+brand.slice(1);
+}
+function chatLinkCompactDisplay(rawUrl){
+  try{
+    var parsed=new URL(rawUrl),host=parsed.hostname.replace(/^www\./i,'');
+    var path=(parsed.pathname||'').replace(/\/+$/,'');
+    var display=host+(path&&path!=='/'?' · '+path:'');
+    return display.length>76?display.slice(0,72)+'…':display;
+  }catch(_){return String(rawUrl||'').slice(0,76);}
+}
 function requestPublicChatLinkTitle(url,callback){
   var parsed;try{parsed=new URL(url);}catch(_){callback('');return;}
-  if(parsed.protocol!=='https:'||parsed.hostname!=='docs.google.com'||!/^\/(spreadsheets|document|presentation)\/d\/[^/]+/i.test(parsed.pathname)){callback('');return;}
-  var key=parsed.href;
+  if(parsed.protocol!=='https:'&&parsed.protocol!=='http:'){callback('');return;}
+  var preview=new URL(parsed.href);preview.search='';preview.hash='';
+  var key=preview.href;
   if(Object.prototype.hasOwnProperty.call(chatLinkTitleCache,key)){callback(chatLinkTitleCache[key]);return;}
   if(chatLinkTitlePending[key]){chatLinkTitlePending[key].push(callback);return;}
   chatLinkTitlePending[key]=[callback];
-  function finish(title){chatLinkTitleCache[key]=title||'';var callbacks=chatLinkTitlePending[key]||[];delete chatLinkTitlePending[key];callbacks.forEach(function(fn){try{fn(title||'');}catch(_){}});}
-  if(typeof GM_xmlhttpRequest!=='function'){finish('');return;}
-  GM_xmlhttpRequest({method:'GET',url:key,anonymous:true,timeout:6000,onload:function(resp){
-    var title='';try{if(resp.status>=200&&resp.status<300&&resp.responseText){var parsedDoc=new DOMParser().parseFromString(resp.responseText,'text/html');title=(parsedDoc.querySelector('meta[property="og:title"]')&&parsedDoc.querySelector('meta[property="og:title"]').content)||parsedDoc.title||'';title=title.replace(/\s*[-|·]\s*Google (Sheets|Docs|Slides|Drive).*$/i,'').trim();if(/^(sign in|google accounts|google drive|google sheets|google docs|google slides)$/i.test(title))title='';if(title.length>120)title=title.slice(0,117)+'...';}}catch(_){}finish(title);
-  },onerror:function(){finish('');},ontimeout:function(){finish('');}});
+  function finish(title){
+    var finalTitle=String(title||'').replace(/\s+/g,' ').trim();
+    chatLinkTitleCache[key]=finalTitle;
+    var callbacks=chatLinkTitlePending[key]||[];delete chatLinkTitlePending[key];
+    callbacks.forEach(function(fn){try{fn(finalTitle);}catch(_){}});
+  }
+  if(typeof GM_xmlhttpRequest!=='function'){finish(chatLinkFallbackTitle(url));return;}
+  GM_xmlhttpRequest({method:'GET',url:key,anonymous:true,timeout:5000,headers:{Accept:'text/html,application/xhtml+xml;q=0.9'},onload:function(resp){
+    var title='';try{
+      if(resp.status>=200&&resp.status<300&&resp.responseText){
+        var html=String(resp.responseText).slice(0,350000),parsedDoc=new DOMParser().parseFromString(html,'text/html');
+        var og=parsedDoc.querySelector('meta[property="og:title"],meta[name="og:title"],meta[name="twitter:title"]');
+        title=(og&&og.getAttribute('content'))||parsedDoc.title||'';
+        title=title.replace(/\s*[-|·]\s*Google (Sheets|Docs|Slides|Drive).*$/i,'').replace(/\s+/g,' ').trim();
+        if(/^(sign in|log in|login|google accounts|google drive|google sheets|google docs|google slides|dingtalk|loading)$/i.test(title))title='';
+        if(title.length>110)title=title.slice(0,107)+'…';
+      }
+    }catch(_){}
+    finish(title||chatLinkFallbackTitle(url));
+  },onerror:function(){finish(chatLinkFallbackTitle(url));},ontimeout:function(){finish(chatLinkFallbackTitle(url));}});
 }
 function hydrateChatLinkTitles(list){
   if(!list||typeof GM_xmlhttpRequest!=='function')return;
@@ -1330,15 +1371,14 @@ function renderChatText(text){
       var match=decoded.match(/^https?:\/\/([^\/?#]+)/i);
       if(!match)return raw;
       var host=match[1].replace(/^www\./i,'');
-      var display=decoded.length>68?decoded.slice(0,64)+'...':decoded;
       var linkPath='';try{linkPath=new URL(decoded).pathname;}catch(_){}
-      var linkTitle=host,linkType='';
-      if(host==='docs.google.com'&&linkPath.indexOf('/spreadsheets/d/')>=0){linkTitle='Planilha do Google';linkType='sheets';}
-      else if(host==='docs.google.com'&&linkPath.indexOf('/document/d/')>=0){linkTitle='Documento Google';linkType='docs';}
-      else if(host==='docs.google.com'&&linkPath.indexOf('/presentation/d/')>=0){linkTitle='Apresentação Google';linkType='slides';}
-      var previewAttr=linkType?' data-preview-url="'+esc(decoded)+'"':'';
+      var linkType='';
+      if(host==='docs.google.com'&&linkPath.indexOf('/spreadsheets/d/')>=0)linkType='sheets';
+      else if(host==='docs.google.com'&&linkPath.indexOf('/document/d/')>=0)linkType='docs';
+      else if(host==='docs.google.com'&&linkPath.indexOf('/presentation/d/')>=0)linkType='slides';
+      var linkTitle=chatLinkFallbackTitle(decoded);
       var favicon=linkType==='sheets'?'https://ssl.gstatic.com/docs/spreadsheets/favicon3.ico':linkType==='docs'?'https://ssl.gstatic.com/docs/documents/images/kix-favicon7.ico':linkType==='slides'?'https://ssl.gstatic.com/docs/presentations/images/favicon5.ico':'https://www.google.com/s2/favicons?domain='+encodeURIComponent(host)+'&sz=64';
-      var card='<a class="up-chat-link-card"'+previewAttr+' href="'+esc(decoded)+'" target="_blank" rel="noopener noreferrer"><span class="up-chat-link-icon"><img src="'+esc(favicon)+'" alt="" loading="lazy" referrerpolicy="no-referrer"></span><span class="up-chat-link-copy"><strong>'+esc(linkTitle)+'</strong><span>'+esc(host)+' · '+esc(display)+'</span></span><span class="up-chat-link-open" aria-hidden="true">&#8599;</span></a>';
+      var card='<a class="up-chat-link-card" data-preview-url="'+esc(decoded)+'" href="'+esc(decoded)+'" target="_blank" rel="noopener noreferrer"><span class="up-chat-link-icon"><img src="'+esc(favicon)+'" alt="" loading="lazy" referrerpolicy="no-referrer"></span><span class="up-chat-link-copy"><strong>'+esc(linkTitle)+'</strong><span>'+esc(chatLinkCompactDisplay(decoded))+'</span></span><span class="up-chat-link-open" aria-hidden="true">&#8599;</span></a>';
       return card+esc(trailing);
     });
     return safe;
