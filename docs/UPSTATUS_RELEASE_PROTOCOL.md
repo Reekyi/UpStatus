@@ -248,3 +248,9 @@ Log ingestion is the current pressure point: nearly half of its monthly allowanc
 - The 3.5.3 promotion replaced the stable Edge Function code only; no database migration, schema change, data cleanup, Storage write, or new project/branch was created.
 - The production API route, agenda data model, established Realtime topic, polling/reconciliation behavior and existing error-only logging behavior were retained from the accepted beta. The fix corrects routing and viewport styling; it does not add a new heartbeat or logging loop.
 - Supabase usage metrics could not be read live at deployment time. The last supplied 2026-11-27 snapshot was Log Ingestion 0.53/1 GB (53%), Egress 0.56/5 GB, DB 38/500 MB, Storage 0/1 GB and Log Query 1.37/100 GB. Treat this as historical; recheck dashboard before the next usage-intensive change.
+
+## Quota and impact note for 3.5.3 (2026-11-30)
+
+- The 3.5.3 promotion replaced the stable Edge Function code only; no database migration, schema change, data cleanup, Storage write, or new project/branch was created.
+- The production API route, agenda data model, established Realtime topic, polling/reconciliation behavior and existing error-only logging behavior were retained from the accepted beta. The fix corrects routing and viewport styling; it does not add a new heartbeat or logging loop.
+- Supabase usage metrics could not be read live at deployment time. The last supplied 2026-11-27 snapshot was Log Ingestion 0.53/1 GB (53%), Egress 0.56/5 GB, DB 38/500 MB, Storage 0/1 GB and Log Query 1.37/100 GB. Treat this as historical; recheck dashboard before the next usage-intensive change.
