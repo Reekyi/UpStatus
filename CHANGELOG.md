@@ -8,7 +8,8 @@
 - A comparação Beta 5/Beta 6 confirmou que as rotas de status/perfis e a lógica cliente de presença/avatares não foram removidas. O desaparecimento no Beta 6 é explicado pelo uso de Staging, que não contém as fotos e os dados de presença reais. Beta 7 conserva esses handlers e usa uma função de teste separada no projeto de Production para interoperar com os dados reais.
 - Nenhuma migration nova, tabela, canal Realtime, polling adicional, Storage ou log de sucesso foi incluído. A tabela de repositório já existe no banco de Production com RLS.
 - Branch: `beta/3.5.4-beta.7-library-toggle-public-links-live-roster`, derivada da Beta 6; PR #198 permanece Draft. GitHub Actions run #2458 passou no commit `3ffd3c597e133ab72ae1157ad2d786c773835d38`.
-- A função isolada `upstatus-354-beta7` ainda não foi implantada. O deploy no projeto Production só poderá ocorrer após autorização explícita de Ricardo para testar dados reais; a função oficial `upstatus` v8 e o instalador estável 3.5.3 permanecem intocados.
+- Função isolada `upstatus-354-beta7` implantada no projeto Production: deployment v1 ACTIVE, `verify_jwt=false`, hash `f9aef6c76e90fb742e14514ad2016011850422e7051d863c5aebc9eab7963539`. `/health` e `/api/update-info` confirmam `3.5.4-beta.7`; `/api/me` sem token retorna `authenticated:false` como esperado. Instalador: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-354-beta7/upstatus.user.js`.
+- A implantação ocorreu após autorização explícita de Ricardo. A função oficial `upstatus` v8 e o instalador estável 3.5.3 permanecem intocados. Beta 6 continua ativa apenas em Staging.
 
 ## 3.5.4-beta.6 (2026-11-30, repository polish and automatic links)
 
