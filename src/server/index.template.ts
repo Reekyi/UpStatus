@@ -311,7 +311,7 @@ async function repositoryRoute(req:Request,name:string,id=""){
 }
 function repositoryFallbackLinkTitle(rawUrl:string):string{
   try{
-    const parsed=new URL(rawUrl),host=parsed.hostname.toLowerCase().replace(/^www\\./,""),path=parsed.pathname.toLowerCase();
+    const parsed=new URL(rawUrl),host=parsed.hostname.toLowerCase().replace(/^www\./,""),path=parsed.pathname.toLowerCase();
     if(host==="docs.google.com"){
       if(path.includes("/spreadsheets/d/"))return "Planilha Google";
       if(path.includes("/document/d/"))return "Documento Google";
@@ -324,7 +324,7 @@ function repositoryFallbackLinkTitle(rawUrl:string):string{
     const labels=host.split(".").filter(Boolean);
     let brand=labels.length>1?labels[labels.length-2]:(labels[0]||host);
     if(/^(co|com|net|org|gov|edu)$/i.test(brand)&&labels.length>2)brand=labels[labels.length-3];
-    const ext=(path.match(/\\.([a-z0-9]{2,5})$/i)||[])[1]?.toLowerCase();
+    const ext=(path.match(/\.([a-z0-9]{2,5})$/i)||[])[1]?.toLowerCase();
     if(ext&&["xls","xlsx","csv","ods"].includes(ext))return "Planilha · "+brand.charAt(0).toUpperCase()+brand.slice(1);
     if(ext==="pdf")return "PDF · "+brand.charAt(0).toUpperCase()+brand.slice(1);
     return brand.charAt(0).toUpperCase()+brand.slice(1);
@@ -332,8 +332,8 @@ function repositoryFallbackLinkTitle(rawUrl:string):string{
 }
 function repositoryCleanAutoLinkTitle(rawTitle:string,rawUrl:string):string{
   const fallback=repositoryFallbackLinkTitle(rawUrl);
-  const title=String(rawTitle||"").replace(/[\\u0000-\\u001f\\u007f]/g," ").replace(/<[^>]*>/g," ").replace(/\\s+/g," ").trim();
-  if(!title||title.length>160||/^(sign in|log in|login|google accounts|google drive|google sheets|google docs|google slides|dingtalk|loading|access denied|link enviado)(?:\\b|\\s|$)/i.test(title))return fallback;
+  const title=String(rawTitle||"").replace(/[\u0000-\u001f\u007f]/g," ").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
+  if(!title||title.length>160||/^(sign in|log in|login|google accounts|google drive|google sheets|google docs|google slides|dingtalk|loading|access denied|link enviado)(?:\b|\s|$)/i.test(title))return fallback;
   return title.slice(0,120);
 }
 async function repositoryAutoLinkRoute(req:Request,name:string){
