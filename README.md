@@ -13,7 +13,7 @@ For every new AI-assisted task, first read [`AGENTS.md`](AGENTS.md), then [`docs
 - Existing production Beta 5 `upstatus-test` remains ACTIVE at deployment v4, `3.5.0-beta.5`. It is not overwritten.
 - The official 3.5.3 installer is `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`. Installations from 3.4.7 onward are covered by updater version-comparison regression tests.
 - The remaining non-agenda light-theme call-control adjustments are intentionally deferred; they are not represented as fixed in 3.5.3.
-- Reconcile this pending-release snapshot with live GitHub/Supabase state after deployment.
+- This checkpoint was verified against GitHub and the production runtime on 2026-11-30.
 
 ## Supabase environments
 
