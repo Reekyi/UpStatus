@@ -11,7 +11,8 @@ Last reviewed: 2026-11-30
 - Official `/health` returned `ok:true`, version `3.5.3`; `/api/update-info` returned version `3.5.3`; served userscript reports `@version 3.5.3`, namespace `upseller`, and the official `upstatus` API URL.
 - The production deploy was completed directly through the connected Supabase deployment capability because the GitHub Actions/Supabase CLI deployment path previously returned 403. The production workflow guard is updated to 3.5.3; the CLI authorization issue remains separate and unresolved.
 - Rejected beta: **3.5.3-beta.1** (`beta/3.5.3-beta.1-agenda-api-fix`); it used Staging, so it could not display the official live agenda values and its viewport layout was not accepted.
-- Active candidate: **3.5.4-beta.1**, branch beta/3.5.4-beta.1-agenda-automation-permissions, deployed as isolated function upstatus-354-beta1 (v1 ACTIVE) in the existing production project. Manual acceptance by Ricardo is pending. If rejected, next beta is 3.5.4-beta.2.
+- Superseded/rejected candidate: **3.5.4-beta.1**, branch `beta/3.5.4-beta.1-agenda-automation-permissions`, retained as isolated function `upstatus-354-beta1` (v1 ACTIVE) in the production project for traceability. It did not resolve the light-theme visibility issue: the theme CSS applied `display:inline-flex!important` to speaker/screen-share buttons without excluding `.hidden`, overriding the JS visibility state.
+- Current candidate: **3.5.4-beta.2**, branch `beta/3.5.4-beta.2-light-theme-hidden-controls`, in development. It carries the previous agenda/automation scope forward and changes the light-theme selectors to apply display styles only to controls matching `:not(.hidden)`. The new runtime `upstatus-354-beta2` is not deployed yet. If this beta is rejected, advance to 3.5.4-beta.3.
 - Existing production live-integration function `upstatus-test` remains ACTIVE at deployment version **4**, `3.5.0-beta.5`, hash `71c0446cfb0608b831088f8782f883198758561f809c496e82f0ed7c77f798b7`; it is not used or overwritten.
 - Legacy `3.5.1-beta.2` remains in the dedicated production-project function `upstatus-351-test` (v1) and is retained for traceability. The accepted `3.5.3-beta.2` comparison runtime is `upstatus-353-beta2` (v1), with its own local prefix `upstatus_353_beta2_`; it is not an active candidate.
 - Legacy 3.5.1-beta.2 installer: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-351-test/upstatus.user.js`.
@@ -20,6 +21,13 @@ Last reviewed: 2026-11-30
 - Last user-provided quota screenshot currently available (2026-11-27): Egress 0.56/5 GB (11.2%); DB 38/500 MB (7.6%); MAU 0/50,000; Storage 0/1 GB; Log Ingestion 0.53/1 GB (53%); Log Query 1.37/100 GB (1.37%). This is a historical snapshot, not live telemetry. Current quota consumption was not available through the connected Supabase tools during the 3.5.3 deployment.
 - Recheck current quota usage before any future usage-intensive changes. Log Ingestion was above the 50% alert threshold but below the 60% investigation threshold in the last supplied screenshot.
 - Never infer runtime state from GitHub alone. Recheck the function metadata and public health/update endpoints before future release claims.
+
+## 3.5.4-beta.1 rejection record (2026-11-30)
+
+- The candidate was not accepted for the light-theme control visibility fix. The room action buttons for received audio and screen sharing were still visible while the voice room was empty.
+- Root cause confirmed in `src/userscript/upstatus.user.template.js`: the late light-theme selector forced `display:inline-flex!important` on `.up-voice-speakers` and `.up-screen-share-toggle` without `:not(.hidden)`. This higher-specificity rule overrode `.up-voice-actions .hidden { display:none!important }`.
+- The Beta 1-only change to `voiceControlSyncVisibility()` targeted the floating mini dock; it did not correct the separate `.up-voice-actions` styling rule shown in the user's screenshot.
+- Beta 1 runtime `upstatus-354-beta1` remains ACTIVE and is not overwritten. The follow-up must use a new slug `upstatus-354-beta2`.
 
 ## Mandatory new-chat onboarding
 
