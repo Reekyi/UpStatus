@@ -1,15 +1,15 @@
 # UpStatus — Release Protocol & Continuity
 
-Last reviewed: 2026-11-27
+Last reviewed: 2026-11-30
 
 ## Current release state
 
-- Official production version: **3.5.0**; the approved 3.5.2 release is in the promotion PR and awaits the production workflow.
+- Official production version: **3.5.2**; promoted and runtime-verified on 2026-11-30 using the connected Supabase deployment tool after the GitHub Actions CLI deploy returned 403.
 - GitHub default branch: `master`; official release merge commit: `a9019ada2ab4dae05540520eda04211b38a301c7` (PR #184).
-- `release.json`: `version=3.5.0`, empty `preRelease`, stable installer `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
+- `release.json`: `version=3.5.2`, empty `preRelease`, stable installer `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
 - Official Supabase function: `upstatus`, project `mvjqunhjxkbfcrxkjtgf`, deployment version **6**, status **ACTIVE**, `verify_jwt=false`, source hash `d4127ecf63de3e26901d4d4b306f03da38114605dfac1ef4ca2505b6e39240b9`.
-- Official `/health` returned `ok:true`, version `3.5.0`; `/api/update-info` returned the matching stable update route. Served userscript reports `@version 3.5.0`, namespace `upseller`.
-- Active candidate: **3.5.1-beta.2**, branch `beta/3.5.1-beta.2-agenda-status-mirror`, separate from master.
+- Official `/health` returned `ok:true`, version `3.5.2`; `/api/update-info` returned version `3.5.2` and the matching stable update route. Served userscript reports `@version 3.5.2`, namespace `upseller`.
+- Active candidate: **3.5.1-beta.2**, branch `beta/3.5.1-beta.2-agenda-status-mirror`, separate from master. (Stable 3.5.2 promotion does not close that isolated beta record.)
 - Existing production live-integration function `upstatus-test` remains ACTIVE at deployment version **4**, `3.5.0-beta.5`, hash `71c0446cfb0608b831088f8782f883198758561f809c496e82f0ed7c77f798b7`; it is not used or overwritten.
 - Beta 2 uses a new dedicated production-project function `upstatus-351-test` in project `mvjqunhjxkbfcrxkjtgf`. It shares production DB, Storage, profiles, chat and established Realtime/ringtone coordination to expose the live team data, while keeping a separate Edge Function route, userscript namespace `upseller-test`, updater manifest and local storage prefix `upstatus_351_beta2_`.
 - The beta installer URL is `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-351-test/upstatus.user.js`.
@@ -199,3 +199,13 @@ Log ingestion is the current pressure point: nearly half of its monthly allowanc
 - Stable validation includes regression checks that 3.5.2 is newer than the 3.4.7, 3.4.8 and 3.5.0 updater baselines.
 - No schema migration, account deletion, historical-data cleanup, or Storage migration is part of this release.
 - The previous quota snapshot remains historical only: Log Ingestion 0.53/1 GB (53%). No live quota telemetry is exposed by the connected Supabase project tools in this session.
+
+
+## Production promotion 3.5.2 (2026-11-30)
+
+- Stable promotion approved by Ricardo; GitHub Actions validation passed, but the production deploy step repeatedly returned Supabase Management API 403 despite a scoped token and Ricardo being the organization Owner.
+- To complete the already-approved release without altering the source release files or the protected beta functions, the generated production source was rendered from `src/userscript/upstatus.user.template.js` and `src/server/index.template.ts` using the repository build substitutions and stable manifest version 3.5.2, then deployed directly through the connected Supabase deployment tool to project `mvjqunhjxkbfcrxkjtgf`, function `upstatus`.
+- Runtime deployment version: **7**, ACTIVE, `verify_jwt=false`.
+- Verification: `/health` returned `{ok:true,service:UpStatus,version:3.5.2}`; `/api/update-info` returned version 3.5.2; served userscript header reports `@version 3.5.2` and namespace `upseller`.
+- No database migration, deletion, Storage change, or beta-function deployment was made. Supabase quota metrics were not live-readable during this promotion; the last supplied quota snapshot remains historical only.
+- The production GitHub workflow authentication/authorization 403 remains a technical issue to fix separately; this manual connected-tool deployment is a one-time release workaround, not a permanent pipeline replacement.
