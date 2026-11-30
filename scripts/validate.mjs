@@ -10,26 +10,28 @@ execFileSync(process.execPath,[path.join(ROOT,"scripts/build.mjs")],{stdio:"inhe
 const release=JSON.parse(fs.readFileSync(path.join(ROOT,"release.json"),"utf8"));
 const baseVersion=String(release.version).trim();
 const preRelease=String(release.preRelease||"").trim();
-const testVersion="3.5.4-beta.6";
+const testVersion="3.5.4-beta.7";
 const stableVersion=preRelease?"3.5.0":baseVersion;
 const liveProject="mvjqunhjxkbfcrxkjtgf";
 const stagingProject="akbgmmpnnpwcwgcfrltw";
-const betaFunction="upstatus-354-beta6";
+const betaFunction="upstatus-354-beta7";
 assert(baseVersion==="3.5.3"&&preRelease===""&&stableVersion==="3.5.3","Stable release manifest must identify 3.5.3 without a prerelease suffix");
 assert(release.scriptUrl==="https://"+liveProject+".supabase.co/functions/v1/upstatus/upstatus.user.js","Stable manifest must point to the official production installer");
 
 const betaRelease=JSON.parse(fs.readFileSync(path.join(ROOT,"release-beta.json"),"utf8"));
-assert(betaRelease.scriptUrl==="https://"+stagingProject+".supabase.co/functions/v1/"+betaFunction+"/upstatus.user.js","Beta 6 installer manifest must point to Staging, never Production");
+assert(betaRelease.scriptUrl==="https://"+liveProject+".supabase.co/functions/v1/"+betaFunction+"/upstatus.user.js","Beta 7 must use a new isolated Production-project function for live team data, never the official upstatus function");
 
 const productionWorkflow=fs.readFileSync(path.join(ROOT,".github/workflows/deploy-production.yml"),"utf8");
 assert(productionWorkflow.includes("r.version !== '3.5.3'")&&!productionWorkflow.includes("r.version !== '3.5.0'"),"Production workflow guard must allow only the approved stable 3.5.3 release");
 
 const prodFn=fs.readFileSync(path.join(ROOT,"supabase/functions/upstatus/index.ts"),"utf8");
-const testFn=fs.readFileSync(path.join(ROOT,"supabase/functions/upstatus-354-beta6/index.ts"),"utf8");
+const testFn=fs.readFileSync(path.join(ROOT,"supabase/functions/upstatus-354-beta7/index.ts"),"utf8");
 const prodUser=fs.readFileSync(path.join(ROOT,"dist/upstatus.user.js"),"utf8");
-const testUser=fs.readFileSync(path.join(ROOT,"dist/upstatus-354-beta6.user.js"),"utf8");
-assert(testUser.includes("var CLOUD_SERVER='https://"+stagingProject+".supabase.co/functions/v1/"+betaFunction+"';"),"Beta 6 API must use its dedicated Staging function");
-assert(testUser.includes("https://"+stagingProject+".supabase.co/functions/v1/"+betaFunction+"/upstatus.user.js"),"Beta 6 updater URL must stay on Staging");
+const testUser=fs.readFileSync(path.join(ROOT,"dist/upstatus-354-beta7.user.js"),"utf8");
+assert(testUser.includes("var CLOUD_SERVER='https://"+liveProject+".supabase.co/functions/v1/"+betaFunction+"';"),"Beta 7 API must use its own isolated live-data function, not official upstatus");
+assert(testUser.includes("https://"+liveProject+".supabase.co/functions/v1/"+betaFunction+"/upstatus.user.js"),"Beta 7 updater URL must remain on its dedicated function");
+assert(testUser.includes("@namespace    upseller-test")&&testUser.includes("upstatus_354_beta7_"),"Beta 7 must keep an isolated userscript namespace and local-storage prefix");
+assert(!testUser.includes("functions/v1/upstatus/upstatus.user.js"),"Beta 7 must never route API or updates through the official stable function");
 function assert(ok,msg){if(!ok)throw new Error("VALIDATION FAILED: "+msg);}
 function headerValue(text,name){const m=text.match(new RegExp("^// @"+name+"\\s+(.+)$","m"));return m?m[1].trim():"";}
 function decodeHex(code){const m=code.match(/const USERSCRIPT_HEX = "([0-9a-f]+)";/i);assert(m,"USERSCRIPT_HEX missing");return Buffer.from(m[1],"hex").toString("utf8");}
@@ -331,13 +333,14 @@ const savedItemsMigration=fs.readFileSync(path.join(ROOT,"supabase/migrations/20
 assert(savedItemsMigration.includes("enable row level security")&&savedItemsMigration.includes("revoke all on table public.upstatus_saved_items from public, anon, authenticated")&&savedItemsMigration.includes("to service_role"),"Saved-items table must be RLS-enabled and accessible only to the Edge Function service role");
 assert(testFn.includes("async function repositoryRoute")&&testFn.includes("async function repositoryAutoLinkRoute"),"Beta 3 backend must expose authenticated repository list/create/edit/delete and automatic-link routes");
 assert(testFn.includes('query.or("visibility.eq.public,created_by.eq."+name)')&&testFn.includes('eq("created_by",name).eq("visibility","private")'),"Repository list access must include public items and only the current user's personal entries");
-assert(testFn.includes('existing.created_by!==name')&&testFn.includes('visibility:"private",created_by:name,source:"auto"'),"Only the creator may modify or delete an item; automatically captured links must default to private");
+assert(testFn.includes('existing.created_by!==name')&&testFn.includes('visibility:"public",created_by:name,source:"auto"'),"Only the creator may modify or delete an item; links automatically shared in the team chat must be public");
 assert(testFn.includes("normalizeRepositoryUrl")&&testFn.includes('!["http:","https:"]'),"Repository must accept only safe HTTP/HTTPS links and reject embedded credentials");
 assert(testUser.includes("upstatus-sale-library-trigger")&&testUser.includes("Biblioteca de mensagens e links")&&testUser.includes('[["all","Todos"],["personal","Pessoal"],["links","Links"]]'),"Sale Smartly customer chat must have Todos, Pessoal and Links repository tabs");
 assert(testUser.includes('class="up-chat-repository"')&&testUser.includes('title="Repositório de textos e links (Shift+X)"'),"UpStatus team chat must expose a separate text-repository button beside the media library");
 assert(testUser.includes("repositoryBtn=chat.querySelector('.up-chat-repository')")&&testUser.includes("upStatusSaleLibraryOpen();"),"Team-chat repository button must open the existing shared text/link repository UI");
-assert(testUser.includes("function upStatusSaleLibraryInstallShortcut()")&&testUser.includes("document.documentElement.dataset.upstatusRepositoryShortcut")&&testUser.includes("toLowerCase()!=='x'")&&testUser.includes("e.shiftKey")&&testUser.includes("upStatusSaleLibraryOpen();"),"Shift+X must be installed globally and open the repository while UpStatus is authenticated");
-assert(testUser.includes("document.hasFocus()")&&testUser.includes("upStatusSaleLibrary.overlay.style.display!=='none'")&&testUser.includes("!target.closest('#upstatus-chat .up-chat-input')"),"Global Shift+X must ignore inactive documents, duplicate open events and unrelated editable fields");
+assert(testUser.includes("function upStatusSaleLibraryInstallShortcut()")&&testUser.includes("document.documentElement.dataset.upstatusRepositoryShortcut")&&testUser.includes("toLowerCase()!=='x'")&&testUser.includes("e.shiftKey")&&testUser.includes("upStatusSaleLibraryClose();")&&testUser.includes("upStatusSaleLibraryOpen();"),"Shift+X must toggle the repository open and closed");
+assert(testUser.includes("var overlayOpen=!!(overlay&&overlay.isConnected&&overlay.style.display!=='none')")&&testUser.includes("if(overlayOpen)upStatusSaleLibraryClose();else upStatusSaleLibraryOpen();"),"A second Shift+X must close the visible repository, including when focus is inside it");
+assert(testUser.includes("document.hasFocus()")&&testUser.includes("!target.closest('#upstatus-chat .up-chat-input')")&&testUser.includes('document.removeEventListener("keydown",upStatusSaleLibraryEscape,true)'),"Shortcut must respect browser focus, allow the team-chat input and clean up the Escape listener");
 assert(testUser.includes("upStatusSaleShowEmptyImageRemovalDialog")&&testUser.includes("upstatus-sale-empty-image-remove-dialog"),"Right-clicking the waiting-screen artwork must open the custom removal dialog");
 assert(testUser.includes("type='checkbox'")&&testUser.includes("Também apagar meu texto personalizado"),"Waiting-screen removal dialog must offer an optional checkbox to reset the custom caption");
 assert(testUser.includes("upStatusSaleResetEmptyCaption")&&testUser.includes("localStorage.removeItem('upstatus.emptyStateMessage.v1')")&&testUser.includes("Tome um chá! Faça uma pausa."),"Confirming the optional caption reset must clear the saved invisible/custom text and restore the default waiting message");
@@ -345,13 +348,17 @@ assert(testUser.includes("upStatusSaleApplyEmptyImage();"),"Removing waiting-scr
 
 
 assert(testUser.includes("upStatusSaleLibraryWatchTheme")&&testUser.includes("upStatusSaleLibrarySyncTheme")&&testUser.includes('data-theme="dark"')&&testUser.includes('#upstatus-sale-library[data-theme="dark"]'),"Repository modal must explicitly adapt its full interface to the current dark/light UpStatus theme");
+assert(testUser.includes("#upstatus-root.up-theme-light .up-chat-repository")&&testUser.includes("#upstatus-root.up-theme-light .up-chat-repository:hover"),"The team-chat repository trigger must use the light palette and matching hover state in light mode");
+assert(testUser.includes("#upstatus-sale-library .usl-search{")&&testUser.includes("background:#fff;color:#1b293b;color-scheme:light"),"Repository search input must explicitly use a readable light palette outside dark mode");
 assert(testUser.includes("usl-link-preview")&&testUser.includes("usl-link-favicon")&&testUser.includes("chatLinkCompactDisplay(itemUrl)"),"Repository links must render a compact favicon preview instead of exposing the full raw URL as their visible label");
+assert(testUser.includes("#upstatus-sale-library .usl-link-preview{display:flex;align-items:center;gap:9px;min-width:0;margin:0")&&testUser.includes("max-width:100%"),"Link preview must align with the text body without a second 35px indent");
 assert(testUser.includes("function chatLinkFallbackTitle")&&testUser.includes("function requestPublicChatLinkTitle")&&testUser.includes("data-preview-url"),"Team chat link cards must display best-effort site titles while keeping the original URL as the destination");
 assert(testUser.includes("return 'Google'")&&testUser.includes("return 'Planilha DingTalk'"),"Known Google and DingTalk links must receive useful fallback labels when their page title is unavailable");
 assert(testUser.includes("function requestPublicChatLinkTitle")&&testUser.includes("anonymous:true")&&testUser.includes("preview.search=''")&&testUser.includes("preview.hash=''"),"Best-effort page-title lookup must happen client-side without forwarding URL query tokens or fragments");
 assert(testFn.includes("function repositoryCleanAutoLinkTitle")&&testFn.includes("repositoryCleanAutoLinkTitle(entry&&entry.title,parsed.url)")&&!testFn.includes("Deno.resolveDns")&&!testFn.includes("fetch(preview.href"),"The Edge Function must sanitize submitted titles without making server-side requests to user-supplied URLs");
 assert(testUser.includes("host.endsWith('.local')")&&testUser.includes("host.endsWith('.internal')")&&testUser.includes("host.includes(':')"),"Browser title previews must skip local/private-style hostnames and address literals");
-assert(testFn.includes("repositoryFallbackLinkTitle")&&testFn.includes("repositoryCleanAutoLinkTitle")&&testFn.includes('visibility:"private",created_by:name,source:"auto"'),"Automatic links must save a sanitized readable fallback title and stay private by default");
+assert(testFn.includes("repositoryFallbackLinkTitle")&&testFn.includes("repositoryCleanAutoLinkTitle")&&testFn.includes('visibility:"public",created_by:name,source:"auto"'),"Automatic links must save a sanitized readable fallback title and be public in the shared team repository");
+assert(testFn.includes("async function repositoryPromoteAutoLink")&&testFn.includes('update.visibility="public"'),"Previously auto-saved personal links must be promoted to public when the same shared-chat URL is sent again");
 
 assert(testUser.includes("upStatusSaleLibraryEditor")&&testUser.includes("upStatusSaleLibraryCopy")&&testUser.includes("upStatusSaleLibraryInstallButton"),"Repository UI must support creating/editing entries, copying content and inserting its toolbar trigger");
 assert(testUser.includes("upStatusSaleLibraryWatchSentLinks")&&testUser.includes("upStatusSaveAutoLinks(links)"),"Native Sale Smartly outgoing links must remain automatically captured through the shared batch helper");
@@ -359,4 +366,6 @@ assert(testUser.includes("function upStatusSaveTeamChatLinks(text)")&&testUser.i
 assert(testUser.includes("function upStatusSaveAutoLinks(links)")&&testUser.includes("Promise.all(unique.map")&&testFn.includes("Array.isArray(p.links)?p.links.slice(0,5)"),"Each sent message must batch up to five auto-saved links into one bounded backend call");
 assert(testUser.includes("upstatus-beta2-agenda-viewport-layout")&&testUser.includes("position:fixed!important")&&testUser.includes("min-height:0!important"),"Beta Accepted 3.5.3 agenda layout must fit the viewport without minimum-height overflow");
 assert(testUser.includes("flex-direction:row!important"),"Beta Accepted agenda title header must stay horizontal");
-console.log("Validation OK: PROD "+stableVersion+" / TEST "+testVersion+" (3.5.3 stable; 3.5.4-beta.6 live-data candidate)");
+assert(testFn.includes("async function statusRoute")&&testFn.includes('select("name,status,reason,updated_at,sync,client_version,client_seen_at")')&&testFn.includes("async function profileMap")&&testFn.includes('select("user_name,avatar_url")'),"Beta 7 backend must retain the live status and profile-avatar routes");
+assert(testUser.includes("api('GET','/api/status')")&&testUser.includes("api('GET','/api/profiles')")&&testUser.includes("function hydrateAvatar(img,name)"),"Beta 7 client must continue loading team status and profile avatars");
+console.log("Validation OK: PROD "+stableVersion+" / TEST "+testVersion+" (3.5.3 stable; 3.5.4-beta.7 isolated live-data candidate)");
