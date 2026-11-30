@@ -4368,6 +4368,53 @@ function chatAvatarPresence(name){
     });
     document.body.appendChild(input);upStatusSaleEmptyImageInput=input;return input;
   }
+  function upStatusSaleResetEmptyCaption(){
+    try{localStorage.removeItem('upstatus.emptyStateMessage.v1');}catch(err){throw new Error('Não foi possível restaurar o texto padrão.');}
+    var label=document.querySelector('.session-detail__empty-text > .upstatus-empty-label');
+    if(label){
+      label.contentEditable='false';
+      label.textContent='Tome um chá! Faça uma pausa.';
+      label.dataset.upInitialized='1';
+      label.style.setProperty('border-bottom','1px solid transparent','important');
+      label.title='Clique para editar';
+      label.blur();
+    }
+  }
+  function upStatusSaleShowEmptyImageRemovalDialog(){
+    var existing=document.getElementById('upstatus-sale-empty-image-remove-dialog');
+    if(existing){existing.remove();return;}
+    var backdrop=document.createElement('div');
+    backdrop.id='upstatus-sale-empty-image-remove-dialog';
+    backdrop.setAttribute('role','presentation');
+    backdrop.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,8,18,.68);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);box-sizing:border-box;';
+    var panel=document.createElement('div');
+    panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-labelledby','upstatus-sale-empty-remove-title');
+    panel.style.cssText='width:min(390px,100%);padding:20px;border:1px solid #40516b;border-radius:16px;background:#182334;color:#e8eef8;box-shadow:0 24px 80px #0009;font:13px/1.5 Inter,system-ui,sans-serif;box-sizing:border-box;';
+    var title=document.createElement('div');title.id='upstatus-sale-empty-remove-title';title.textContent='Remover imagem da tela de espera';title.style.cssText='font-size:16px;font-weight:700;margin:0 0 8px;';
+    var description=document.createElement('div');description.textContent='A imagem personalizada será removida e a ilustração original do Sale Smartly voltará a aparecer.';description.style.cssText='color:#aebbd0;margin:0 0 16px;';
+    var option=document.createElement('label');option.style.cssText='display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid #40516b;border-radius:10px;background:#202e42;cursor:pointer;';
+    var checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.style.cssText='width:16px;height:16px;margin:2px 0 0;accent-color:#4388ff;flex:0 0 auto;';
+    var optionText=document.createElement('span');optionText.textContent='Também apagar meu texto personalizado e restaurar “Tome um chá! Faça uma pausa.”';optionText.style.cssText='color:#e8eef8;';
+    option.appendChild(checkbox);option.appendChild(optionText);
+    var actions=document.createElement('div');actions.style.cssText='display:flex;justify-content:flex-end;gap:9px;margin-top:18px;';
+    var cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancelar';cancel.style.cssText='padding:9px 14px;border:1px solid #40516b;border-radius:9px;background:#26364c;color:#dbe5f4;font:600 12px Inter,system-ui,sans-serif;cursor:pointer;';
+    var remove=document.createElement('button');remove.type='button';remove.textContent='Remover imagem';remove.style.cssText='padding:9px 14px;border:1px solid #b93c52;border-radius:9px;background:#b8324b;color:#fff;font:700 12px Inter,system-ui,sans-serif;cursor:pointer;';
+    actions.appendChild(cancel);actions.appendChild(remove);
+    panel.appendChild(title);panel.appendChild(description);panel.appendChild(option);panel.appendChild(actions);backdrop.appendChild(panel);document.body.appendChild(backdrop);
+    function close(){document.removeEventListener('keydown',onKey,true);backdrop.remove();}
+    function onKey(ev){if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();close();}}
+    cancel.addEventListener('click',close);
+    backdrop.addEventListener('click',function(ev){if(ev.target===backdrop)close();});
+    document.addEventListener('keydown',onKey,true);
+    remove.addEventListener('click',function(){
+      try{
+        if(checkbox.checked)upStatusSaleResetEmptyCaption();
+        GM_setValue(upStatusSaleEmptyImageKey,'');
+      }catch(err){alert(err&&err.message?err.message:'Não foi possível remover a imagem personalizada.');return;}
+      close();upStatusSaleApplyEmptyImage();
+    });
+    cancel.focus();
+  }
   function upStatusSaleEnsureEmptyOverlay(){
     if(upStatusSaleEmptyImageOverlay&&upStatusSaleEmptyImageOverlay.isConnected)return upStatusSaleEmptyImageOverlay;
     var overlay=document.createElement('button');overlay.type='button';overlay.id='upstatus-sale-empty-image-overlay';
@@ -4378,7 +4425,7 @@ function chatAvatarPresence(name){
     img.style.cssText='display:none;width:100%;height:100%;object-fit:contain;pointer-events:none;background:transparent;';
     overlay.appendChild(img);
     overlay.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();upStatusSaleEnsureImagePicker().click();},true);
-    overlay.addEventListener('contextmenu',function(e){e.preventDefault();e.stopPropagation();if(!confirm('Remover a imagem personalizada e restaurar o emoji original?'))return;try{GM_setValue(upStatusSaleEmptyImageKey,'');}catch(err){alert('Não foi possível restaurar a imagem original.');return;}upStatusSaleApplyEmptyImage();},true);
+    overlay.addEventListener('contextmenu',function(e){e.preventDefault();e.stopPropagation();upStatusSaleShowEmptyImageRemovalDialog();},true);
     document.body.appendChild(overlay);upStatusSaleEmptyImageOverlay=overlay;return overlay;
   }
   var upStatusSaleHiddenOriginals=[];
