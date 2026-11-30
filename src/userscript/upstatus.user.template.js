@@ -4011,7 +4011,254 @@ function chatAvatarPresence(name){
       upStatusSaleChatClose.button=button;
     }
     upStatusSalePositionButton();
+    upStatusSaleLibraryInstallButton();
   }
+
+  // Biblioteca de mensagens e links da conversa nativa do Sale Smartly.
+  var upStatusSaleLibrary={button:null,overlay:null,view:"all",items:[],editing:null,loading:false,offset:0,hasMore:false,search:""};
+  function upStatusSaleLibraryEl(tag,cls,text){
+    var el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;
+  }
+  function upStatusSaleLibraryInstallButton(){
+    var panel=upStatusSaleChatPanel();
+    if(!panel||!panel.isConnected||upStatusSaleChatClose.deselected){
+      if(upStatusSaleLibrary.button){upStatusSaleLibrary.button.remove();upStatusSaleLibrary.button=null;}
+      if(upStatusSaleLibrary.overlay)upStatusSaleLibraryClose();
+      return;
+    }
+    var header=panel.querySelector(".chat-session-panel__header");
+    if(!header)return;
+    if(!upStatusSaleLibrary.button){
+      var button=document.createElement("button");
+      button.type="button";button.className="upstatus-sale-library-trigger";
+      button.title="Biblioteca de mensagens e links";button.setAttribute("aria-label",button.title);
+      button.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5v-17Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M5 4.5v17M9 7h7M9 10.5h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+      button.style.cssText="position:relative;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;min-width:34px;padding:0;border:0;border-radius:5px;background:#1767c8;color:#fff;box-shadow:0 2px 7px rgba(0,0,0,.18);cursor:pointer;z-index:1;line-height:1;box-sizing:border-box;flex:0 0 34px;margin:0 6px 0 0;";
+      button.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();upStatusSaleLibraryOpen();});
+      upStatusSaleLibrary.button=button;
+    }
+    var reference=upStatusSaleChatClose.button&&header.contains(upStatusSaleChatClose.button)?upStatusSaleChatClose.button:upStatusSaleFindEndButton(header);
+    if(!reference){
+      var candidates=Array.from(header.querySelectorAll("button,[role=button]")).filter(function(el){
+        return el!==upStatusSaleLibrary.button&&!el.classList.contains("upstatus-sale-chat-close")&&!el.closest("#upstatus-root")&&el.getBoundingClientRect().width>=20;
+      });
+      candidates.sort(function(a,b){return a.getBoundingClientRect().right-b.getBoundingClientRect().right;});
+      reference=candidates[candidates.length-1]||null;
+    }
+    if(reference&&reference.parentElement){
+      if(upStatusSaleLibrary.button.parentElement!==reference.parentElement||upStatusSaleLibrary.button.nextElementSibling!==reference){
+        reference.parentElement.insertBefore(upStatusSaleLibrary.button,reference);
+      }
+    }else if(upStatusSaleLibrary.button.parentElement!==header)header.appendChild(upStatusSaleLibrary.button);
+  }
+  function upStatusSaleLibraryClose(){
+    if(upStatusSaleLibrary.overlay){upStatusSaleLibrary.overlay.remove();upStatusSaleLibrary.overlay=null;}
+    upStatusSaleLibrary.editing=null;
+  }
+  function upStatusSaleLibraryStyle(){
+    if(document.getElementById("upstatus-sale-library-style"))return;
+    var style=document.createElement("style");style.id="upstatus-sale-library-style";
+    style.textContent="#upstatus-sale-library{position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(8,15,28,.56);backdrop-filter:blur(3px);font-family:Segoe UI,Arial,sans-serif;color:#172033}#upstatus-sale-library *{box-sizing:border-box}#upstatus-sale-library .usl-modal{display:flex;flex-direction:column;width:min(760px,calc(100vw - 26px));height:min(760px,calc(100vh - 32px));min-height:340px;background:#fff;border:1px solid #dbe4f0;border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.34);overflow:hidden}#upstatus-sale-library .usl-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid #e6edf5}#upstatus-sale-library .usl-title{font-size:17px;font-weight:750;color:#172033}#upstatus-sale-library .usl-subtitle{font-size:11px;color:#718096;margin-top:3px}#upstatus-sale-library button{font:inherit;cursor:pointer}#upstatus-sale-library .usl-close{width:32px;height:32px;border:0;border-radius:9px;background:#f0f4f9;color:#53647a;font-size:20px}#upstatus-sale-library .usl-tabs{display:flex;gap:6px;padding:12px 18px 0}#upstatus-sale-library .usl-tab{border:1px solid transparent;border-radius:9px;background:transparent;color:#68788d;padding:8px 13px;font-size:12px;font-weight:650}#upstatus-sale-library .usl-tab.active{background:#eaf2ff;border-color:#c9dcfb;color:#1457a6}#upstatus-sale-library .usl-toolbar{display:flex;align-items:center;gap:8px;padding:12px 18px;border-bottom:1px solid #edf1f6}#upstatus-sale-library .usl-search{flex:1;min-width:80px;height:34px;border:1px solid #d8e1ed;border-radius:9px;padding:0 10px;color:#1b293b;font:12px Segoe UI,Arial,sans-serif}#upstatus-sale-library .usl-action{height:34px;border:0;border-radius:9px;padding:0 11px;background:#1767c8;color:#fff;font-size:11px;font-weight:700;white-space:nowrap}#upstatus-sale-library .usl-action.alt{background:#eaf2ff;color:#1457a6;border:1px solid #d4e4fb}#upstatus-sale-library .usl-list{flex:1;overflow:auto;padding:12px 18px 18px}#upstatus-sale-library .usl-empty{padding:38px 14px;text-align:center;color:#7b899a;font-size:13px}#upstatus-sale-library .usl-card{padding:12px;border:1px solid #e3eaf2;border-radius:12px;background:#fff;margin-bottom:9px}#upstatus-sale-library .usl-cardtop{display:flex;align-items:center;gap:8px;min-width:0}#upstatus-sale-library .usl-avatar{width:27px;height:27px;flex:0 0 27px;border-radius:50%;object-fit:cover;background:#dce7f5;color:#294b73;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800}#upstatus-sale-library .usl-cardtitle{font-size:13px;font-weight:750;color:#172033;min-width:0;overflow-wrap:anywhere;flex:1}#upstatus-sale-library .usl-meta{font-size:10px;color:#7b899a;margin-top:2px}#upstatus-sale-library .usl-badge{font-size:9px;font-weight:750;border-radius:20px;padding:4px 7px;background:#eef3f9;color:#53647a;white-space:nowrap}#upstatus-sale-library .usl-badge.public{background:#e5f6ee;color:#167248}#upstatus-sale-library .usl-badge.private{background:#fff3dc;color:#94600a}#upstatus-sale-library .usl-content{white-space:pre-wrap;overflow-wrap:anywhere;max-height:125px;overflow:auto;margin:10px 0 0 35px;font-size:12px;line-height:1.45;color:#42536a}#upstatus-sale-library .usl-content a{color:#1767c8;text-decoration:underline;overflow-wrap:anywhere}#upstatus-sale-library .usl-cardactions{display:flex;justify-content:flex-end;gap:6px;margin-top:10px}#upstatus-sale-library .usl-small{height:28px;padding:0 9px;border:1px solid #dce5ef;border-radius:8px;background:#f7f9fc;color:#41536a;font-size:10px;font-weight:650}#upstatus-sale-library .usl-small.danger{color:#ac263c}#upstatus-sale-library .usl-editor{padding:14px 18px;border-bottom:1px solid #e8edf4;background:#f8fafd}#upstatus-sale-library .usl-editor[hidden]{display:none}#upstatus-sale-library .usl-editor label{display:block;margin:0 0 5px;color:#52647a;font-size:10px;font-weight:700}#upstatus-sale-library .usl-field{width:100%;border:1px solid #d5dfeb;border-radius:9px;background:#fff;color:#172033;padding:9px 10px;font:12px Segoe UI,Arial,sans-serif;margin-bottom:10px}#upstatus-sale-library textarea.usl-field{height:130px;resize:vertical;line-height:1.45}#upstatus-sale-library .usl-editorrow{display:flex;align-items:center;gap:8px;justify-content:space-between}#upstatus-sale-library .usl-editorrow select{width:150px;margin:0}#upstatus-sale-library .usl-editorbuttons{display:flex;gap:6px}#upstatus-sale-library .usl-footnote{font-size:10px;color:#8491a2;margin-top:6px}@media(max-width:560px){#upstatus-sale-library{padding:8px}#upstatus-sale-library .usl-modal{width:100%;height:calc(100vh - 16px);border-radius:12px}#upstatus-sale-library .usl-toolbar{flex-wrap:wrap}#upstatus-sale-library .usl-search{flex-basis:100%}#upstatus-sale-library .usl-tabs{padding-left:10px}#upstatus-sale-library .usl-head{padding:12px}}";
+    (document.head||document.documentElement).appendChild(style);
+  }
+  function upStatusSaleLibraryOpen(){
+    if(!token||!member){message("Entre no UpStatus para abrir a biblioteca.",true);return;}
+    if(upStatusSaleLibrary.overlay){upStatusSaleLibrary.overlay.style.display="flex";upStatusSaleLibraryLoad(true);return;}
+    upStatusSaleLibraryStyle();
+    var overlay=upStatusSaleLibraryEl("div","");overlay.id="upstatus-sale-library";
+    var modal=upStatusSaleLibraryEl("section","usl-modal");modal.setAttribute("role","dialog");modal.setAttribute("aria-modal","true");modal.setAttribute("aria-label","Biblioteca de mensagens e links");
+    var head=upStatusSaleLibraryEl("div","usl-head");
+    var titleWrap=upStatusSaleLibraryEl("div","");
+    titleWrap.appendChild(upStatusSaleLibraryEl("div","usl-title","Biblioteca da conversa"));
+    titleWrap.appendChild(upStatusSaleLibraryEl("div","usl-subtitle","Mensagens prontas e links salvos pela equipe"));
+    head.appendChild(titleWrap);
+    var close=upStatusSaleLibraryEl("button","usl-close","×");close.type="button";close.title="Fechar";close.addEventListener("click",upStatusSaleLibraryClose);head.appendChild(close);modal.appendChild(head);
+    var tabs=upStatusSaleLibraryEl("div","usl-tabs");
+    [["all","Todos"],["personal","Pessoal"],["links","Links"]].forEach(function(pair){
+      var tab=upStatusSaleLibraryEl("button","usl-tab",pair[1]);tab.type="button";tab.dataset.view=pair[0];
+      tab.addEventListener("click",function(){upStatusSaleLibrary.view=pair[0];tabs.querySelectorAll(".usl-tab").forEach(function(x){x.classList.toggle("active",x===tab);});upStatusSaleLibraryLoad(true);});
+      tabs.appendChild(tab);
+    });modal.appendChild(tabs);
+    var toolbar=upStatusSaleLibraryEl("div","usl-toolbar");
+    var search=upStatusSaleLibraryEl("input","usl-search");search.type="search";search.placeholder="Buscar por título, texto ou link";search.addEventListener("input",function(){upStatusSaleLibrary.search=search.value.toLowerCase();upStatusSaleLibraryRender();});
+    var addText=upStatusSaleLibraryEl("button","usl-action","＋ Mensagem");addText.type="button";addText.addEventListener("click",function(){upStatusSaleLibraryEditor("text",null);});
+    var addLink=upStatusSaleLibraryEl("button","usl-action alt","＋ Link");addLink.type="button";addLink.addEventListener("click",function(){upStatusSaleLibraryEditor("link",null);});
+    toolbar.append(search,addText,addLink);modal.appendChild(toolbar);
+    var editor=upStatusSaleLibraryEl("div","usl-editor");editor.hidden=true;editor.dataset.editor="1";
+    var list=upStatusSaleLibraryEl("div","usl-list");list.dataset.list="1";
+    modal.append(editor,list);overlay.appendChild(modal);
+    overlay.addEventListener("click",function(e){if(e.target===overlay)upStatusSaleLibraryClose();});
+    document.addEventListener("keydown",upStatusSaleLibraryEscape,true);
+    document.body.appendChild(overlay);upStatusSaleLibrary.overlay=overlay;upStatusSaleLibrary.view="all";
+    tabs.querySelector('[data-view="all"]').classList.add("active");
+    loadProfiles(true).then(function(){upStatusSaleLibraryLoad(true);}).catch(function(){upStatusSaleLibraryLoad(true);});
+  }
+  function upStatusSaleLibraryEscape(e){if(e.key==="Escape"&&upStatusSaleLibrary.overlay){e.preventDefault();e.stopPropagation();upStatusSaleLibraryClose();document.removeEventListener("keydown",upStatusSaleLibraryEscape,true);}}
+  function upStatusSaleLibraryEditor(kind,item){
+    var overlay=upStatusSaleLibrary.overlay;if(!overlay)return;
+    var editor=overlay.querySelector("[data-editor]");editor.replaceChildren();editor.hidden=false;
+    var editing=!!item;upStatusSaleLibrary.editing=item||null;
+    var titleLabel=upStatusSaleLibraryEl("label","", "Título");
+    var titleInput=upStatusSaleLibraryEl("input","usl-field");titleInput.type="text";titleInput.placeholder=kind==="link"?"Ex.: Link do catálogo":"Ex.: Como configurar a integração";titleInput.value=item?item.title:"";
+    editor.append(titleLabel,titleInput);
+    var contentLabel=upStatusSaleLibraryEl("label","",kind==="link"?"Endereço do link":"Conteúdo da mensagem");
+    var content=kind==="link"?upStatusSaleLibraryEl("input","usl-field"):upStatusSaleLibraryEl("textarea","usl-field");
+    if(kind==="link"){content.type="url";content.placeholder="https://...";content.value=item?(item.url||item.content):"";}
+    else{content.placeholder="Escreva ou cole aqui a mensagem pronta…";content.value=item?item.content:"";}
+    editor.append(contentLabel,content);
+    var row=upStatusSaleLibraryEl("div","usl-editorrow");
+    var visibility=upStatusSaleLibraryEl("select","usl-field");
+    var publicOption=upStatusSaleLibraryEl("option","","Público para a equipe");publicOption.value="public";
+    var privateOption=upStatusSaleLibraryEl("option","","Pessoal, só eu");privateOption.value="private";
+    visibility.append(publicOption,privateOption);visibility.value=item?item.visibility:"public";
+    row.appendChild(visibility);
+    var actions=upStatusSaleLibraryEl("div","usl-editorbuttons");
+    var cancel=upStatusSaleLibraryEl("button","usl-small","Cancelar");cancel.type="button";cancel.addEventListener("click",function(){editor.hidden=true;upStatusSaleLibrary.editing=null;});
+    var save=upStatusSaleLibraryEl("button","usl-action",editing?"Salvar alterações":"Salvar");save.type="button";
+    save.addEventListener("click",function(){
+      var payload={kind:kind,title:titleInput.value,content:content.value,visibility:visibility.value};
+      if(kind==="link")payload.url=content.value;
+      if(!String(payload.title||"").trim()){titleInput.focus();return;}
+      if(!String(payload.content||"").trim()){content.focus();return;}
+      save.disabled=true;
+      var request=editing?api("PATCH","/api/repository/"+encodeURIComponent(item.id),payload):api("POST","/api/repository",payload);
+      request.then(function(){editor.hidden=true;upStatusSaleLibrary.editing=null;upStatusSaleLibraryLoad(true);})
+        .catch(function(e){message("Não foi possível salvar: "+e.message,true);})
+        .finally(function(){save.disabled=false;});
+    });
+    actions.append(cancel,save);row.appendChild(actions);editor.appendChild(row);
+    if(kind==="text")editor.appendChild(upStatusSaleLibraryEl("div","usl-footnote","O conteúdo não tem limite artificial de caracteres no formulário."));
+    titleInput.focus();
+  }
+  function upStatusSaleLibraryRender(){
+    var overlay=upStatusSaleLibrary.overlay;if(!overlay)return;
+    var list=overlay.querySelector("[data-list]");list.replaceChildren();
+    var items=upStatusSaleLibrary.items.filter(function(item){
+      var q=upStatusSaleLibrary.search;if(!q)return true;
+      return (item.title+" "+item.content+" "+item.url).toLowerCase().includes(q);
+    });
+    if(!items.length){list.appendChild(upStatusSaleLibraryEl("div","usl-empty",upStatusSaleLibrary.search?"Nenhum item corresponde à busca.":"Ainda não há itens nesta aba. Salve uma mensagem ou link para começar."));return;}
+    items.forEach(function(item){
+      var card=upStatusSaleLibraryEl("article","usl-card"),top=upStatusSaleLibraryEl("div","usl-cardtop");
+      var avatar=upStatusSaleLibraryEl("div","usl-avatar");
+      var avatarUrl=profileCache[item.createdBy];
+      if(avatarUrl){var img=document.createElement("img");img.className="usl-avatar";img.alt="Criado por "+item.createdBy;img.src=avatarUrl;avatar=img;}
+      else avatar.textContent=String(item.createdBy||"?").slice(0,1).toUpperCase();
+      top.appendChild(avatar);
+      var titleWrap=upStatusSaleLibraryEl("div","");titleWrap.style.cssText="min-width:0;flex:1";
+      titleWrap.appendChild(upStatusSaleLibraryEl("div","usl-cardtitle",item.title));
+      titleWrap.appendChild(upStatusSaleLibraryEl("div","usl-meta","Por "+item.createdBy+(item.source==="auto"?" · salvo automaticamente":"")));
+      top.appendChild(titleWrap);
+      var badge=upStatusSaleLibraryEl("span","usl-badge "+(item.visibility==="public"?"public":"private"),item.visibility==="public"?"Público":"Pessoal");top.appendChild(badge);
+      if(item.kind==="link")top.appendChild(upStatusSaleLibraryEl("span","usl-badge","LINK"));
+      card.appendChild(top);
+      var body=upStatusSaleLibraryEl("div","usl-content");
+      if(item.kind==="link"){
+        var a=upStatusSaleLibraryEl("a","",item.url||item.content);a.href=item.url||item.content;a.target="_blank";a.rel="noopener noreferrer";body.appendChild(a);
+      }else body.textContent=item.content;
+      card.appendChild(body);
+      var actions=upStatusSaleLibraryEl("div","usl-cardactions");
+      var copy=upStatusSaleLibraryEl("button","usl-small","Copiar");copy.type="button";
+      copy.addEventListener("click",function(){upStatusSaleLibraryCopy(item.kind==="link"?(item.url||item.content):item.content);});
+      actions.appendChild(copy);
+      if(item.createdBy===member){
+        var edit=upStatusSaleLibraryEl("button","usl-small","Editar");edit.type="button";edit.addEventListener("click",function(){upStatusSaleLibraryEditor(item.kind,item);});actions.appendChild(edit);
+        var remove=upStatusSaleLibraryEl("button","usl-small danger","Excluir");remove.type="button";remove.addEventListener("click",function(){
+          if(!window.confirm("Excluir este item da biblioteca?"))return;
+          api("DELETE","/api/repository/"+encodeURIComponent(item.id)).then(function(){upStatusSaleLibraryLoad(true);}).catch(function(e){message("Não foi possível excluir: "+e.message,true);});
+        });actions.appendChild(remove);
+      }
+      card.appendChild(actions);list.appendChild(card);
+    });
+    if(upStatusSaleLibrary.hasMore){
+      var more=upStatusSaleLibraryEl("button","usl-small","Carregar mais");more.type="button";
+      more.style.cssText="display:block;margin:10px auto 4px";
+      more.addEventListener("click",function(){upStatusSaleLibraryLoad(false);});list.appendChild(more);
+    }
+  }
+  function upStatusSaleLibraryCopy(value){
+    var text=String(value||"");
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){message("Copiado para a área de transferência.");}).catch(function(){upStatusSaleLibraryCopyFallback(text);});}
+    else upStatusSaleLibraryCopyFallback(text);
+  }
+  function upStatusSaleLibraryCopyFallback(value){
+    var field=document.createElement("textarea");field.value=value;field.style.cssText="position:fixed;left:-9999px;top:0";document.body.appendChild(field);field.select();
+    try{document.execCommand("copy");message("Copiado para a área de transferência.");}catch(e){message("Não foi possível copiar automaticamente. Selecione o conteúdo manualmente.",true);}field.remove();
+  }
+  function upStatusSaleLibraryLoad(reset){
+    if(!upStatusSaleLibrary.overlay||upStatusSaleLibrary.loading)return;
+    if(reset){upStatusSaleLibrary.offset=0;upStatusSaleLibrary.items=[];}
+    upStatusSaleLibrary.loading=true;
+    var list=upStatusSaleLibrary.overlay.querySelector("[data-list]");
+    if(list&&!upStatusSaleLibrary.items.length)list.textContent="Carregando…";
+    api("GET","/api/repository?view="+encodeURIComponent(upStatusSaleLibrary.view)+"&offset="+upStatusSaleLibrary.offset+"&limit=50")
+      .then(function(result){
+        upStatusSaleLibrary.items=upStatusSaleLibrary.items.concat(result.items||[]);
+        upStatusSaleLibrary.offset+=Number(result.items&&result.items.length||0);
+        upStatusSaleLibrary.hasMore=!!result.hasMore;
+        upStatusSaleLibraryRender();
+      }).catch(function(e){if(list)list.textContent="Não foi possível carregar a biblioteca: "+e.message;})
+      .finally(function(){upStatusSaleLibrary.loading=false;});
+  }
+  function upStatusSaleLibraryComposerText(composer){
+    if(!composer)return "";
+    return String(composer.value!==undefined?composer.value:(composer.innerText||composer.textContent||"")).trim();
+  }
+  function upStatusSaleLibraryFindComposer(panel){
+    var header=panel.querySelector(".chat-session-panel__header"),headerRect=header?header.getBoundingClientRect():panel.getBoundingClientRect();
+    var candidates=Array.from(panel.querySelectorAll("textarea,[contenteditable=true],[role=textbox]")).filter(function(el){
+      if(el.closest("#upstatus-root")||el.closest("#upstatus-sale-library"))return false;
+      var r=el.getBoundingClientRect(),cs=getComputedStyle(el);
+      return r.width>=160&&r.height>=8&&r.bottom>headerRect.bottom&&cs.display!=="none"&&cs.visibility!=="hidden";
+    });
+    candidates.sort(function(a,b){return b.getBoundingClientRect().width-a.getBoundingClientRect().width;});
+    return candidates[0]||null;
+  }
+  function upStatusSaleLibraryExtractLinks(text){
+    var found=[],regex=/https?:\/\/[^\s<>"'\u0000-\u001f]+/gi,match;
+    while((match=regex.exec(String(text||"")))!==null){
+      var raw=match[0].replace(/[),.;!?\]}]+$/g,"");
+      try{var url=new URL(raw);if(["http:","https:"].includes(url.protocol)&&!url.username&&!url.password){url.hash="";if(!found.includes(url.toString()))found.push(url.toString());}}catch(e){}
+    }
+    return found;
+  }
+  function upStatusSaleLibraryWatchSentLinks(composer){
+    var original=upStatusSaleLibraryComposerText(composer),links=upStatusSaleLibraryExtractLinks(original);
+    if(!links.length||!token||!member)return;
+    var saved=false;
+    [500,1200,2200].forEach(function(delay){
+      setTimeout(function(){
+        if(saved)return;
+        var current=upStatusSaleLibraryComposerText(composer);
+        if(!current||links.some(function(link){return original.indexOf(link)>=0&&current.indexOf(link)<0;})){
+          saved=true;
+          links.forEach(function(url){api("POST","/api/repository/auto-link",{url:url}).catch(function(){});});
+        }
+      },delay);
+    });
+  }
+  function upStatusSaleLibraryInstallAutoSave(){
+    if(document.documentElement.dataset.upstatusLibraryAutoSave==="1")return;
+    document.documentElement.dataset.upstatusLibraryAutoSave="1";
+    document.addEventListener("keydown",function(e){
+      if(e.key!=="Enter"||e.shiftKey||e.isComposing)return;
+      var panel=upStatusSaleChatPanel(),target=e.target;
+      if(!panel||!target||!panel.contains(target)||target.closest("#upstatus-root"))return;
+      if(!(target.matches("textarea,[contenteditable=true],[role=textbox]")))return;
+      upStatusSaleLibraryWatchSentLinks(target);
+    },true);
+    document.addEventListener("click",function(e){
+      var panel=upStatusSaleChatPanel(),target=e.target;
+      if(!panel||!target||!panel.contains(target)||target.closest("#upstatus-root"))return;
+      var button=target.closest("button,[role=button]");if(!button)return;
+      var composer=upStatusSaleLibraryFindComposer(panel);if(!composer)return;
+      var cr=composer.getBoundingClientRect(),br=button.getBoundingClientRect();
+      if(br.width<16||br.height<16||br.right<cr.right-100||br.top>cr.bottom+35||br.bottom<cr.top-35)return;
+      upStatusSaleLibraryWatchSentLinks(composer);
+    },true);
+  }
+  upStatusSaleLibraryInstallAutoSave();
+
   function upStatusSaleRowClick(target){
     var row=target&&target.closest?target.closest('[class*="session-list"] [class*="item"],[class*="session-list"] [data-session-id],[class*="session-list"] [data-chat-user-id]'):null;
     if(!row)return false;
