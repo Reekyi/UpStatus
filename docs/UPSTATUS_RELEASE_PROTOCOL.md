@@ -11,7 +11,7 @@ Last reviewed: 2026-11-30
 - Official `/health` returned `ok:true`, version `3.5.3`; `/api/update-info` returned version `3.5.3`; served userscript reports `@version 3.5.3`, namespace `upseller`, and the official `upstatus` API URL.
 - The production deploy was completed directly through the connected Supabase deployment capability because the GitHub Actions/Supabase CLI deployment path previously returned 403. The production workflow guard is updated to 3.5.3; the CLI authorization issue remains separate and unresolved.
 - Rejected beta: **3.5.3-beta.1** (`beta/3.5.3-beta.1-agenda-api-fix`); it used Staging, so it could not display the official live agenda values and its viewport layout was not accepted.
-- No beta candidate is awaiting acceptance. The accepted and promoted beta **3.5.3-beta.2** remains deployed as separate function `upstatus-353-beta2` (v1 ACTIVE) for comparison/rollback reference. The next independent beta cycle is **3.5.4-beta.1**.
+- Active candidate: **3.5.4-beta.1**, branch beta/3.5.4-beta.1-agenda-automation-permissions, intended isolated live-data function upstatus-354-beta1 in the existing production project. This beta has not yet been deployed or accepted.
 - Existing production live-integration function `upstatus-test` remains ACTIVE at deployment version **4**, `3.5.0-beta.5`, hash `71c0446cfb0608b831088f8782f883198758561f809c496e82f0ed7c77f798b7`; it is not used or overwritten.
 - Legacy `3.5.1-beta.2` remains in the dedicated production-project function `upstatus-351-test` (v1) and is retained for traceability. The accepted `3.5.3-beta.2` comparison runtime is `upstatus-353-beta2` (v1), with its own local prefix `upstatus_353_beta2_`; it is not an active candidate.
 - Legacy 3.5.1-beta.2 installer: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-351-test/upstatus.user.js`.
@@ -254,3 +254,18 @@ Log ingestion is the current pressure point: nearly half of its monthly allowanc
 - The 3.5.3 promotion replaced the stable Edge Function code only; no database migration, schema change, data cleanup, Storage write, or new project/branch was created.
 - The production API route, agenda data model, established Realtime topic, polling/reconciliation behavior and existing error-only logging behavior were retained from the accepted beta. The fix corrects routing and viewport styling; it does not add a new heartbeat or logging loop.
 - Supabase usage metrics could not be read live at deployment time. The last supplied 2026-11-27 snapshot was Log Ingestion 0.53/1 GB (53%), Egress 0.56/5 GB, DB 38/500 MB, Storage 0/1 GB and Log Query 1.37/100 GB. Treat this as historical; recheck dashboard before the next usage-intensive change.
+
+
+## 3.5.4-beta.1 — agenda automation and permissions (2026-11-30)
+
+- Branch: beta/3.5.4-beta.1-agenda-automation-permissions; release-beta.json identifies 3.5.4-beta.1 and its isolated installer route.
+- Intended runtime: new production-project function upstatus-354-beta1 in project mvjqunhjxkbfcrxkjtgf, sharing the official team DB and established Realtime topic while keeping namespace upseller-test, local prefix upstatus_354_beta1_, and a dedicated function/update URL. Do not modify stable upstatus, accepted comparison upstatus-353-beta2, or previous beta functions.
+- Agenda permissions: any authenticated team member may edit the four daily training slots and weekly Aulão owner. A member may edit only their own lunch; Ricardo may edit any member's lunch. Both UI and server enforce these rules.
+- Mini voice controls are hidden unless the local user is actually in an active, joined voice room; the hidden state is enforced in both light and dark themes.
+- Scheduled status transitions invoke user.switchOnlineStatus({online_status,event_type:"0"}) on the active Sale Smartly user Store and wait up to 6 seconds for the Store to confirm the requested status. A local visual patch is not accepted as evidence of successful native queue change.
+- Offline/unavailable sessions, identity mismatch, disallowed queue options, native action errors, or failure to observe the requested status produce a persisted lastFailure on the existing team-agenda-runtime-v1 JSONB state. No table or schema change is introduced.
+- An authenticated GET /api/agenda/failures exposes the compact failure map; Realtime event agenda_failure shares changes with connected clients. The userscript displays a red ! beside the member version with timestamp, intended status/reason, and concise error.
+- Failed transitions retry after 60 seconds while the member's Sale Smartly browser/session is open; visibility/focus and Realtime reconnection also trigger reconciliation. This is client-side execution: a closed browser cannot be remotely operated by the server. No claim of background/server-side control is made.
+- Lunch start/end boundaries remain in Sao Paulo local time and are executed independently by each member's open Sale Smartly session. Ricardo must manually test pause and automatic Online restoration for each member before stable promotion.
+- No migrations, data deletion, schema changes, Storage changes, project creation, or new database branch. Current Supabase quotas were not available from connected tools. Last user-provided snapshot is historical (2026-11-27, Log Ingestion 53%); measure again before further usage-intensive changes.
+- Manual acceptance is pending; do not merge to master or deploy to stable upstatus until Ricardo explicitly approves.
