@@ -4015,7 +4015,7 @@ function chatAvatarPresence(name){
   }
 
   // Biblioteca de mensagens e links da conversa nativa do Sale Smartly.
-  var upStatusSaleLibrary={button:null,overlay:null,headerObserver:null,view:"all",items:[],editing:null,loading:false,offset:0,hasMore:false,search:""};
+  var upStatusSaleLibrary={button:null,overlay:null,headerObserver:null,headerObserverTarget:null,view:"all",items:[],editing:null,loading:false,offset:0,hasMore:false,search:""};
   function upStatusSaleLibraryEl(tag,cls,text){
     var el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;
   }
@@ -4046,6 +4046,7 @@ function chatAvatarPresence(name){
     upStatusSaleLibrary.button.style.setProperty("display","inline-flex","important");
     upStatusSaleLibrary.button.style.setProperty("visibility","visible","important");
     upStatusSaleLibrary.button.style.setProperty("opacity","1","important");
+    if(!upStatusSaleLibrary.headerObserver||upStatusSaleLibrary.headerObserverTarget!==header){if(upStatusSaleLibrary.headerObserver)upStatusSaleLibrary.headerObserver.disconnect();upStatusSaleLibrary.headerObserver=new MutationObserver(function(){if(!header.contains(upStatusSaleLibrary.button))upStatusSaleLibraryInstallButton();});upStatusSaleLibrary.headerObserverTarget=header;upStatusSaleLibrary.headerObserver.observe(header,{childList:true,subtree:true});}
   }
   function upStatusSaleLibraryClose(){
     if(upStatusSaleLibrary.overlay){upStatusSaleLibrary.overlay.remove();upStatusSaleLibrary.overlay=null;}
