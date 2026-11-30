@@ -12,16 +12,25 @@
 6. Compare tudo com o protocolo. Informe divergências, não invente estado, não comece implementação antes de concluir a contextualização.
 
 ## Estado atual verificado em 30/11/2026
-- Versão oficial: **3.5.3**, confirmada no runtime de produção `upstatus` deployment v8.
-- Release estável: `release.json` em `master` com `version=3.5.3` e `preRelease` vazio; instalador oficial: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
-- Beta aguardando aprovação: **nenhuma**. A Beta 3.5.3-beta.2 foi aceita por Ricardo e promovida.
-- Função de comparação/rollback mantida: `upstatus-353-beta2` deployment v1 ACTIVE no projeto de produção; namespace `upseller-test`, prefixo `upstatus_353_beta2_`. Não é uma candidata pendente.
-- Próxima beta para trabalho independente: **3.5.4-beta.1**. Nunca reutilize números rejeitados.
-- Merge de promoção: PR #191, commit `7380472327d44ab4951bec12ee04b06445934250`. Validação GitHub Actions master #2395 passou.
-- Produção e Staging estavam `ACTIVE_HEALTHY` na verificação. Produção `mvjqunhjxkbfcrxkjtgf`; Staging `akbgmmpnnpwcwgcfrltw`.
-- Saúde em produção: `/health` retornou `ok:true` e `3.5.3`; `/api/update-info` retornou `3.5.3`; userscript servido confirmou `@version 3.5.3` e namespace `upseller`.
-- Consumo Supabase atual não pôde ser consultado por ferramenta conectada. Último snapshot informado em 27/11: Log Ingestion 0.53/1 GB (53%), Egress 0.56/5 GB, DB 38/500 MB, Storage 0/1 GB, Log Query 1.37/100 GB. Trate-o como histórico, não como leitura atual.
-- A implantação oficial foi feita diretamente pela integração Supabase após o caminho GitHub Actions/Supabase CLI ter retornado 403. O workflow foi atualizado para proteger a versão estável 3.5.3; o erro de autorização do caminho CLI permanece pendente.
+
+- Beta 3.5.4-beta.5 inclui a correção da tela de espera: clique direito na imagem abre uma caixa com checkbox desmarcado para apagar também o texto personalizado e restaurar “Tome um chá! Faça uma pausa.”. O reset remove `upstatus.emptyStateMessage.v1` do localStorage e é local ao navegador.
+- O botão do repositório de textos/links fica no chat interno do UpStatus, com atalho Shift+X.
+- Runtime isolado `upstatus-354-beta5` v1 ACTIVE no projeto integrado, hash `418926e5c455e6d56100f6b5ca73b216acfbb665bda2150bfb67ca0f60381c69`. Health/update-info e payload servidos confirmados. GitHub Actions #2437 passou; teste manual de Ricardo ainda pendente.
+
+- Candidata atual: 3.5.4-beta.5, branch `beta/3.5.4-beta.5-team-chat-repository`, baseada na Beta 3. Corrige o alvo da biblioteca: botão dedicado no cabeçalho do chat interno do UpStatus, ao lado da biblioteca de mídias, e atalho Shift+X enquanto o chat interno estiver aberto. Não implantada ainda. Beta 4 não foi aceita porque tentou inserir o botão no cabeçalho do chat nativo do Sale Smartly, que não é o chat mostrado no print de Ricardo.
+- Versão oficial: 3.5.3, confirmada no runtime de produção upstatus deployment v8.
+- Release estável: release.json em master com version=3.5.3 e preRelease vazio; instalador oficial: https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js.
+- Beta 3.5.4-beta.1 supersedida/rejeitada para o ajuste visual: branch beta/3.5.4-beta.1-agenda-automation-permissions; runtime upstatus-354-beta1 deployment v1 ACTIVE permanece preservado, hash 6d446a490b82ebd1531f09d64dfbe9332019ac502c8fe037e9d53ffd7f6d586b. A regra CSS do Modo Claro forçava display:inline-flex!important nos botões de áudio/compartilhamento sem respeitar .hidden.
+- Beta 3.5.4-beta.2 teve a correção visual do Modo Claro aceita por Ricardo. Runtime upstatus-354-beta2 deployment v2 ACTIVE e PR #193 Draft permanecem preservados; não sobrescrever. O teste de restauração da fila às 17h ainda está pendente.
+- Candidata atual em desenvolvimento: 3.5.4-beta.3, branch beta/3.5.4-beta.3-agenda-reason-chat-library, runtime planejado upstatus-354-beta3. Inclui motivo Em aula aberta no Aulão e biblioteca de mensagens/links no cabeçalho do chat nativo do Sale Smartly. A migration upstatus_saved_items foi aplicada em produção com RLS e grants exclusivos para service_role. Runtime upstatus-354-beta3 deployment v1 ACTIVE, hash fd6174adf2f1cefa2b8810205ba412099af33957af488fe4a828a755da291945; PR #194 Draft, validation run #2415 passed. Installer: https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-354-beta3/upstatus.user.js. Manual browser tests, including 17h agenda restoration, remain pending. Recheck GitHub/Supabase runtime before proceeding.
+- Função de comparação/rollback preservada: upstatus-353-beta2 deployment v1 ACTIVE, namespace upseller-test, prefixo upstatus_353_beta2_.
+- Merge de promoção estável: PR #191, commit 7380472327d44ab4951bec12ee04b06445934250; runtime upstatus deployment v8 ACTIVE.
+- Produção e Staging observados como ACTIVE_HEALTHY; refs mvjqunhjxkbfcrxkjtgf e akbgmmpnnpwcwgcfrltw.
+- Produção é organização Free. O slug upstatus-354-beta1 foi criado como função independente; upstatus oficial continua v8 e com hash inalterado.
+- Leitura somente de consulta dos dados oficiais: team-agenda-v1 mantém almoço dos três membros às 13h em 30/11, treinamento 11h para Lohan e Aulão semanal para Guilherme; team-agenda-runtime-v1 estava vazio.
+- Consumo Supabase atual não pôde ser consultado por ferramenta conectada. Último snapshot informado em 27/11: Log Ingestion 0.53/1 GB (53%), Egress 0.56/5 GB, DB 38/500 MB, Storage 0/1 GB, Log Query 1.37/100 GB. Trate como histórico.
+- O erro 403 do caminho GitHub Actions/Supabase CLI continua pendente; deployments beta anteriores foram feitos pela integração direta Supabase, sem mexer na função estável.
+- A automação depende da sessão Sale Smartly de cada membro aberta e autenticada. O servidor não consegue operar um navegador fechado.
 
 ## Checkpoint histórico de 27/11/2026 (não usar como estado atual)
 - Oficial até a última verificação: **3.5.0**; a promoção estável aprovada para **3.5.2** aguarda a execução/verificação do workflow de produção.

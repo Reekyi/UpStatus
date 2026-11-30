@@ -202,21 +202,138 @@ async function statusRoute(req:Request,name:string){
       else{
         current.pending=false;current.pendingAction="";current.pendingAt=0;
         current.appliedStatus=status;current.appliedReason=reason;current.appliedAt=now;
+        delete current.lastFailure;
         runtime[name]=current;
       }
+    }else if(current&&current.lastFailure){
+      delete current.lastFailure;runtime[name]=current;
     }
   }else{
     const config:any=await stateValue(AGENDA_CONFIG_KEY,{days:{},weeks:{}});
     const event=agendaCurrentEvent(name,config);
     const activeKey=current?.activeKey||event?.key||"";
     if(activeKey){
-      runtime[name]=Object.assign({},current||{date:event?.date||saoPauloParts().date,activeKey},{
-        activeKey,overrideKey:activeKey,pending:false,pendingAction:"",pendingAt:0,manualAt:now
-      });
+      const agendaTransitionEcho=!!(current&&current.activeKey===activeKey&&(
+        (current.pending&&String(current.pendingStatus||"")===status)||
+        (String(current.appliedStatus||"")===status&&String(current.appliedReason||"")===reason)
+      ));
+      if(agendaTransitionEcho){
+        if(current.lastFailure)delete current.lastFailure;
+        runtime[name]=current;
+      }else{
+        runtime[name]=Object.assign({},current||{date:event?.date||saoPauloParts().date,activeKey},{
+          activeKey,overrideKey:activeKey,pending:false,pendingAction:"",pendingAt:0,manualAt:now
+        });
+        delete runtime[name].lastFailure;
+      }
     }
   }
   if(JSON.stringify(runtime)!==beforeRuntime)await setState(AGENDA_RUNTIME_KEY,runtime);
   return response({name,status,reason,updatedAt:now,sync:old.sync||"not_configured",version:VERSION,source});
+}
+
+
+function normalizeRepositoryUrl(raw:string){
+  try{
+    const parsed=new URL(String(raw||"").trim());
+    if(!["http:","https:"].includes(parsed.protocol)||parsed.username||parsed.password)return null;
+    parsed.hash="";
+    const value=parsed.toString();
+    return {url:value,key:value};
+  }catch{return null}
+}
+function repositoryItem(row:any){
+  return {
+    id:String(row.id),kind:String(row.kind),title:String(row.title||""),
+    content:String(row.content||""),url:String(row.url||""),
+    visibility:String(row.visibility),createdBy:String(row.created_by),
+    source:String(row.source||"manual"),createdAt:row.created_at,updatedAt:row.updated_at
+  };
+}
+async function repositoryRoute(req:Request,name:string,id=""){
+  const columns="id,kind,title,content,url,visibility,created_by,source,created_at,updated_at";
+  if(req.method==="GET"){
+    const url=new URL(req.url),view=url.searchParams.get("view")||"all";
+    const offset=Math.max(0,Math.min(10000,Number(url.searchParams.get("offset")||0)||0));
+    const limit=Math.max(1,Math.min(100,Number(url.searchParams.get("limit")||50)||50));
+    let query=db.from("upstatus_saved_items").select(columns);
+    if(view==="personal")query=query.eq("created_by",name).eq("visibility","private");
+    else query=query.or("visibility.eq.public,created_by.eq."+name);
+    if(view==="links")query=query.eq("kind","link");
+    const {data,error}=await query.order("updated_at",{ascending:false}).range(offset,offset+limit-1);
+    if(error)throw error;
+    return response({items:(data||[]).map(repositoryItem),offset,limit,hasMore:(data||[]).length===limit});
+  }
+  if(req.method==="POST"){
+    const p:any=await readBody(req),kind=p.kind==="link"?"link":"text";
+    const title=String(p.title||"").trim(),visibility=p.visibility==="private"?"private":"public";
+    if(!title)return response({error:"Informe um título para o item."},400);
+    let content=String(p.content==null?"":p.content),urlValue:string|null=null,urlKey:string|null=null;
+    if(kind==="link"){
+      const parsed=normalizeRepositoryUrl(p.url||content);
+      if(!parsed)return response({error:"Informe um link HTTP ou HTTPS válido, sem credenciais embutidas."},400);
+      urlValue=parsed.url;urlKey=parsed.key;content=parsed.url;
+    }else if(!content.trim())return response({error:"O conteúdo da mensagem não pode ficar vazio."},400);
+    const {data,error}=await db.from("upstatus_saved_items").insert({
+      kind,title,content,url:urlValue,url_key:urlKey,visibility,created_by:name,source:"manual",updated_at:new Date().toISOString()
+    }).select(columns).single();
+    if(error)throw error;
+    return response({ok:true,item:repositoryItem(data)});
+  }
+  if(!id)return response({error:"Item não informado."},400);
+  const {data:existing,error:readError}=await db.from("upstatus_saved_items").select("id,kind,created_by").eq("id",id).maybeSingle();
+  if(readError)throw readError;
+  if(!existing)return response({error:"Item não encontrado."},404);
+  if(existing.created_by!==name)return response({error:"Somente quem criou este item pode editá-lo ou excluí-lo."},403);
+  if(req.method==="PATCH"){
+    const p:any=await readBody(req),title=String(p.title||"").trim(),visibility=p.visibility==="private"?"private":p.visibility==="public"?"public":"";
+    if(!title)return response({error:"Informe um título para o item."},400);
+    if(!visibility)return response({error:"Visibilidade inválida."},400);
+    let content=String(p.content==null?"":p.content),urlValue:string|null=null,urlKey:string|null=null;
+    if(existing.kind==="link"){
+      const parsed=normalizeRepositoryUrl(p.url||content);
+      if(!parsed)return response({error:"Informe um link HTTP ou HTTPS válido, sem credenciais embutidas."},400);
+      urlValue=parsed.url;urlKey=parsed.key;content=parsed.url;
+    }else if(!content.trim())return response({error:"O conteúdo da mensagem não pode ficar vazio."},400);
+    const update:any={title,content,visibility,updated_at:new Date().toISOString()};
+    if(existing.kind==="link"){update.url=urlValue;update.url_key=urlKey;}
+    const {data,error}=await db.from("upstatus_saved_items").update(update).eq("id",id).eq("created_by",name).select(columns).maybeSingle();
+    if(error)throw error;
+    if(!data)return response({error:"Não foi possível atualizar o item."},409);
+    return response({ok:true,item:repositoryItem(data)});
+  }
+  if(req.method==="DELETE"){
+    const {error}=await db.from("upstatus_saved_items").delete().eq("id",id).eq("created_by",name);
+    if(error)throw error;
+    return response({ok:true,id});
+  }
+  return response({error:"Método não permitido."},405);
+}
+async function repositoryAutoLinkRoute(req:Request,name:string){
+  const p:any=await readBody(req),parsed=normalizeRepositoryUrl(p.url);
+  if(!parsed)return response({error:"Link HTTP ou HTTPS inválido."},400);
+  const {data:existing,error:lookupError}=await db.from("upstatus_saved_items")
+    .select("id,kind,title,content,url,visibility,created_by,source,created_at,updated_at")
+    .eq("created_by",name).eq("kind","link").eq("source","auto").eq("url_key",parsed.key).maybeSingle();
+  if(lookupError)throw lookupError;
+  if(existing)return response({ok:true,duplicate:true,item:repositoryItem(existing)});
+  const host=new URL(parsed.url).hostname;
+  const title="Link enviado · "+host;
+  const {data,error}=await db.from("upstatus_saved_items").insert({
+    kind:"link",title,content:parsed.url,url:parsed.url,url_key:parsed.key,
+    visibility:"private",created_by:name,source:"auto",updated_at:new Date().toISOString()
+  }).select("id,kind,title,content,url,visibility,created_by,source,created_at,updated_at").single();
+  if(error){
+    if(error.code==="23505"){
+      const {data:duplicate, error:duplicateError}=await db.from("upstatus_saved_items")
+        .select("id,kind,title,content,url,visibility,created_by,source,created_at,updated_at")
+        .eq("created_by",name).eq("kind","link").eq("source","auto").eq("url_key",parsed.key).maybeSingle();
+      if(duplicateError)throw duplicateError;
+      if(duplicate)return response({ok:true,duplicate:true,item:repositoryItem(duplicate)});
+    }
+    throw error;
+  }
+  return response({ok:true,duplicate:false,item:repositoryItem(data)});
 }
 
 async function historyRoute(req:Request,name:string){
@@ -290,7 +407,7 @@ function agendaCurrentEvent(name:string,config:any,now=new Date()){
     const start=Number(slot)*60;
     return String(training[slot]||"")===name&&minute>=start&&minute<start+60;
   });
-  if(aulao||fixed)return {key:p.date+":training",date:p.date,kind:"pause",status:"busy",reason:"Em treinamento"};
+  if(aulao||fixed)return {key:p.date+":training",date:p.date,kind:"pause",status:"busy",reason:aulao?"Em aula aberta":"Em treinamento"};
   return null;
 }
 async function agendaView(name:string){
@@ -300,7 +417,12 @@ async function agendaView(name:string){
   for(const slot of AGENDA_TRAINING_SLOTS)training[slot]=String(savedTraining[slot]||"");
   const normalizedLunch:any={};
   for(const who of AGENDA_MEMBERS)normalizedLunch[who]=["12","13"].includes(String(lunch[who]||""))?String(lunch[who]):"";
-  return {date:p.date,weekStart,lunch:normalizedLunch,training,aulaoOwner:AGENDA_MEMBERS.includes(String((config.weeks||{})[weekStart]||""))?String(config.weeks[weekStart]):"",canEditTeam:name==="Ricardo"};
+  return {
+    date:p.date,weekStart,lunch:normalizedLunch,training,
+    aulaoOwner:AGENDA_MEMBERS.includes(String((config.weeks||{})[weekStart]||""))?String(config.weeks[weekStart]):"",
+    canEditTeam:true,
+    canEditAllLunch:name==="Ricardo"
+  };
 }
 async function agendaRoute(req:Request,name:string){
   if(req.method==="GET")return response(await agendaView(name));
@@ -315,19 +437,20 @@ async function agendaRoute(req:Request,name:string){
   const cutoffWeek=agendaWeekStart(minDate);
   Object.keys(config.weeks).forEach((week)=>{if(week<cutoffWeek)delete config.weeks[week];});
   if(type==="lunch"){
+    const target=String(p.member||name);
     const value=String(p.time||"");
+    if(!AGENDA_MEMBERS.includes(target))return response({error:"Membro inválido para o almoço."},400);
+    if(target!==name&&name!=="Ricardo")return response({error:"Cada pessoa pode alterar somente o próprio almoço. Ricardo pode editar todos."},403);
     if(value!==""&&value!=="12"&&value!=="13")return response({error:"Horário de almoço inválido."},400);
     const day=config.days[parts.date]||{};
-    day.lunch=day.lunch||{};day.lunch[name]=value;config.days[parts.date]=day;
+    day.lunch=day.lunch||{};day.lunch[target]=value;config.days[parts.date]=day;
   }else if(type==="training"){
-    if(name!=="Ricardo")return response({error:"Somente Ricardo pode definir os treinamentos."},403);
     const slot=String(p.slot||""),owner=String(p.owner||"");
     if(!AGENDA_TRAINING_SLOTS.includes(slot))return response({error:"Horário de treinamento inválido."},400);
     if(owner!==""&&!AGENDA_MEMBERS.includes(owner))return response({error:"Responsável inválido."},400);
     const day=config.days[parts.date]||{};
     day.training=day.training||{};day.training[slot]=owner;config.days[parts.date]=day;
   }else if(type==="aulao"){
-    if(name!=="Ricardo")return response({error:"Somente Ricardo pode definir o responsável pelo aulão."},403);
     const owner=String(p.owner||"");
     if(owner!==""&&!AGENDA_MEMBERS.includes(owner))return response({error:"Responsável inválido."},400);
     config.weeks[weekStart]=owner;
@@ -337,7 +460,7 @@ async function agendaRoute(req:Request,name:string){
 }
 async function agendaReconcileRoute(req:Request,name:string){
   const p:any=await readBody(req),actualStatus=String(p.status||""),actualReason=String(p.reason||"");
-  if(!["online","busy","away"].includes(actualStatus))return response({error:"Status atual inválido."},400);
+  if(!["online","busy","away","offline"].includes(actualStatus))return response({error:"Status atual inválido."},400);
   const config:any=await stateValue(AGENDA_CONFIG_KEY,{days:{},weeks:{}});
   const runtime:any=await stateValue(AGENDA_RUNTIME_KEY,{});
   const now=Date.now(),parts=saoPauloParts(),event=agendaCurrentEvent(name,config);
@@ -349,33 +472,73 @@ async function agendaReconcileRoute(req:Request,name:string){
       if(state)runtime[name]=state;else delete runtime[name];
       await setState(AGENDA_RUNTIME_KEY,runtime);
     }
-    return response({action:null});
+    return response({action:null,failure:state?.lastFailure||null});
+  };
+  const recordFailure=async(status:string,reason:string,eventKey:string,kind:string,error:string)=>{
+    if(!state){
+      state={date:parts.date,activeKey:eventKey,kind:kind==="end"?"end":"pause",restoreStatus:"online",restoreReason:"",appliedStatus:"",appliedReason:"",overrideKey:"",pending:false};
+    }
+    const previous=state.lastFailure;
+    state.date=parts.date;
+    state.activeKey=eventKey;
+    if(kind==="end")state.kind="end";
+    else if(kind!=="restore")state.kind="pause";
+    state.pending=false;state.pendingAction="";state.pendingAt=0;
+    state.lastFailure={
+      eventKey,kind,status,reason,
+      at:previous&&previous.eventKey===eventKey?previous.at:new Date(now).toISOString(),
+      lastAttemptAt:new Date(now).toISOString(),
+      attempts:previous&&previous.eventKey===eventKey?Number(previous.attempts||1)+1:1,
+      error:String(error||"Não foi possível confirmar a alteração no Sale Smartly.").replace(/\s+/g," ").slice(0,220)
+    };
+    runtime[name]=state;
+    await setState(AGENDA_RUNTIME_KEY,runtime);
+    return response({action:null,failure:state.lastFailure});
   };
   const issue=async(status:string,reason:string,eventKey:string,kind:string)=>{
-    if(!state)state={date:parts.date,activeKey:eventKey,kind:kind,restoreStatus:actualStatus,restoreReason:actualReason,appliedStatus:"",appliedReason:"",overrideKey:"",pending:false};
-    state.date=parts.date;state.activeKey=eventKey;state.kind=kind;state.pending=true;
-    state.pendingAction=status==="online"?"restore":kind;state.pendingStatus=status;state.pendingReason=reason;state.pendingAt=now;
+    if(!state)state={date:parts.date,activeKey:eventKey,kind:kind,restoreStatus:kind==="restore"?"online":actualStatus,restoreReason:"",appliedStatus:"",appliedReason:"",overrideKey:"",pending:false};
+    state.date=parts.date;state.activeKey=eventKey;
+    if(kind!=="restore")state.kind=kind;
+    state.pending=true;
+    state.pendingAction=status==="online"?"restore":kind;
+    state.pendingStatus=status;state.pendingReason=reason;state.pendingAt=now;
     runtime[name]=state;await setState(AGENDA_RUNTIME_KEY,runtime);
-    return response({action:{status,reason,eventKey}});
+    return response({action:{status,reason,eventKey},failure:state.lastFailure||null});
   };
-  if(state&&state.date!==parts.date){delete runtime[name];state=null;await setState(AGENDA_RUNTIME_KEY,runtime);}
+
+  if(state&&state.date!==parts.date&&state.kind!=="pause"){
+    delete runtime[name];state=null;await setState(AGENDA_RUNTIME_KEY,runtime);
+  }
+
   if(event&&event.kind==="end"){
     if(state&&state.overrideKey===event.key)return noAction();
-    if(state&&state.pending&&now-Number(state.pendingAt||0)<20000)return response({action:null});
+    if(state&&state.pending&&now-Number(state.pendingAt||0)<20000)return response({action:null,failure:state.lastFailure||null});
+    if(actualStatus==="offline")return recordFailure("away",event.reason,event.key,"end","A sessão do Sale Smartly não está disponível. A mudança para Ausente não foi confirmada.");
     if(actualStatus==="away"&&actualReason===event.reason){
       state={date:parts.date,activeKey:event.key,kind:"end",restoreStatus:"",restoreReason:"",appliedStatus:"away",appliedReason:event.reason,overrideKey:"",pending:false};
+      delete state.lastFailure;
       return noAction();
     }
     if(!state||state.kind!=="end")state={date:parts.date,activeKey:event.key,kind:"end",restoreStatus:"",restoreReason:"",appliedStatus:"away",appliedReason:event.reason,overrideKey:"",pending:false};
     return issue("away",event.reason,event.key,"end");
   }
+
   if(event&&event.kind==="pause"){
     if(state&&state.kind==="end"){delete runtime[name];state=null;}
-    if(state&&state.overrideKey===event.key)return noAction();
-    if(state&&state.pending&&now-Number(state.pendingAt||0)<20000)return response({action:null});
+    if(state&&state.overrideKey===event.key){
+      if(actualStatus==="busy"&&actualReason===event.reason){
+        state.overrideKey="";state.appliedStatus="busy";state.appliedReason=event.reason;delete state.lastFailure;
+        return noAction();
+      }
+      if(actualStatus==="offline")return recordFailure("busy",event.reason,event.key,"pause","A sessão do Sale Smartly não está disponível ou o status da fila ainda não foi carregado.");
+      return noAction();
+    }
+    if(state&&state.pending&&now-Number(state.pendingAt||0)<20000)return response({action:null,failure:state.lastFailure||null});
+    if(actualStatus==="offline")return recordFailure("busy",event.reason,event.key,"pause","A sessão do Sale Smartly não está disponível ou o status da fila ainda não foi carregado.");
     if(!state||state.kind!=="pause"){
-      if(actualStatus!=="online"){
-        state={date:parts.date,activeKey:event.key,kind:"pause",restoreStatus:"online",restoreReason:"",appliedStatus:"busy",appliedReason:event.reason,overrideKey:event.key,pending:false};
+      if(actualStatus==="away"||(actualStatus==="busy"&&actualReason!==event.reason)){
+        state={date:parts.date,activeKey:event.key,kind:"pause",restoreStatus:"online",restoreReason:"",appliedStatus:"",appliedReason:"",overrideKey:event.key,pending:false};
+        delete state.lastFailure;
         return noAction();
       }
       state={date:parts.date,activeKey:event.key,kind:"pause",restoreStatus:"online",restoreReason:"",appliedStatus:"busy",appliedReason:event.reason,overrideKey:"",pending:false};
@@ -383,37 +546,77 @@ async function agendaReconcileRoute(req:Request,name:string){
       state.activeKey=event.key;
     }
     if(actualStatus==="busy"&&actualReason===event.reason){
-      state.pending=false;state.pendingAction="";state.appliedStatus="busy";state.appliedReason=event.reason;
+      state.pending=false;state.pendingAction="";state.pendingAt=0;state.appliedStatus="busy";state.appliedReason=event.reason;
+      delete state.lastFailure;
       return noAction();
     }
     if(actualStatus!=="online"&&actualStatus!==String(state.appliedStatus||"busy")){
-      state.overrideKey=event.key;state.pending=false;state.pendingAction="";
+      state.overrideKey=event.key;state.pending=false;state.pendingAction="";state.pendingAt=0;
+      delete state.lastFailure;
       return noAction();
     }
     return issue("busy",event.reason,event.key,"pause");
   }
-  if(!state)return response({action:null});
-  if(state.kind==="end"||state.date!==parts.date){
-    delete runtime[name];await setState(AGENDA_RUNTIME_KEY,runtime);return response({action:null});
+
+  if(!state)return response({action:null,failure:null});
+  if(state.kind==="end"){
+    delete runtime[name];await setState(AGENDA_RUNTIME_KEY,runtime);return response({action:null,failure:null});
   }
   if(state.overrideKey===state.activeKey){
-    delete runtime[name];await setState(AGENDA_RUNTIME_KEY,runtime);return response({action:null});
+    if(actualStatus===String(state.appliedStatus||"")&&actualReason===String(state.appliedReason||"")){
+      state.overrideKey="";
+    }else{
+      delete runtime[name];await setState(AGENDA_RUNTIME_KEY,runtime);return response({action:null,failure:null});
+    }
   }
-  if(state.pending&&now-Number(state.pendingAt||0)<20000)return response({action:null});
+  if(state.pending&&now-Number(state.pendingAt||0)<20000)return response({action:null,failure:state.lastFailure||null});
+  if(actualStatus==="offline")return recordFailure("online","",state.activeKey,"restore","A sessão do Sale Smartly não está disponível. Não foi possível restaurar a fila para Online.");
   if(actualStatus===String(state.appliedStatus||"busy")&&actualReason===String(state.appliedReason||"")){
     return issue(String(state.restoreStatus||"online"),String(state.restoreReason||""),state.activeKey,"restore");
   }
   delete runtime[name];await setState(AGENDA_RUNTIME_KEY,runtime);
-  return response({action:null});
+  return response({action:null,failure:null});
 }
 async function agendaReconcileFailRoute(req:Request,name:string){
   const p:any=await readBody(req),runtime:any=await stateValue(AGENDA_RUNTIME_KEY,{});
-  const state=runtime[name];
-  if(state&&state.activeKey===String(p.eventKey||"")){
-    state.pending=false;state.pendingAction="";state.pendingAt=0;runtime[name]=state;
+  const state=runtime[name],eventKey=String(p.eventKey||"");
+  if(state&&state.activeKey===eventKey){
+    const previous=state.lastFailure;
+    state.pending=false;state.pendingAction="";state.pendingAt=0;
+    state.lastFailure={
+      eventKey,kind:String(p.kind||state.kind||"agenda"),
+      status:String(p.status||state.pendingStatus||""),
+      reason:String(p.reason||state.pendingReason||""),
+      at:previous&&previous.eventKey===eventKey?previous.at:new Date().toISOString(),
+      lastAttemptAt:new Date().toISOString(),
+      attempts:previous&&previous.eventKey===eventKey?Number(previous.attempts||1)+1:1,
+      error:String(p.error||"Não foi possível confirmar a alteração no Sale Smartly.").replace(/\s+/g," ").slice(0,220)
+    };
+    runtime[name]=state;
     await setState(AGENDA_RUNTIME_KEY,runtime);
   }
-  return response({ok:true});
+  return response({ok:true,failure:state?.lastFailure||null});
+}
+async function agendaFailuresRoute(req:Request,name:string){
+  if(req.method!=="GET")return response({error:"Método não permitido."},405);
+  const runtime:any=await stateValue(AGENDA_RUNTIME_KEY,{});
+  const failures:Record<string,unknown>={};
+  for(const who of AGENDA_MEMBERS){
+    const failure=runtime&&runtime[who]&&runtime[who].lastFailure;
+    if(failure){
+      failures[who]={
+        eventKey:String(failure.eventKey||""),
+        kind:String(failure.kind||"agenda"),
+        status:String(failure.status||""),
+        reason:String(failure.reason||""),
+        at:String(failure.at||""),
+        lastAttemptAt:String(failure.lastAttemptAt||failure.at||""),
+        attempts:Number(failure.attempts||1),
+        error:String(failure.error||"Falha na automação da agenda.")
+      };
+    }
+  }
+  return response({failures});
 }
 
 async function profileMap() {
@@ -711,6 +914,7 @@ Deno.serve(async(req)=>{
     }
     if(path==="/api/health"&&req.method==="GET")return await healthRoute(req,name);
     if(path==="/api/agenda")return await agendaRoute(req,name);
+    if(path==="/api/agenda/failures"&&req.method==="GET")return await agendaFailuresRoute(req,name);
     if(path==="/api/agenda/reconcile"&&req.method==="POST")return await agendaReconcileRoute(req,name);
     if(path==="/api/agenda/reconcile/fail"&&req.method==="POST")return await agendaReconcileFailRoute(req,name);
     if(path==="/api/status")return await statusRoute(req,name);
@@ -721,6 +925,9 @@ Deno.serve(async(req)=>{
     if(path==="/api/chat/reaction"&&req.method==="POST")return await reactionRoute(req,name);
     if(path.startsWith("/api/chat/")&&req.method==="PATCH")return await editRoute(req,name,path.slice("/api/chat/".length));
     if(path.startsWith("/api/chat/")&&req.method==="DELETE")return await deleteRoute(name,path.slice("/api/chat/".length));
+    if(path==="/api/repository/auto-link"&&req.method==="POST")return await repositoryAutoLinkRoute(req,name);
+    if(path==="/api/repository")return await repositoryRoute(req,name);
+    if(path.startsWith("/api/repository/"))return await repositoryRoute(req,name,decodeURIComponent(path.slice("/api/repository/".length)));
     if(path==="/api/profiles")return await profileRoute(req,name);
     if(path==="/api/profile/avatar"&&req.method==="POST")return await profileRoute(req,name);
     if(path==="/api/chat/upload-url"&&req.method==="POST")return await chatUploadUrlRoute(req);
