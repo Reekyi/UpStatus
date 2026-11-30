@@ -431,7 +431,21 @@ async function repositoryAutoLinkRoute(req:Request,name:string){
     .select("id,kind,title,content,url,visibility,created_by,source,created_at,updated_at")
     .eq("created_by",name).eq("kind","link").eq("source","auto").eq("url_key",parsed.key).maybeSingle();
   if(lookupError)throw lookupError;
-  if(existing)return response({ok:true,duplicate:true,item:repositoryItem(existing)});
+  if(existing){
+    const currentTitle=String(existing.title||"");
+    if(!currentTitle||/^link enviado\\s*[·-]/i.test(currentTitle)){
+      const recoveredTitle=await repositoryResolveLinkTitle(parsed.url);
+      if(recoveredTitle&&recoveredTitle!==currentTitle){
+        const {data:updated,error:updateError}=await db.from("upstatus_saved_items")
+          .update({title:recoveredTitle,updated_at:new Date().toISOString()})
+          .eq("id",existing.id).eq("created_by",name)
+          .select("id,kind,title,content,url,visibility,created_by,source,created_at,updated_at").maybeSingle();
+        if(updateError)throw updateError;
+        if(updated)return response({ok:true,duplicate:true,item:repositoryItem(updated)});
+      }
+    }
+    return response({ok:true,duplicate:true,item:repositoryItem(existing)});
+  }
   const title=await repositoryResolveLinkTitle(parsed.url);
   const {data,error}=await db.from("upstatus_saved_items").insert({
     kind:"link",title,content:parsed.url,url:parsed.url,url_key:parsed.key,
