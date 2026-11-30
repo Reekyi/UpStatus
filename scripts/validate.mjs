@@ -10,45 +10,54 @@ execFileSync(process.execPath,[path.join(ROOT,"scripts/build.mjs")],{stdio:"inhe
 const release=JSON.parse(fs.readFileSync(path.join(ROOT,"release.json"),"utf8"));
 const baseVersion=String(release.version).trim();
 const preRelease=String(release.preRelease||"").trim();
-const testVersion="3.5.3-beta.2";
+const testVersion="3.5.4-beta.7";
 const stableVersion=preRelease?"3.5.0":baseVersion;
 const liveProject="mvjqunhjxkbfcrxkjtgf";
-const betaFunction="upstatus-353-beta2";
-assert(baseVersion==="3.5.3"&&preRelease===""&&stableVersion==="3.5.3","Stable release manifest must identify 3.5.3 without a prerelease suffix");
+const stagingProject="akbgmmpnnpwcwgcfrltw";
+const betaFunction="upstatus-354-beta7";
+assert(baseVersion==="3.5.4"&&preRelease===""&&stableVersion==="3.5.4","Stable release manifest must identify 3.5.4 without a prerelease suffix");
 assert(release.scriptUrl==="https://"+liveProject+".supabase.co/functions/v1/upstatus/upstatus.user.js","Stable manifest must point to the official production installer");
+
+const betaRelease=JSON.parse(fs.readFileSync(path.join(ROOT,"release-beta.json"),"utf8"));
+assert(betaRelease.scriptUrl==="https://"+liveProject+".supabase.co/functions/v1/"+betaFunction+"/upstatus.user.js","Beta 7 must use a new isolated Production-project function for live team data, never the official upstatus function");
+
 const productionWorkflow=fs.readFileSync(path.join(ROOT,".github/workflows/deploy-production.yml"),"utf8");
-assert(productionWorkflow.includes("r.version !== '3.5.3'")&&!productionWorkflow.includes("r.version !== '3.5.0'"),"Production workflow guard must allow only the approved stable 3.5.3 release");
+assert(productionWorkflow.includes("r.version !== '3.5.4'")&&!productionWorkflow.includes("r.version !== '3.5.3'"),"Production workflow guard must allow only the approved stable 3.5.4 release");
 
 const prodFn=fs.readFileSync(path.join(ROOT,"supabase/functions/upstatus/index.ts"),"utf8");
-const testFn=fs.readFileSync(path.join(ROOT,"supabase/functions/upstatus-353-beta2/index.ts"),"utf8");
+const testFn=fs.readFileSync(path.join(ROOT,"supabase/functions/upstatus-354-beta7/index.ts"),"utf8");
 const prodUser=fs.readFileSync(path.join(ROOT,"dist/upstatus.user.js"),"utf8");
-const testUser=fs.readFileSync(path.join(ROOT,"dist/upstatus-353-beta2.user.js"),"utf8");
+const testUser=fs.readFileSync(path.join(ROOT,"dist/upstatus-354-beta7.user.js"),"utf8");
+assert(testUser.includes("var CLOUD_SERVER='https://"+liveProject+".supabase.co/functions/v1/"+betaFunction+"';"),"Beta 7 API must use its own isolated live-data function, not official upstatus");
+assert(testUser.includes("https://"+liveProject+".supabase.co/functions/v1/"+betaFunction+"/upstatus.user.js"),"Beta 7 updater URL must remain on its dedicated function");
+assert(testUser.includes("@namespace    upseller-test")&&testUser.includes("upstatus_354_beta7_"),"Beta 7 must keep an isolated userscript namespace and local-storage prefix");
+assert(!testUser.includes("functions/v1/upstatus/upstatus.user.js"),"Beta 7 must never route API or updates through the official stable function");
 function assert(ok,msg){if(!ok)throw new Error("VALIDATION FAILED: "+msg);}
 function headerValue(text,name){const m=text.match(new RegExp("^// @"+name+"\\s+(.+)$","m"));return m?m[1].trim():"";}
 function decodeHex(code){const m=code.match(/const USERSCRIPT_HEX = "([0-9a-f]+)";/i);assert(m,"USERSCRIPT_HEX missing");return Buffer.from(m[1],"hex").toString("utf8");}
 function checkSyntax(text,label){new vm.Script(text,{filename:label});}
-assert(headerValue(prodUser,"version")===stableVersion,"production userscript must match the approved 3.5.3 stable release");
+assert(headerValue(prodUser,"version")===stableVersion,"production userscript must match the approved 3.5.4 stable release");
 const updaterStart=prodUser.indexOf("function versionParts(v){");
 const updaterEnd=prodUser.indexOf("var updatePromptShown",updaterStart);
 assert(updaterStart>=0&&updaterEnd>updaterStart,"Updater version comparison helper must exist in the stable artifact");
 const updaterHelpers=prodUser.slice(updaterStart,updaterEnd);
 const stableVersionCompare=new Function(updaterHelpers+";return compareVersions;")();
-assert(stableVersionCompare("3.5.3","3.4.7")>0,"UpStatus 3.5.3 must be offered to installations starting at 3.4.7");
-assert(stableVersionCompare("3.5.3","3.4.8")>0&&stableVersionCompare("3.5.3","3.5.2")>0,"UpStatus 3.5.3 must remain newer than every supported 3.4.7+ baseline, including 3.5.2");
-assert(stableVersionCompare("3.5.3","3.5.3")===0,"The updater must not prompt an already updated 3.5.3 installation");
+assert(stableVersionCompare(stableVersion,"3.4.7")>0,"UpStatus 3.5.4 must be offered to installations starting at 3.4.7");
+assert(stableVersionCompare(stableVersion,"3.4.8")>0&&stableVersionCompare(stableVersion,"3.5.2")>0&&stableVersionCompare(stableVersion,"3.5.3")>0,"UpStatus 3.5.4 must remain newer than supported 3.4.7+ baselines and the previous stable 3.5.3");
+assert(stableVersionCompare(stableVersion,"3.5.4")===0,"The updater must not prompt an already updated 3.5.4 installation");
 assert(headerValue(testUser,"version")===testVersion,"test userscript version mismatch");
 assert(prodUser.includes("var CLOUD_SERVER='https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus'"),"stable API requests must target the official upstatus function, not the screen-share function");
 assert(headerValue(prodUser,"namespace")==="upseller","production namespace mismatch");
 assert(headerValue(testUser,"namespace")==="upseller-test","test namespace mismatch");
 assert(headerValue(prodUser,"updateURL").includes("/upstatus/upstatus.user.js"),"production updateURL mismatch");
-assert(headerValue(testUser,"updateURL").includes("/upstatus-353-beta2/upstatus.user.js"),"test updateURL mismatch");
+assert(headerValue(testUser,"updateURL").includes("/upstatus-354-beta7/upstatus.user.js"),"Beta 7 updateURL must point at its own isolated function");
 assert(headerValue(prodUser,"run-at")==="document-end"&&headerValue(testUser,"run-at")==="document-end","userscript must wait until the page DOM is ready");
 for(const artifact of [prodUser,testUser]){
   assert(artifact.includes("function requestUpdateText(url){"),"updater must use the Tampermonkey request helper");
   assert(artifact.includes("GM_xmlhttpRequest({"),"updater must use GM_xmlhttpRequest to avoid page fetch/CORS failures");
   assert(artifact.includes("timeout:20000"),"updater requests must have a bounded timeout");
   assert(artifact.includes("function openUpdate(url)"),"updater must open the URL verified from the release manifest");
-  assert(artifact.includes("mvjqunhjxkbfcrxkjtgf")&&artifact.includes("(?:upstatus|upstatus-test|upstatus-351-test|upstatus-353-beta2)"),"updater must allow stable, Beta 5 and isolated Beta 2 routes on the live Supabase project");
+  assert(artifact.includes("mvjqunhjxkbfcrxkjtgf")&&artifact.includes("upstatus-354-beta3")&&artifact.includes("upstatus-354-beta6")&&artifact.includes("upstatus-354-beta7")&&artifact.includes("upstatus-353-beta2"),"updater must retain previous isolated beta routes and allow the new Beta 7 route on the live Supabase project");
   assert(artifact.includes("showUpdatePrompt(served,url)"),"update prompt must preserve the verified script URL");
   assert(artifact.includes("function(){openUpdate(url)}"),"manual update button must use the verified script URL");
   assert(!artifact.includes("fetch('https://raw.githubusercontent.com/Reekyi/UpStatus/master/release.json"),"updater must not use page-context fetch for its manifest");
@@ -56,27 +65,27 @@ for(const artifact of [prodUser,testUser]){
 
 assert(!testUser.includes("/functions/v1/upstatus/upstatus.user.js"),"test userscript contains production updateURL");
 assert(prodUser.includes("var key='upstatus_screen_share_beta8_';"),"production storage prefix mismatch");
-assert(testUser.includes("var key='upstatus_353_beta2_';"),"Beta 3.5.3 local storage prefix mismatch");
+assert(testUser.includes("var key='upstatus_354_beta7_';"),"Beta 3.5.4-beta.7 local storage prefix mismatch");
 assert(prodUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-live-3-1-1-beta10';"),"production realtime topic compatibility check");
-assert(testUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-live-3-1-1-beta10';"),"Beta 2 must share the live-team Realtime topic");
+assert(testUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-live-3-1-1-beta10';"),"3.5.4-beta.6 must share the live-team Realtime topic");
 assert(prodUser.includes("var UP_REALTIME_URL='https://mvjqunhjxkbfcrxkjtgf.supabase.co';"),"Production Realtime must point to the active Supabase project");
-assert(testUser.includes("var UP_REALTIME_URL='https://mvjqunhjxkbfcrxkjtgf.supabase.co';"),"Beta 2 Realtime must point to the live project");
+assert(testUser.includes("var UP_REALTIME_URL='https://mvjqunhjxkbfcrxkjtgf.supabase.co';"),"3.5.4-beta.7 Realtime must share the live Production project");
 assert(!prodUser.includes("dlfvkawaiqduhlazsszm.supabase.co")&&!testUser.includes("dlfvkawaiqduhlazsszm.supabase.co"),"Obsolete Supabase host must not remain in generated clients");
-assert(testUser.includes("var UP_REALTIME_KEY='sb_publishable_4_dLUWGGqyPP0prupYq8Jw_DTLJ2FlQ';"),"Beta 2 Realtime must use the live project's publishable key");
+assert(testUser.includes("var UP_REALTIME_KEY='sb_publishable_4_dLUWGGqyPP0prupYq8Jw_DTLJ2FlQ';"),"3.5.4-beta.7 Realtime must use the live project's publishable key");
 assert(prodUser.includes("var UP_REALTIME_KEY='sb_publishable_4_dLUWGGqyPP0prupYq8Jw_DTLJ2FlQ';"),"Production build must retain the active project's enabled publishable key");
 
 assert(prodUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-3-1-1-beta9-2-ringtone-stop-v1';"),"production ringtone channel mismatch");
-assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-3-1-1-beta9-2-ringtone-stop-v1';"),"Beta 2 must share live-team ringtone coordination");
+assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-3-1-1-beta9-2-ringtone-stop-v1';"),"3.5.4-beta.6 must share live-team ringtone coordination");
 assert(prodUser.includes("var upRingtoneStorageKey='upstatus_screen_share_beta8_ringtone_stop_bus';"),"production ringtone storage mismatch");
-assert(testUser.includes("var upRingtoneStorageKey='upstatus_screen_share_beta8_ringtone_stop_bus';"),"Beta 2 must share live-team ringtone storage coordination");
+assert(testUser.includes("var upRingtoneStorageKey='upstatus_screen_share_beta8_ringtone_stop_bus';"),"3.5.4-beta.6 must share live-team ringtone storage coordination");
 assert(prodFn.includes('const VERSION = "'+stableVersion+'";'),"production backend must remain on official 3.5.3");
 assert(testFn.includes('const VERSION = "'+testVersion+'";'),"test backend version mismatch");
 assert(prodFn.includes('const marker="/upstatus";'),"production path marker mismatch");
-assert(testFn.includes('const marker="/upstatus-353-beta2";'),"Beta 2 backend path marker mismatch");
+assert(testFn.includes('const marker="/upstatus-354-beta7";'),"3.5.4-beta.7 backend path marker mismatch");
 assert(decodeHex(prodFn)===prodUser,"production embedded userscript does not match build output");
 assert(decodeHex(testFn)===testUser,"test embedded userscript does not match build output");
 checkSyntax(prodUser,"dist/upstatus.user.js");
-checkSyntax(testUser,"dist/upstatus-353-beta2.user.js");
+checkSyntax(testUser,"dist/upstatus-354-beta7.user.js");
 const bridgeMarker="s.textContent=`";
 const bridgeStart=testUser.indexOf(bridgeMarker);
 assert(bridgeStart>=0,"Sale Smartly page bridge must be present");
@@ -176,7 +185,7 @@ assert((testUser.match(/location\.reload\(\)/g)||[]).length===1,"Only the explic
 assert(!prodFn.match(/lucca|ycaro/i),"production backend contains removed guest identities");
 assert(!testFn.match(/lucca|ycaro/i),"TEST backend contains removed guest identities");
 assert(!prodUser.match(/lucca|ycaro|icaro|luca/i),"production userscript contains removed guest UI");
-assert(!testUser.replace("https://raw.githubusercontent.com/Reekyi/UpStatus/beta/3.5.3-beta.2-live-agenda-responsive/release-beta.json","").match(/lucca|ycaro|icaro|luca/i),"Beta 2 userscript contains removed guest UI outside its beta manifest branch URL");
+assert(!testUser.replace("https://raw.githubusercontent.com/Reekyi/UpStatus/beta/3.5.4-beta.7-library-toggle-public-links-live-roster/release-beta.json","").match(/lucca|ycaro|icaro|luca/i),"Beta 7 userscript contains removed guest UI outside its beta manifest branch URL");
 assert(testFn.includes('if(!["Ricardo","Lohan","Guilherme"].includes(name))return null;'),"TEST account lookup must allow only the three current members");
 assert(testFn.includes("needsSetup:!!a&&!a.password_hash"),"Removed accounts must not be offered password setup");
 assert(prodFn.includes("async function contextName(req:Request)")&&prodFn.includes("const ctx=await contextName(req);"),"production backend must resolve authenticated session context");
@@ -184,8 +193,8 @@ assert(testFn.includes("async function contextName(req:Request)")&&testFn.includ
 assert(testFn.includes("if(!name||![\"Ricardo\",\"Lohan\",\"Guilherme\"].includes(name))return null;"),"TEST session context must reject non-allowlisted accounts");
 assert(testFn.includes('.in("name",["Ricardo","Lohan","Guilherme"])'),"TEST status and health payloads must expose only the active team");
 assert(testFn.includes('filter((m:any)=>["Ricardo","Lohan","Guilherme","Sistema"].includes(String(m.user_name)))'),"TEST chat history must exclude removed identities");
-assert(testUser.includes("var CLOUD_SERVER='https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-353-beta2';"),"Beta 2 API must use the dedicated live integration function");
-assert(testUser.includes("raw.githubusercontent.com/Reekyi/UpStatus/beta/3.5.3-beta.2-live-agenda-responsive/release-beta.json"),"Beta 2 updater must read the Beta 2 branch manifest");
+assert(testUser.includes("var CLOUD_SERVER='https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-354-beta7';"),"3.5.4-beta.7 API must use its dedicated live-data function, not the official upstatus function");
+assert(testUser.includes("raw.githubusercontent.com/Reekyi/UpStatus/beta/3.5.4-beta.7-library-toggle-public-links-live-roster/release-beta.json"),"3.5.4-beta.7 updater must read its own branch manifest");
 assert(testUser.includes('var remotePreRelease=String(manifest.preRelease||\'\').trim();'),"updater must compare full prerelease versions");
 
 for(const artifact of [prodUser,testUser]){
@@ -224,8 +233,9 @@ assert(testUser.includes("!upIsAllowedMember(p.from)"),"Call signals from remove
 assert(testUser.includes("upStatusBeta2EmptyArtworkLayout")&&testUser.includes("upstatus-351-empty-art-wrap")&&testUser.includes("position:relative!important")&&testUser.includes("pointer-events:none!important"),"Waiting artwork must stay constrained in normal flow and not intercept clicks");
 assert(testUser.includes(".up-login-update{display:flex!important;flex-wrap:nowrap!important"),"Login update footer must remain on one line");
 assert(testUser.includes("up-chat-record-cancel-icon")&&testUser.includes("width:34px!important;height:34px!important"),"Audio cancel control must use a larger centered SVG button");
-assert(testUser.includes("#upstatus-root.up-theme-light .up-voice-actions .up-voice-mute")&&testUser.includes("#upstatus-root.up-theme-light .up-voice-actions .up-voice-speakers")&&testUser.includes("#upstatus-root.up-theme-light .up-voice-actions .up-screen-share-toggle"),"Light-mode room controls must style mic, speaker and screen share individually");
-assert(testUser.includes("#upstatus-root.up-theme-light .up-voice-control-bubble .up-voice-control-mute")&&testUser.includes("#upstatus-root.up-theme-light .up-voice-control-bubble .up-voice-control-speakers")&&testUser.includes("#upstatus-root.up-theme-light .up-voice-control-bubble .up-voice-control-screen"),"Light-mode mini controls must style mic, speaker and screen share individually");
+assert(testUser.includes("#upstatus-root.up-theme-light .up-voice-actions .up-voice-mute:not(.hidden)")&&testUser.includes("#upstatus-root.up-theme-light .up-voice-actions .up-voice-speakers:not(.hidden)")&&testUser.includes("#upstatus-root.up-theme-light .up-voice-actions .up-screen-share-toggle:not(.hidden)"),"Light-mode room styling must not override the hidden state of mic, speaker or screen-share buttons");
+assert(testUser.includes(".up-voice-actions .hidden{display:none!important}"),"Hidden voice-room buttons must remain display:none in light and dark themes");
+assert(testUser.includes("#upstatus-root.up-theme-light .up-voice-control-bubble .up-voice-control-mute:not(.hidden)")&&testUser.includes("#upstatus-root.up-theme-light .up-voice-control-bubble .up-voice-control-speakers:not(.hidden)")&&testUser.includes("#upstatus-root.up-theme-light .up-voice-control-bubble .up-voice-control-screen:not(.hidden)"),"Light-mode mini-control styling must preserve each button hidden state");
 assert(testUser.includes(".up-voice-actions .up-voice-leave")&&testUser.includes(".up-voice-control-bubble .up-voice-control-leave"),"Leave control must be explicitly styled on both surfaces");
 
 
@@ -236,14 +246,15 @@ const statusPosts=[...testUser.matchAll(/api\('POST','\/api\/status',\{([^}]*)\}
 assert(statusPosts.length>=4&&statusPosts.every(m=>m[1].includes("confirmedBySaleSmartly:true")),"Every status write must require Sale Smartly confirmation");
 assert(testFn.includes('if(p.confirmedBySaleSmartly!==true)'),"Server must reject status writes without Sale Smartly confirmation");
 assert(testFn.includes('if(path==="/api/agenda")')&&testFn.includes('if(path==="/api/agenda/reconcile"')&&testFn.includes('if(path==="/api/agenda/reconcile/fail"'),"Agenda endpoints must exist");
-assert(testFn.includes('name!=="Ricardo"')&&testFn.includes("AGENDA_TRAINING_SLOTS"),"Only Ricardo may define daily training slots");
-assert(testFn.includes('config.weeks[weekStart]=owner')&&testFn.includes('name!=="Ricardo"'),"Only Ricardo may define the weekly workshop owner");
-assert(testFn.includes('canEditTeam:name==="Ricardo"'),"Agenda edit permission must be restricted to Ricardo");
+assert(testFn.includes("canEditTeam:true")&&testFn.includes('canEditAllLunch:name==="Ricardo"'),"All members may edit training/Aulão; only Ricardo can edit another member lunch");
+assert(testFn.includes('target!==name&&name!=="Ricardo"'),"Server must restrict lunch edits to own member unless the caller is Ricardo");
+assert(!testFn.includes('name!=="Ricardo")return response({error:"Somente Ricardo pode definir os treinamentos."')&&!testFn.includes('name!=="Ricardo")return response({error:"Somente Ricardo pode definir o responsável pelo aulão."'),"Training and Aulão assignment must be editable by every team member");
 assert(testFn.includes('timeZone:"America/Sao_Paulo"')&&testFn.includes('minute>=18*60'),"Schedule must use Sao Paulo time and the 18:00 end-of-day rule");
 assert(testFn.includes('minute>=12*60&&minute<13*60')&&testFn.includes('minute>=13*60&&minute<14*60'),"Lunch schedule must support noon and 13:00 options");
 assert(testFn.includes('minute>=15*60&&minute<17*60'),"Weekly workshop must pause 15:00-17:00");
 assert(testUser.includes("data-agenda-lunch")&&testUser.includes("data-agenda-training")&&testUser.includes("data-agenda-aulao"),"Agenda UI must render lunch, daily training and weekly workshop controls");
-assert(testUser.includes("var own=n===member,editable=own")&&testUser.includes("(canEdit?'':'disabled')"),"Only each member's own lunch is editable; training/workshop controls are read-only for Lohan and Guilherme");
+assert(testUser.includes("var own=n===member,editable=own||canEditAllLunch")&&testUser.includes("member:target,time:select.value"),"Members can edit their own lunch and Ricardo can edit all lunch rows");
+assert(testUser.includes("(canEdit?'':'disabled')")&&testUser.includes("var a=agendaData,canEdit=!!a.canEditTeam,canEditAllLunch=!!a.canEditAllLunch;"),"Training and Aulão controls must be enabled for every authenticated team member");
 assert(testUser.includes("var boundaries=[10*60,11*60,12*60,13*60,14*60,15*60,16*60,17*60,18*60]"),"Local scheduler must reconcile at schedule boundaries");
 assert(testUser.includes("function openAgenda()")&&testUser.includes("up-settings-agenda"),"Agenda must open from the settings menu");
 assert(testUser.includes("up-agenda-week-chip")&&testUser.includes("up-agenda-section-aulao")&&testUser.includes("A escolha permanece salva até o fim desta semana."),"Agenda must make the weekly Aulão persistence visible to team members");
@@ -251,6 +262,17 @@ assert(testUser.includes("up-agenda-title-mark")&&testUser.includes("up-agenda-s
 assert(testUser.includes("up-agenda-section-aulao")&&testUser.includes("up-agenda-weekly-note"),"Aulão must have a distinct weekly visual section");
 assert(testUser.includes("up-settings-history")&&!testUser.includes('class="up-history-btn hidden"'),"History must move into settings instead of the main header");
 assert(testUser.includes("agendaReconcileQueued")&&testUser.includes("setTimeout(function(){agendaReconcile();},0)"),"Concurrent agenda reconciliations must be serialized");
+assert(testFn.includes('if(path==="/api/agenda/failures"&&req.method==="GET")')&&testFn.includes("async function agendaFailuresRoute"),"Server must expose persisted agenda failures to authenticated team clients");
+assert(testFn.includes("lastFailure")&&testFn.includes("lastAttemptAt")&&testFn.includes("attempts")&&testFn.includes("agendaReconcileFailRoute"),"Agenda failure state must persist event, timestamp, attempts and concise error in existing runtime JSONB state");
+assert(testFn.includes("agendaTransitionEcho")&&testFn.includes('String(current.pendingStatus||"")===status'),"Native Sale Smartly observer echoes must not be treated as manual overrides during agenda automation");
+assert(testFn.includes('actualStatus==="offline"')&&testFn.includes('recordFailure("online"'),"Offline clients must be marked as failed instead of receiving a false status-success record");
+assert(testUser.includes("agendaRetryDelayMs=60000")&&testUser.includes("var nextDelay=agendaRetryDelayMs>0?agendaRetryDelayMs:agendaNextBoundaryDelay()"),"Failed agenda transitions must retry after a bounded 60-second delay");
+assert(testUser.includes("up-member-agenda-failure")&&testUser.includes("Falha na automação da agenda")&&testUser.includes("agendaFailure.at"),"Team member row must show a timestamped failure marker beside the installed version");
+assert(testUser.includes("async function loadAgendaFailures(force)")&&testUser.includes("api('GET','/api/agenda/failures')"),"Failure markers must be restored from persisted server state after reconnect");
+assert(testUser.includes(".on('broadcast',{event:'agenda_failure'}"),"Failure changes must reach active team clients through existing Realtime");
+assert(testUser.includes("upstatus-354-visual-fixes")&&testUser.includes(".up-voice-control-bubble:not(.show){display:none!important")&&testUser.includes("var joined=!!(voiceRoom&&voiceRoom.active&&room&&!room.classList.contains('is-empty'))"),"Mini voice controls must remain hidden unless the local call is actually joined");
+assert(testUser.includes("function getSaleSmartlyCurrentUserStore")&&testUser.includes("A conta ativa do Sale Smartly não corresponde ao membro UpStatus selecionado.")&&testUser.includes("canSelectOnlineStatuses"),"Automation must validate the active Sale Smartly identity and queue availability");
+assert(testUser.includes("if(String(store.$state.onlineStatus)===code)")&&testUser.includes("var deadline=Date.now()+6000")&&testUser.includes("O Sale Smartly não confirmou a mudança da fila para o status solicitado.")&&!testUser.includes("var visual=applySaleSmartlyStatusVisual(code,memberName)"),"Agenda status writes must wait for native Sale Smartly confirmation rather than force a local visual patch");
 
 
 function extractFunction(source,startSignature,endSignature,replacements=[]){
@@ -276,8 +298,8 @@ function agendaAt(date,weekday,hour,minute){
 }
 const testDate="2026-11-30";
 const agendaConfig={
-  days:{[testDate]:{lunch:{Ricardo:"12",Guilherme:"13"},training:{"10":"Ricardo","11":"Guilherme","15":"Lohan","16":""}}},
-  weeks:{[testDate]:"Lohan"}
+  days:{[testDate]:{lunch:{Ricardo:"12",Guilherme:"13"},training:{"10":"Ricardo","11":"Guilherme","15":"Guilherme","16":"Lohan"}}},
+  weeks:{[testDate]:"Guilherme"}
 };
 const lunchNoon=agendaCurrentEventTest("Ricardo",agendaConfig,agendaAt(testDate,"Mon",12,30));
 assert(lunchNoon&&lunchNoon.kind==="pause"&&lunchNoon.status==="busy"&&lunchNoon.reason==="Almoçando","Ricardo's 12h lunch must pause only within 12h-13h");
@@ -287,11 +309,13 @@ const trainingTen=agendaCurrentEventTest("Ricardo",agendaConfig,agendaAt(testDat
 assert(trainingTen&&trainingTen.reason==="Em treinamento"&&trainingTen.status==="busy","10h training assignment must pause its selected owner");
 const trainingEleven=agendaCurrentEventTest("Guilherme",agendaConfig,agendaAt(testDate,"Mon",11,30));
 assert(trainingEleven&&trainingEleven.reason==="Em treinamento","11h training assignment must pause its selected owner");
-const aulaoThree=agendaCurrentEventTest("Lohan",agendaConfig,agendaAt(testDate,"Mon",15,30));
-const aulaoFour=agendaCurrentEventTest("Lohan",agendaConfig,agendaAt(testDate,"Mon",16,30));
-assert(aulaoThree&&aulaoFour&&aulaoThree.reason==="Em treinamento"&&aulaoFour.reason==="Em treinamento","Weekly Aulão must keep its owner paused continuously from 15h to 17h");
-const emptySlot=agendaCurrentEventTest("Guilherme",agendaConfig,agendaAt(testDate,"Mon",16,30));
-assert(emptySlot===null,"An empty 16h training slot must not change anyone's status");
+const aulaoThree=agendaCurrentEventTest("Guilherme",agendaConfig,agendaAt(testDate,"Mon",15,30));
+const aulaoFour=agendaCurrentEventTest("Guilherme",agendaConfig,agendaAt(testDate,"Mon",16,30));
+assert(aulaoThree&&aulaoFour&&aulaoThree.reason==="Em aula aberta"&&aulaoFour.reason==="Em aula aberta"&&aulaoThree.status==="busy","Weekly Aulão must keep its owner busy with reason Em aula aberta continuously from 15h to 17h");
+const fixedTrainingAtThree=agendaCurrentEventTest("Lohan",agendaConfig,agendaAt(testDate,"Mon",16,30));
+assert(fixedTrainingAtThree&&fixedTrainingAtThree.reason==="Em treinamento","A fixed training must retain the Em treinamento reason when it is not the Aulão owner");
+const aulaoEnd=agendaCurrentEventTest("Guilherme",agendaConfig,agendaAt(testDate,"Mon",17,0));
+assert(aulaoEnd===null,"Weekly Aulão event must end at 17h so the native queue can be restored");
 const noAutoStart=agendaCurrentEventTest("Ricardo",agendaConfig,agendaAt(testDate,"Mon",9,30));
 assert(noAutoStart===null,"Agenda must not automatically activate a member at the start of the day");
 const endOfDay=agendaCurrentEventTest("Guilherme",agendaConfig,agendaAt(testDate,"Mon",18,0));
@@ -304,6 +328,47 @@ assert(agendaWeekStartTest("2026-11-29")==="2026-11-23","The weekly Aulão selec
 assert(agendaWeekStartTest("2026-11-30")==="2026-11-30"&&agendaWeekStartTest("2026-11-30")!=="2026-11-23","A new Aulão assignment window must begin with the next Monday");
 
 
-assert(testUser.includes("upstatus-beta2-agenda-viewport-layout")&&testUser.includes("position:fixed!important")&&testUser.includes("min-height:0!important"),"Beta 3.5.3 agenda must fit the viewport without minimum-height overflow");
-assert(testUser.includes("flex-direction:row!important"),"Beta 3.5.3 agenda title header must stay horizontal");
-console.log("Validation OK: PROD "+stableVersion+" / TEST "+testVersion+" (3.5.3 stable; 3.5.3-beta.2 accepted live-data beta)");
+
+const duplicateSavedItemsMigration=path.join(ROOT,"supabase/migrations/20261130190000_create_upstatus_saved_items.sql");
+assert(!fs.existsSync(duplicateSavedItemsMigration),"Stable promotion must not add a duplicate table-creation migration: both live projects already have environment-specific saved-items migrations");
+assert(testFn.includes('from("upstatus_saved_items")')&&testFn.includes('select("id,kind,title,content,url,visibility,created_by,source,created_at,updated_at")'),"Saved-items routes must use the already-provisioned table with the expected fields; RLS is verified against both live databases before release");
+assert(testFn.includes("async function repositoryRoute")&&testFn.includes("async function repositoryAutoLinkRoute"),"Beta 3 backend must expose authenticated repository list/create/edit/delete and automatic-link routes");
+assert(testFn.includes('query.or("visibility.eq.public,created_by.eq."+name)')&&testFn.includes('eq("created_by",name).eq("visibility","private")'),"Repository list access must include public items and only the current user's personal entries");
+assert(testFn.includes('existing.created_by!==name')&&testFn.includes('visibility,created_by:name,source:"auto"'),"Only the creator may modify or delete an item; auto-link visibility is set by the trusted team-chat or customer-chat client path");
+assert(testFn.includes("normalizeRepositoryUrl")&&testFn.includes('!["http:","https:"]'),"Repository must accept only safe HTTP/HTTPS links and reject embedded credentials");
+assert(testUser.includes("upstatus-sale-library-trigger")&&testUser.includes("Biblioteca de mensagens e links")&&testUser.includes('[["all","Todos"],["personal","Pessoal"],["links","Links"]]'),"Sale Smartly customer chat must have Todos, Pessoal and Links repository tabs");
+assert(testUser.includes('class="up-chat-repository"')&&testUser.includes('title="Repositório de textos e links (Shift+X)"'),"UpStatus team chat must expose a separate text-repository button beside the media library");
+assert(testUser.includes("repositoryBtn=chat.querySelector('.up-chat-repository')")&&testUser.includes("upStatusSaleLibraryOpen();"),"Team-chat repository button must open the existing shared text/link repository UI");
+assert(testUser.includes("function upStatusSaleLibraryInstallShortcut()")&&testUser.includes("document.documentElement.dataset.upstatusRepositoryShortcut")&&testUser.includes("toLowerCase()!=='x'")&&testUser.includes("e.shiftKey")&&testUser.includes("upStatusSaleLibraryClose();")&&testUser.includes("upStatusSaleLibraryOpen();"),"Shift+X must toggle the repository open and closed");
+assert(testUser.includes("var overlayOpen=!!(overlay&&overlay.isConnected&&overlay.style.display!=='none')")&&testUser.includes("if(overlayOpen)upStatusSaleLibraryClose();else upStatusSaleLibraryOpen();"),"A second Shift+X must close the visible repository, including when focus is inside it");
+assert(testUser.includes("document.hasFocus()")&&testUser.includes("!target.closest('#upstatus-chat .up-chat-input')")&&testUser.includes('document.removeEventListener("keydown",upStatusSaleLibraryEscape,true)'),"Shortcut must respect browser focus, allow the team-chat input and clean up the Escape listener");
+assert(testUser.includes("upStatusSaleShowEmptyImageRemovalDialog")&&testUser.includes("upstatus-sale-empty-image-remove-dialog"),"Right-clicking the waiting-screen artwork must open the custom removal dialog");
+assert(testUser.includes("type='checkbox'")&&testUser.includes("Também apagar meu texto personalizado"),"Waiting-screen removal dialog must offer an optional checkbox to reset the custom caption");
+assert(testUser.includes("upStatusSaleResetEmptyCaption")&&testUser.includes("localStorage.removeItem('upstatus.emptyStateMessage.v1')")&&testUser.includes("Tome um chá! Faça uma pausa."),"Confirming the optional caption reset must clear the saved invisible/custom text and restore the default waiting message");
+assert(testUser.includes("upStatusSaleApplyEmptyImage();"),"Removing waiting-screen artwork must reapply the native illustration layout");
+
+
+assert(testUser.includes("upStatusSaleLibraryWatchTheme")&&testUser.includes("upStatusSaleLibrarySyncTheme")&&testUser.includes('data-theme="dark"')&&testUser.includes('#upstatus-sale-library[data-theme="dark"]'),"Repository modal must explicitly adapt its full interface to the current dark/light UpStatus theme");
+assert(testUser.includes("#upstatus-root.up-theme-light .up-chat-repository")&&testUser.includes("#upstatus-root.up-theme-light .up-chat-repository:hover"),"The team-chat repository trigger must use the light palette and matching hover state in light mode");
+assert(testUser.includes("#upstatus-sale-library .usl-search{")&&testUser.includes("background:#fff;color:#1b293b;color-scheme:light"),"Repository search input must explicitly use a readable light palette outside dark mode");
+assert(testUser.includes("usl-link-preview")&&testUser.includes("usl-link-favicon")&&testUser.includes("chatLinkCompactDisplay(itemUrl)"),"Repository links must render a compact favicon preview instead of exposing the full raw URL as their visible label");
+assert(testUser.includes("#upstatus-sale-library .usl-link-preview{display:flex;align-items:center;gap:9px;min-width:0;margin:0")&&testUser.includes("max-width:100%"),"Link preview must align with the text body without a second 35px indent");
+assert(testUser.includes("function chatLinkFallbackTitle")&&testUser.includes("function requestPublicChatLinkTitle")&&testUser.includes("data-preview-url"),"Team chat link cards must display best-effort site titles while keeping the original URL as the destination");
+assert(testUser.includes("return 'Google'")&&testUser.includes("return 'Planilha DingTalk'"),"Known Google and DingTalk links must receive useful fallback labels when their page title is unavailable");
+assert(testUser.includes("function requestPublicChatLinkTitle")&&testUser.includes("anonymous:true")&&testUser.includes("preview.search=''")&&testUser.includes("preview.hash=''"),"Best-effort page-title lookup must happen client-side without forwarding URL query tokens or fragments");
+assert(testFn.includes("function repositoryCleanAutoLinkTitle")&&testFn.includes("repositoryCleanAutoLinkTitle(entry&&entry.title,parsed.url)")&&!testFn.includes("Deno.resolveDns")&&!testFn.includes("fetch(preview.href"),"The Edge Function must sanitize submitted titles without making server-side requests to user-supplied URLs");
+assert(testUser.includes("host.endsWith('.local')")&&testUser.includes("host.endsWith('.internal')")&&testUser.includes("host.includes(':')"),"Browser title previews must skip local/private-style hostnames and address literals");
+assert(testFn.includes("repositoryFallbackLinkTitle")&&testFn.includes("repositoryCleanAutoLinkTitle")&&testFn.includes('visibility,created_by:name,source:"auto"')&&testFn.includes('const visibility=p.visibility==="public"?"public":"private"'),"Automatic links must save a sanitized fallback title and default to private unless explicitly marked as shared team-chat links");
+assert(testFn.includes("async function repositoryPromoteAutoLink")&&testFn.includes('visibility==="public"&&existing.visibility!=="public"')&&testFn.includes("repositoryPromoteAutoLink(existing,name,title,visibility)"),"Previously auto-saved personal links must be promoted only when the same URL is shared in the internal team chat");
+assert(testFn.includes('const visibility=p.visibility==="public"?"public":"private"')&&testFn.includes("visibility,created_by:name,source:\"auto\""),"Automatic link visibility must default to private unless the client explicitly identifies the shared team chat");
+assert(testUser.includes("upStatusSaveAutoLinks(upStatusSaleLibraryExtractLinks(text),\"public\")")&&testUser.includes("upStatusSaveAutoLinks(links,\"private\")"),"Links shared in the UpStatus team chat must be public, while links from native Sale Smartly customer chats remain personal");
+
+assert(testUser.includes("upStatusSaleLibraryEditor")&&testUser.includes("upStatusSaleLibraryCopy")&&testUser.includes("upStatusSaleLibraryInstallButton"),"Repository UI must support creating/editing entries, copying content and inserting its toolbar trigger");
+assert(testUser.includes("upStatusSaleLibraryWatchSentLinks")&&testUser.includes("upStatusSaveAutoLinks(links,\"private\")"),"Native Sale Smartly outgoing links must remain automatically captured as personal through the shared batch helper");
+assert(testUser.includes("function upStatusSaveTeamChatLinks(text)")&&testUser.includes("upStatusSaveTeamChatLinks(text);")&&testUser.includes("api('POST','/api/repository/auto-link'"),"Outgoing links in the UpStatus team text chat must be auto-saved only after the server confirms the message was created");
+assert(testUser.includes("function upStatusSaveAutoLinks(links,visibility)")&&testUser.includes("Promise.all(unique.map")&&testFn.includes("Array.isArray(p.links)?p.links.slice(0,5)"),"Each sent message must batch up to five auto-saved links into one bounded backend call with an explicit chat-origin visibility");
+assert(testUser.includes("upstatus-beta2-agenda-viewport-layout")&&testUser.includes("position:fixed!important")&&testUser.includes("min-height:0!important"),"Beta Accepted 3.5.3 agenda layout must fit the viewport without minimum-height overflow");
+assert(testUser.includes("flex-direction:row!important"),"Beta Accepted agenda title header must stay horizontal");
+assert(testFn.includes("async function statusRoute")&&testFn.includes('select("name,status,reason,updated_at,sync,client_version,client_seen_at")')&&testFn.includes("async function profileMap")&&testFn.includes('select("user_name,avatar_url")'),"Beta 7 backend must retain the live status and profile-avatar routes");
+assert(testUser.includes("api('GET','/api/status')")&&testUser.includes("api('GET','/api/profiles')")&&testUser.includes("function hydrateAvatar(img,name)"),"Beta 7 client must continue loading team status and profile avatars");
+console.log("Validation OK: PROD "+stableVersion+" / TEST "+testVersion+" (3.5.4 stable; 3.5.4-beta.7 accepted live-data reference)");

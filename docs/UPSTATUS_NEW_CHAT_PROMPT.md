@@ -12,16 +12,16 @@
 6. Compare tudo com o protocolo. Informe divergências, não invente estado, não comece implementação antes de concluir a contextualização.
 
 ## Estado atual verificado em 30/11/2026
-- Versão oficial: **3.5.3**, confirmada no runtime de produção `upstatus` deployment v8.
-- Release estável: `release.json` em `master` com `version=3.5.3` e `preRelease` vazio; instalador oficial: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
-- Beta aguardando aprovação: **nenhuma**. A Beta 3.5.3-beta.2 foi aceita por Ricardo e promovida.
-- Função de comparação/rollback mantida: `upstatus-353-beta2` deployment v1 ACTIVE no projeto de produção; namespace `upseller-test`, prefixo `upstatus_353_beta2_`. Não é uma candidata pendente.
-- Próxima beta para trabalho independente: **3.5.4-beta.1**. Nunca reutilize números rejeitados.
-- Merge de promoção: PR #191, commit `7380472327d44ab4951bec12ee04b06445934250`. Validação GitHub Actions master #2395 passou.
-- Produção e Staging estavam `ACTIVE_HEALTHY` na verificação. Produção `mvjqunhjxkbfcrxkjtgf`; Staging `akbgmmpnnpwcwgcfrltw`.
-- Saúde em produção: `/health` retornou `ok:true` e `3.5.3`; `/api/update-info` retornou `3.5.3`; userscript servido confirmou `@version 3.5.3` e namespace `upseller`.
-- Consumo Supabase atual não pôde ser consultado por ferramenta conectada. Último snapshot informado em 27/11: Log Ingestion 0.53/1 GB (53%), Egress 0.56/5 GB, DB 38/500 MB, Storage 0/1 GB, Log Query 1.37/100 GB. Trate-o como histórico, não como leitura atual.
-- A implantação oficial foi feita diretamente pela integração Supabase após o caminho GitHub Actions/Supabase CLI ter retornado 403. O workflow foi atualizado para proteger a versão estável 3.5.3; o erro de autorização do caminho CLI permanece pendente.
+
+- Versão oficial: **3.5.3**. Production `upstatus` v8 ACTIVE, preservada.
+- Beta 6: função `upstatus-354-beta6` v1 ACTIVE somente em Staging, hash `bebe708dc012b7c405e8fb7953c3fb52062a23095c0dc22876a3e5fa4c4a6464`. A tabela `public.upstatus_saved_items` existe nos dois projetos, com RLS habilitado.
+- Candidata em desenvolvimento: **3.5.4-beta.7**, branch `beta/3.5.4-beta.7-library-toggle-public-links-live-roster`, PR #198 Draft, criada sobre o HEAD Beta 6 `f02fddbf632902c776d66b9bb041f93967415140`. GitHub Actions #2470 passou no código final `39876ef2e0c0bd6fce36e5d156d3e2e198fa5af8`.
+- Escopo: Shift+X abre/fecha a biblioteca; corrige margem duplicada nos previews; botão e busca do repositório recebem estilos explícitos no modo claro; links enviados no Chat interno da equipe são públicos; links capturados nas conversas nativas com clientes permanecem pessoais; reenvio no Chat interno promove um auto-link pessoal existente para público.
+- A investigação confirmou que os handlers de status/perfis e a lógica cliente de presença/avatares são iguais entre Beta 5 e Beta 6. A diferença é o ambiente: Beta 6 usa Staging, que não possui fotos de perfil e dados reais da equipe. Beta 7 está configurada para usar uma nova função isolada `upstatus-354-beta7` no projeto Production, mantendo namespace e prefixo local próprios.
+- **Beta 7 implantada:** função isolada `upstatus-354-beta7` v2 ACTIVE no projeto Production, hash `9a786e332aa8980ec4edba4bd9535856c82daa6d7462bd55ccbb4bfdb91eff8a`. `/health` e `/api/update-info` confirmam `3.5.4-beta.7`; `/api/me` sem token retorna `authenticated:false`. Links do Chat interno são públicos; links de conversas nativas com clientes permanecem pessoais. Instalador: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-354-beta7/upstatus.user.js`. A função oficial `upstatus` v8 continua intocada.
+- Nenhuma migration nova foi executada. A tabela `public.upstatus_saved_items` já existe em Production com RLS ativo, sem SELECT para anon/authenticated e SELECT para service_role. Existem 3 perfis da equipe e 3 avatares cadastrados.
+- Quota mensal atual não foi disponibilizada pelas ferramentas. O último snapshot histórico (27/11/2026) indicava Log Ingestion em 53%; não trate esse valor como atual.
+- PR #198 permanece Draft. GitHub Actions #2470 passou no código final `39876ef2e0c0bd6fce36e5d156d3e2e198fa5af8`. O teste manual no Sale Smartly ainda precisa ser feito; não mesclar nem promover para estável sem aprovação explícita.
 
 ## Checkpoint histórico de 27/11/2026 (não usar como estado atual)
 - Oficial até a última verificação: **3.5.0**; a promoção estável aprovada para **3.5.2** aguarda a execução/verificação do workflow de produção.

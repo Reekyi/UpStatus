@@ -6,14 +6,13 @@ For every new AI-assisted task, first read [`AGENTS.md`](AGENTS.md), then [`docs
 
 ## Current release checkpoint
 
-- Current official production version: **3.5.3**, runtime verified on 2026-11-30; production Edge Function `upstatus` deployment v8, ACTIVE.
-- No beta candidate is awaiting acceptance. The accepted `3.5.3-beta.2` test function `upstatus-353-beta2` remains ACTIVE (deployment v1) as a comparison/rollback reference; it is no longer the active release candidate.
-- Stable 3.5.3 includes Sale Smartly native status synchronization, the official live team agenda, corrected API routing to `upstatus`, and viewport-responsive agenda layout.
-- Legacy `3.5.1-beta.2` function `upstatus-351-test` remains ACTIVE for traceability. The accepted 3.5.3 beta used namespace `upseller-test` and local prefix `upstatus_353_beta2_`.
-- Existing production Beta 5 `upstatus-test` remains ACTIVE at deployment v4, `3.5.0-beta.5`. It is not overwritten.
-- The official 3.5.3 installer is `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`. Installations from 3.4.7 onward are covered by updater version-comparison regression tests.
-- The remaining non-agenda light-theme call-control adjustments are intentionally deferred; they are not represented as fixed in 3.5.3.
-- This checkpoint was verified against GitHub and the production runtime on 2026-11-30.
+- Official target release: **3.5.4**, with an empty `preRelease` value. The production installer remains `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
+- Beta 3.5.4-beta.7 was manually tested and explicitly accepted by Ricardo for promotion. PR #198 is the stable-promotion change set.
+- Stable behavior includes the shared text/link repository, chat-origin-aware public/private link saving, Shift+X toggle, link-preview alignment, light-theme repository controls/search, and live team status/profile integration.
+- The isolated `upstatus-354-beta7` deployment remains available as a test/reference function and is not the official installer.
+- The existing `public.upstatus_saved_items` table is already present in Production and Staging with the expected columns and RLS. No new schema migration is required for this promotion.
+- The official Production `upstatus` deployment and served installer version/hash are recorded in the release protocol after runtime verification.
+- Current quota telemetry is unavailable from the connected tools. The last historical snapshot (2026-11-27) showed Log Ingestion at 0.53/1 GB (53%); this is not a live measurement.
 
 ## Supabase environments
 
