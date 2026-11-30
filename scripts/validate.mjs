@@ -15,14 +15,14 @@ const stableVersion=preRelease?"3.5.0":baseVersion;
 const liveProject="mvjqunhjxkbfcrxkjtgf";
 const stagingProject="akbgmmpnnpwcwgcfrltw";
 const betaFunction="upstatus-354-beta7";
-assert(baseVersion==="3.5.3"&&preRelease===""&&stableVersion==="3.5.3","Stable release manifest must identify 3.5.3 without a prerelease suffix");
+assert(baseVersion==="3.5.4"&&preRelease===""&&stableVersion==="3.5.4","Stable release manifest must identify 3.5.4 without a prerelease suffix");
 assert(release.scriptUrl==="https://"+liveProject+".supabase.co/functions/v1/upstatus/upstatus.user.js","Stable manifest must point to the official production installer");
 
 const betaRelease=JSON.parse(fs.readFileSync(path.join(ROOT,"release-beta.json"),"utf8"));
 assert(betaRelease.scriptUrl==="https://"+liveProject+".supabase.co/functions/v1/"+betaFunction+"/upstatus.user.js","Beta 7 must use a new isolated Production-project function for live team data, never the official upstatus function");
 
 const productionWorkflow=fs.readFileSync(path.join(ROOT,".github/workflows/deploy-production.yml"),"utf8");
-assert(productionWorkflow.includes("r.version !== '3.5.3'")&&!productionWorkflow.includes("r.version !== '3.5.0'"),"Production workflow guard must allow only the approved stable 3.5.3 release");
+assert(productionWorkflow.includes("r.version !== '3.5.4'")&&!productionWorkflow.includes("r.version !== '3.5.3'"),"Production workflow guard must allow only the approved stable 3.5.4 release");
 
 const prodFn=fs.readFileSync(path.join(ROOT,"supabase/functions/upstatus/index.ts"),"utf8");
 const testFn=fs.readFileSync(path.join(ROOT,"supabase/functions/upstatus-354-beta7/index.ts"),"utf8");
@@ -36,15 +36,15 @@ function assert(ok,msg){if(!ok)throw new Error("VALIDATION FAILED: "+msg);}
 function headerValue(text,name){const m=text.match(new RegExp("^// @"+name+"\\s+(.+)$","m"));return m?m[1].trim():"";}
 function decodeHex(code){const m=code.match(/const USERSCRIPT_HEX = "([0-9a-f]+)";/i);assert(m,"USERSCRIPT_HEX missing");return Buffer.from(m[1],"hex").toString("utf8");}
 function checkSyntax(text,label){new vm.Script(text,{filename:label});}
-assert(headerValue(prodUser,"version")===stableVersion,"production userscript must match the approved 3.5.3 stable release");
+assert(headerValue(prodUser,"version")===stableVersion,"production userscript must match the approved 3.5.4 stable release");
 const updaterStart=prodUser.indexOf("function versionParts(v){");
 const updaterEnd=prodUser.indexOf("var updatePromptShown",updaterStart);
 assert(updaterStart>=0&&updaterEnd>updaterStart,"Updater version comparison helper must exist in the stable artifact");
 const updaterHelpers=prodUser.slice(updaterStart,updaterEnd);
 const stableVersionCompare=new Function(updaterHelpers+";return compareVersions;")();
-assert(stableVersionCompare("3.5.3","3.4.7")>0,"UpStatus 3.5.3 must be offered to installations starting at 3.4.7");
-assert(stableVersionCompare("3.5.3","3.4.8")>0&&stableVersionCompare("3.5.3","3.5.2")>0,"UpStatus 3.5.3 must remain newer than every supported 3.4.7+ baseline, including 3.5.2");
-assert(stableVersionCompare("3.5.3","3.5.3")===0,"The updater must not prompt an already updated 3.5.3 installation");
+assert(stableVersionCompare(stableVersion,"3.4.7")>0,"UpStatus 3.5.4 must be offered to installations starting at 3.4.7");
+assert(stableVersionCompare(stableVersion,"3.4.8")>0&&stableVersionCompare(stableVersion,"3.5.2")>0&&stableVersionCompare(stableVersion,"3.5.3")>0,"UpStatus 3.5.4 must remain newer than supported 3.4.7+ baselines and the previous stable 3.5.3");
+assert(stableVersionCompare(stableVersion,"3.5.4")===0,"The updater must not prompt an already updated 3.5.4 installation");
 assert(headerValue(testUser,"version")===testVersion,"test userscript version mismatch");
 assert(prodUser.includes("var CLOUD_SERVER='https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus'"),"stable API requests must target the official upstatus function, not the screen-share function");
 assert(headerValue(prodUser,"namespace")==="upseller","production namespace mismatch");
@@ -370,4 +370,4 @@ assert(testUser.includes("upstatus-beta2-agenda-viewport-layout")&&testUser.incl
 assert(testUser.includes("flex-direction:row!important"),"Beta Accepted agenda title header must stay horizontal");
 assert(testFn.includes("async function statusRoute")&&testFn.includes('select("name,status,reason,updated_at,sync,client_version,client_seen_at")')&&testFn.includes("async function profileMap")&&testFn.includes('select("user_name,avatar_url")'),"Beta 7 backend must retain the live status and profile-avatar routes");
 assert(testUser.includes("api('GET','/api/status')")&&testUser.includes("api('GET','/api/profiles')")&&testUser.includes("function hydrateAvatar(img,name)"),"Beta 7 client must continue loading team status and profile avatars");
-console.log("Validation OK: PROD "+stableVersion+" / TEST "+testVersion+" (3.5.3 stable; 3.5.4-beta.7 isolated live-data candidate)");
+console.log("Validation OK: PROD "+stableVersion+" / TEST "+testVersion+" (3.5.4 stable; 3.5.4-beta.7 accepted live-data reference)");
