@@ -13,16 +13,15 @@
 
 ## Estado atual verificado em 30/11/2026
 
-- Versão oficial: **3.5.3**. Production `upstatus` v8 ACTIVE, preservada.
-- Beta 6: função `upstatus-354-beta6` v1 ACTIVE somente em Staging, hash `bebe708dc012b7c405e8fb7953c3fb52062a23095c0dc22876a3e5fa4c4a6464`. A tabela `public.upstatus_saved_items` existe nos dois projetos, com RLS habilitado.
-- Candidata em desenvolvimento: **3.5.4-beta.7**, branch `beta/3.5.4-beta.7-library-toggle-public-links-live-roster`, PR #198 Draft, criada sobre o HEAD Beta 6 `f02fddbf632902c776d66b9bb041f93967415140`. GitHub Actions #2470 passou no código final `39876ef2e0c0bd6fce36e5d156d3e2e198fa5af8`.
-- Escopo: Shift+X abre/fecha a biblioteca; corrige margem duplicada nos previews; botão e busca do repositório recebem estilos explícitos no modo claro; links enviados no Chat interno da equipe são públicos; links capturados nas conversas nativas com clientes permanecem pessoais; reenvio no Chat interno promove um auto-link pessoal existente para público.
-- A investigação confirmou que os handlers de status/perfis e a lógica cliente de presença/avatares são iguais entre Beta 5 e Beta 6. A diferença é o ambiente: Beta 6 usa Staging, que não possui fotos de perfil e dados reais da equipe. Beta 7 está configurada para usar uma nova função isolada `upstatus-354-beta7` no projeto Production, mantendo namespace e prefixo local próprios.
-- **Beta 7 implantada:** função isolada `upstatus-354-beta7` v2 ACTIVE no projeto Production, hash `9a786e332aa8980ec4edba4bd9535856c82daa6d7462bd55ccbb4bfdb91eff8a`. `/health` e `/api/update-info` confirmam `3.5.4-beta.7`; `/api/me` sem token retorna `authenticated:false`. Links do Chat interno são públicos; links de conversas nativas com clientes permanecem pessoais. Instalador: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-354-beta7/upstatus.user.js`. A função oficial `upstatus` v8 continua intocada.
-- Nenhuma migration nova foi executada. A tabela `public.upstatus_saved_items` já existe em Production com RLS ativo, sem SELECT para anon/authenticated e SELECT para service_role. Existem 3 perfis da equipe e 3 avatares cadastrados.
-- Quota mensal atual não foi disponibilizada pelas ferramentas. O último snapshot histórico (27/11/2026) indicava Log Ingestion em 53%; não trate esse valor como atual.
-- PR #198 permanece Draft. GitHub Actions #2470 passou no código final `39876ef2e0c0bd6fce36e5d156d3e2e198fa5af8`. O teste manual no Sale Smartly ainda precisa ser feito; não mesclar nem promover para estável sem aprovação explícita.
-
+- Versão oficial: 3.5.4, estável e sem sufixo prerelease. Production upstatus v9 ACTIVE, verify_jwt=false, hash 8683116eb3f13d64fbd9506b0c8bc63c32d38729da36c75902ae7fb99d3bd609.
+- Instalador oficial: https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js. O GET servido confirma @version 3.5.4, namespace upseller e o updater oficial.
+- Verificação de runtime: /health e /api/update-info retornam 3.5.4; /api/members lista Ricardo, Lohan e Guilherme; /api/me sem sessão permanece não autenticado.
+- PR #198 promovida/mesclada em master como commit 588de5dfb9317500877a656355452abbef0fa7d0. GitHub Actions master #2479 passou: https://github.com/Reekyi/UpStatus/actions/runs/46508917345.
+- Beta 3.5.4-beta.7 foi testada e aprovada por Ricardo antes da promoção. O runtime separado upstatus-354-beta7 v2 ACTIVE continua disponível como referência, hash 9a786e332aa8980ec4edba4bd9535856c82daa6d7462bd55ccbb4bfdb91eff8a, namespace upseller-test; não é mais o canal oficial.
+- Beta 6 upstatus-354-beta6 v1 permanece no Staging, sem alteração.
+- A tabela public.upstatus_saved_items já existe em Production e Staging com RLS e colunas esperadas. Nenhuma migration nova foi executada durante a promoção.
+- Próxima beta para um novo ciclo independente: 3.5.5-beta.1. Não reutilizar números do ciclo 3.5.4.
+- Quota atual não foi disponibilizada pelas ferramentas. Último snapshot histórico em 27/11/2026: Log Ingestion 53% (0,53/1 GB), Egress 11,2%, DB 7,6%, Storage 0%, Log Query 1,37%. Trate como histórico, não leitura atual.
 ## Checkpoint histórico de 27/11/2026 (não usar como estado atual)
 - Oficial até a última verificação: **3.5.0**; a promoção estável aprovada para **3.5.2** aguarda a execução/verificação do workflow de produção.
 - Candidata ativa em desenvolvimento: **3.5.1-beta.2**, branch `beta/3.5.1-beta.2-agenda-status-mirror`.
