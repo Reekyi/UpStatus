@@ -11,7 +11,19 @@
 5. Determine a versão oficial lendo o manifesto e verificando o runtime. Determine a beta atual verificando branches/tags/manifestos e o runtime no projeto/slug definido para aquele ciclo (Staging ou integração de dados reais). Determine a próxima beta sem reutilizar número.
 6. Compare tudo com o protocolo. Informe divergências, não invente estado, não comece implementação antes de concluir a contextualização.
 
-## Estado conhecido no checkpoint de 27/11/2026
+## Estado atual verificado em 30/11/2026
+- Versão oficial: **3.5.3**, confirmada no runtime de produção `upstatus` deployment v8.
+- Release estável: `release.json` em `master` com `version=3.5.3` e `preRelease` vazio; instalador oficial: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
+- Beta aguardando aprovação: **nenhuma**. A Beta 3.5.3-beta.2 foi aceita por Ricardo e promovida.
+- Função de comparação/rollback mantida: `upstatus-353-beta2` deployment v1 ACTIVE no projeto de produção; namespace `upseller-test`, prefixo `upstatus_353_beta2_`. Não é uma candidata pendente.
+- Próxima beta para trabalho independente: **3.5.4-beta.1**. Nunca reutilize números rejeitados.
+- Merge de promoção: PR #191, commit `7380472327d44ab4951bec12ee04b06445934250`. Validação GitHub Actions master #2395 passou.
+- Produção e Staging estavam `ACTIVE_HEALTHY` na verificação. Produção `mvjqunhjxkbfcrxkjtgf`; Staging `akbgmmpnnpwcwgcfrltw`.
+- Saúde em produção: `/health` retornou `ok:true` e `3.5.3`; `/api/update-info` retornou `3.5.3`; userscript servido confirmou `@version 3.5.3` e namespace `upseller`.
+- Consumo Supabase atual não pôde ser consultado por ferramenta conectada. Último snapshot informado em 27/11: Log Ingestion 0.53/1 GB (53%), Egress 0.56/5 GB, DB 38/500 MB, Storage 0/1 GB, Log Query 1.37/100 GB. Trate-o como histórico, não como leitura atual.
+- A implantação oficial foi feita diretamente pela integração Supabase após o caminho GitHub Actions/Supabase CLI ter retornado 403. O workflow foi atualizado para proteger a versão estável 3.5.3; o erro de autorização do caminho CLI permanece pendente.
+
+## Checkpoint histórico de 27/11/2026 (não usar como estado atual)
 - Oficial até a última verificação: **3.5.0**; a promoção estável aprovada para **3.5.2** aguarda a execução/verificação do workflow de produção.
 - Candidata ativa em desenvolvimento: **3.5.1-beta.2**, branch `beta/3.5.1-beta.2-agenda-status-mirror`.
 - A candidata foi projetada para uma nova função dedicada `upstatus-351-test` no projeto de produção, compartilhando dados reais, mas mantendo namespace, storage e rota próprios.
