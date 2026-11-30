@@ -7,12 +7,13 @@ For every new AI-assisted task, first read [`AGENTS.md`](AGENTS.md), then [`docs
 ## Current release checkpoint
 
 - Official stable release: **3.5.3**. Production runtime `upstatus` v8 remains ACTIVE and unchanged.
-- Current candidate: **3.5.4-beta.6**, branch `beta/3.5.4-beta.6-library-polish-auto-links`, PR #197 Draft. GitHub Actions #2451 passed.
-- Beta 6 is deployed only to the existing Staging project `akbgmmpnnpwcwgcfrltw`, function `upstatus-354-beta6` v1 ACTIVE; source hash `bebe708dc012b7c405e8fb7953c3fb52062a23095c0dc22876a3e5fa4c4a6464`.
-- Staging-only migration `20261130192944 create_upstatus_saved_items_beta6_staging` created `public.upstatus_saved_items` with RLS; no Production migration or beta deployment.
-- Changes: repository follows light/dark theme, Shift+X works globally on authenticated UpStatus pages, sent text-chat links are auto-saved in one batch (up to five), and cards show favicon + resolved/fallback title + compact URL. Automatic items remain private by default.
-- Installer for testing: `https://akbgmmpnnpwcwgcfrltw.supabase.co/functions/v1/upstatus-354-beta6/upstatus.user.js`.
-- Manual browser acceptance by Ricardo remains pending. Do not merge/promote stable 3.5.3 without explicit approval.
+- Beta 6 remains deployed only in Staging as `upstatus-354-beta6` v1 ACTIVE, source hash `bebe708dc012b7c405e8fb7953c3fb52062a23095c0dc22876a3e5fa4c4a6464`.
+- Current candidate source: **3.5.4-beta.7**, branch `beta/3.5.4-beta.7-library-toggle-public-links-live-roster`, created from Beta 6 commit `f02fddbf632902c776d66b9bb041f93967415140`.
+- Beta 7 changes: Shift+X opens/closes the repository, automatic link previews align with card content, light mode explicitly styles the repository trigger and search input, and Team-chat auto-links are public. Previously auto-saved personal links are promoted when the same URL is sent again.
+- Root cause of missing team avatars/status in Beta 6: the beta used the intentionally isolated Staging project. Staging contains no profile-avatar rows; Beta 5 used a dedicated function in the Production project. Beta 7 preserves the existing, unchanged status/profile code and is configured for a new isolated live-data function `upstatus-354-beta7`.
+- **Beta 7 is not deployed.** The new function would live in the Production project to read shared team data, but it is separate from the official `upstatus` function. Deployment requires Ricardo's explicit authorization. Stable 3.5.3 remains untouched.
+- No Beta 7 database migration is planned. The saved-items table already exists in Production with RLS enabled.
+- Current quota usage could not be read. The latest historical Log Ingestion snapshot is 53% from 2026-11-27; do not treat it as live telemetry.
 
 ## Supabase environments
 
