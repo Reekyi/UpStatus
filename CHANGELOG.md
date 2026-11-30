@@ -1,17 +1,22 @@
-## 3.5.3 (2026-11-30, stable release)
+## 3.5.3 (2026-11-30, official stable release)
 
 ### Corrigido
-- A beta anterior foi rejeitada: ela usava o projeto Staging, que não contém a programação real da equipe, por isso a agenda aparecia vazia.
-- A nova beta usa a função isolada `upstatus-353-beta2` no projeto de produção, compartilhando o banco e o canal Realtime oficiais sem substituir a função estável `upstatus`.
-- Isola namespace e prefixo local da beta e mantém o canal Realtime existente para interoperabilidade com a equipe.
-- Corrige o layout da agenda para posicionamento seguro em relação à viewport, altura rolável em telas baixas/estreitas e cabeçalho horizontal com ícone/título/data.
-- Corrige a allowlist de atualização para reconhecer o novo endpoint beta no projeto Supabase de produção.
+- Corrige o endereço-base da API embutido no userscript estável: chamadas de agenda, status e demais rotas passam a apontar para a Edge Function oficial `upstatus`, não para a função separada de screen-share.
+- Restaura a leitura da programação oficial da equipe usando o registro existente `team-agenda-v1`; nenhum dado foi recriado ou sobrescrito.
+- Corrige o dimensionamento da Agenda da equipe: painel preso à viewport, largura/altura limitadas à tela, rolagem interna e cabeçalho horizontal com ícone, título e data.
+- Atualiza a allowlist de atualização e adiciona regressões para a API-base correta e as regras responsivas da agenda.
 
-### Segurança e escopo
+### Promoção e verificação
+- A candidata `3.5.3-beta.2` foi validada com dados reais e aceita explicitamente por Ricardo antes da promoção.
+- Produção: função `upstatus`, deployment v8 ACTIVE, `verify_jwt=false`, hash `be7f556c2533660a78962cbe291c834dfa896c86e8e40617ea732069f0c76036`.
+- `/health` retornou `ok:true`, versão `3.5.3`; `/api/update-info` retornou `3.5.3`; o instalador servido confirmou `@version 3.5.3`, namespace `upseller` e URL oficial.
+- A rota `/api/agenda` sem sessão retornou 401 (gate de autenticação esperado), não 404. Os dados salvos da agenda foram conferidos em consulta somente de leitura após o deploy.
+- GitHub PR #191 mesclada; validação master #2395 passou. O deploy foi feito pela integração Supabase após o caminho CLI/GitHub Actions continuar retornando 403.
+
+### Escopo e segurança
 - Nenhuma migration, alteração de schema, exclusão de dados ou mudança em Storage.
-- A função oficial `upstatus` permanece intacta. Esta é uma Edge Function beta separada para teste com dados reais.
-- A versão estável utiliza o banco, a agenda e o canal Realtime oficiais. Os testes de aceitação foram concluídos por Ricardo com o instalador beta 3.5.3-beta.2 antes da promoção.
-- Deploy Staging/Production: função `upstatus-353-beta2` v1 ACTIVE, source hash `980b8f3aebe58003e6080a06f6360bc88b0e048eb432784637dbede906de0648`. `/health` e `/api/update-info` confirmaram `3.5.3-beta.2`; o userscript servido confirmou a versão, namespace `upseller-test` e URL de atualização; o manifesto beta aponta para a mesma função. `/api/agenda` sem sessão retornou 401, como esperado pelo gate de login. GitHub Actions validation run #2388 passou.
+- A função de beta `upstatus-353-beta2` (v1 ACTIVE) permanece separada como referência de comparação/rollback; a função estável `upstatus` é a única rota oficial do instalador.
+- O consumo Supabase não pôde ser lido em tempo real. Último snapshot disponível (27/11): Log Ingestion 0.53/1 GB (53%). Isso é histórico e deve ser rechecado antes de mudanças que aumentem consumo.
 
 ## 3.5.3-beta.1 (2026-11-30, agenda API routing fix)
 
