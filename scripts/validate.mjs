@@ -10,19 +10,19 @@ execFileSync(process.execPath,[path.join(ROOT,"scripts/build.mjs")],{stdio:"inhe
 const release=JSON.parse(fs.readFileSync(path.join(ROOT,"release.json"),"utf8"));
 const baseVersion=String(release.version).trim();
 const preRelease=String(release.preRelease||"").trim();
-const testVersion="3.5.4-beta.5";
+const testVersion="3.5.4-beta.6";
 const stableVersion=preRelease?"3.5.0":baseVersion;
 const liveProject="mvjqunhjxkbfcrxkjtgf";
-const betaFunction="upstatus-354-beta5";
+const betaFunction="upstatus-354-beta6";
 assert(baseVersion==="3.5.3"&&preRelease===""&&stableVersion==="3.5.3","Stable release manifest must identify 3.5.3 without a prerelease suffix");
 assert(release.scriptUrl==="https://"+liveProject+".supabase.co/functions/v1/upstatus/upstatus.user.js","Stable manifest must point to the official production installer");
 const productionWorkflow=fs.readFileSync(path.join(ROOT,".github/workflows/deploy-production.yml"),"utf8");
 assert(productionWorkflow.includes("r.version !== '3.5.3'")&&!productionWorkflow.includes("r.version !== '3.5.0'"),"Production workflow guard must allow only the approved stable 3.5.3 release");
 
 const prodFn=fs.readFileSync(path.join(ROOT,"supabase/functions/upstatus/index.ts"),"utf8");
-const testFn=fs.readFileSync(path.join(ROOT,"supabase/functions/upstatus-354-beta5/index.ts"),"utf8");
+const testFn=fs.readFileSync(path.join(ROOT,"supabase/functions/upstatus-354-beta6/index.ts"),"utf8");
 const prodUser=fs.readFileSync(path.join(ROOT,"dist/upstatus.user.js"),"utf8");
-const testUser=fs.readFileSync(path.join(ROOT,"dist/upstatus-354-beta5.user.js"),"utf8");
+const testUser=fs.readFileSync(path.join(ROOT,"dist/upstatus-354-beta6.user.js"),"utf8");
 function assert(ok,msg){if(!ok)throw new Error("VALIDATION FAILED: "+msg);}
 function headerValue(text,name){const m=text.match(new RegExp("^// @"+name+"\\s+(.+)$","m"));return m?m[1].trim():"";}
 function decodeHex(code){const m=code.match(/const USERSCRIPT_HEX = "([0-9a-f]+)";/i);assert(m,"USERSCRIPT_HEX missing");return Buffer.from(m[1],"hex").toString("utf8");}
@@ -41,14 +41,14 @@ assert(prodUser.includes("var CLOUD_SERVER='https://mvjqunhjxkbfcrxkjtgf.supabas
 assert(headerValue(prodUser,"namespace")==="upseller","production namespace mismatch");
 assert(headerValue(testUser,"namespace")==="upseller-test","test namespace mismatch");
 assert(headerValue(prodUser,"updateURL").includes("/upstatus/upstatus.user.js"),"production updateURL mismatch");
-assert(headerValue(testUser,"updateURL").includes("/upstatus-354-beta5/upstatus.user.js"),"test updateURL mismatch");
+assert(headerValue(testUser,"updateURL").includes("/upstatus-354-beta6/upstatus.user.js"),"test updateURL mismatch");
 assert(headerValue(prodUser,"run-at")==="document-end"&&headerValue(testUser,"run-at")==="document-end","userscript must wait until the page DOM is ready");
 for(const artifact of [prodUser,testUser]){
   assert(artifact.includes("function requestUpdateText(url){"),"updater must use the Tampermonkey request helper");
   assert(artifact.includes("GM_xmlhttpRequest({"),"updater must use GM_xmlhttpRequest to avoid page fetch/CORS failures");
   assert(artifact.includes("timeout:20000"),"updater requests must have a bounded timeout");
   assert(artifact.includes("function openUpdate(url)"),"updater must open the URL verified from the release manifest");
-  assert(artifact.includes("mvjqunhjxkbfcrxkjtgf")&&artifact.includes("upstatus-354-beta3")&&artifact.includes("upstatus-354-beta5")&&artifact.includes("upstatus-353-beta2"),"updater must retain previous isolated beta routes and allow the new Beta 5 route on the live Supabase project");
+  assert(artifact.includes("mvjqunhjxkbfcrxkjtgf")&&artifact.includes("upstatus-354-beta3")&&artifact.includes("upstatus-354-beta6")&&artifact.includes("upstatus-353-beta2"),"updater must retain previous isolated beta routes and allow the new Beta 5 route on the live Supabase project");
   assert(artifact.includes("showUpdatePrompt(served,url)"),"update prompt must preserve the verified script URL");
   assert(artifact.includes("function(){openUpdate(url)}"),"manual update button must use the verified script URL");
   assert(!artifact.includes("fetch('https://raw.githubusercontent.com/Reekyi/UpStatus/master/release.json"),"updater must not use page-context fetch for its manifest");
@@ -56,27 +56,27 @@ for(const artifact of [prodUser,testUser]){
 
 assert(!testUser.includes("/functions/v1/upstatus/upstatus.user.js"),"test userscript contains production updateURL");
 assert(prodUser.includes("var key='upstatus_screen_share_beta8_';"),"production storage prefix mismatch");
-assert(testUser.includes("var key='upstatus_354_beta5_';"),"Beta 3.5.4-beta.5 local storage prefix mismatch");
+assert(testUser.includes("var key='upstatus_354_beta6_';"),"Beta 3.5.4-beta.6 local storage prefix mismatch");
 assert(prodUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-live-3-1-1-beta10';"),"production realtime topic compatibility check");
-assert(testUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-live-3-1-1-beta10';"),"3.5.4-beta.5 must share the live-team Realtime topic");
+assert(testUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-live-3-1-1-beta10';"),"3.5.4-beta.6 must share the live-team Realtime topic");
 assert(prodUser.includes("var UP_REALTIME_URL='https://mvjqunhjxkbfcrxkjtgf.supabase.co';"),"Production Realtime must point to the active Supabase project");
-assert(testUser.includes("var UP_REALTIME_URL='https://mvjqunhjxkbfcrxkjtgf.supabase.co';"),"3.5.4-beta.5 Realtime must point to the live project");
+assert(testUser.includes("var UP_REALTIME_URL='https://mvjqunhjxkbfcrxkjtgf.supabase.co';"),"3.5.4-beta.6 Realtime must point to the live project");
 assert(!prodUser.includes("dlfvkawaiqduhlazsszm.supabase.co")&&!testUser.includes("dlfvkawaiqduhlazsszm.supabase.co"),"Obsolete Supabase host must not remain in generated clients");
-assert(testUser.includes("var UP_REALTIME_KEY='sb_publishable_4_dLUWGGqyPP0prupYq8Jw_DTLJ2FlQ';"),"3.5.4-beta.5 Realtime must use the live project's publishable key");
+assert(testUser.includes("var UP_REALTIME_KEY='sb_publishable_4_dLUWGGqyPP0prupYq8Jw_DTLJ2FlQ';"),"3.5.4-beta.6 Realtime must use the live project's publishable key");
 assert(prodUser.includes("var UP_REALTIME_KEY='sb_publishable_4_dLUWGGqyPP0prupYq8Jw_DTLJ2FlQ';"),"Production build must retain the active project's enabled publishable key");
 
 assert(prodUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-3-1-1-beta9-2-ringtone-stop-v1';"),"production ringtone channel mismatch");
-assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-3-1-1-beta9-2-ringtone-stop-v1';"),"3.5.4-beta.5 must share live-team ringtone coordination");
+assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-3-1-1-beta9-2-ringtone-stop-v1';"),"3.5.4-beta.6 must share live-team ringtone coordination");
 assert(prodUser.includes("var upRingtoneStorageKey='upstatus_screen_share_beta8_ringtone_stop_bus';"),"production ringtone storage mismatch");
-assert(testUser.includes("var upRingtoneStorageKey='upstatus_screen_share_beta8_ringtone_stop_bus';"),"3.5.4-beta.5 must share live-team ringtone storage coordination");
+assert(testUser.includes("var upRingtoneStorageKey='upstatus_screen_share_beta8_ringtone_stop_bus';"),"3.5.4-beta.6 must share live-team ringtone storage coordination");
 assert(prodFn.includes('const VERSION = "'+stableVersion+'";'),"production backend must remain on official 3.5.3");
 assert(testFn.includes('const VERSION = "'+testVersion+'";'),"test backend version mismatch");
 assert(prodFn.includes('const marker="/upstatus";'),"production path marker mismatch");
-assert(testFn.includes('const marker="/upstatus-354-beta5";'),"3.5.4-beta.5 backend path marker mismatch");
+assert(testFn.includes('const marker="/upstatus-354-beta6";'),"3.5.4-beta.6 backend path marker mismatch");
 assert(decodeHex(prodFn)===prodUser,"production embedded userscript does not match build output");
 assert(decodeHex(testFn)===testUser,"test embedded userscript does not match build output");
 checkSyntax(prodUser,"dist/upstatus.user.js");
-checkSyntax(testUser,"dist/upstatus-354-beta5.user.js");
+checkSyntax(testUser,"dist/upstatus-354-beta6.user.js");
 const bridgeMarker="s.textContent=`";
 const bridgeStart=testUser.indexOf(bridgeMarker);
 assert(bridgeStart>=0,"Sale Smartly page bridge must be present");
@@ -176,7 +176,7 @@ assert((testUser.match(/location\.reload\(\)/g)||[]).length===1,"Only the explic
 assert(!prodFn.match(/lucca|ycaro/i),"production backend contains removed guest identities");
 assert(!testFn.match(/lucca|ycaro/i),"TEST backend contains removed guest identities");
 assert(!prodUser.match(/lucca|ycaro|icaro|luca/i),"production userscript contains removed guest UI");
-assert(!testUser.replace("https://raw.githubusercontent.com/Reekyi/UpStatus/beta/3.5.4-beta.5-team-chat-repository/release-beta.json","").match(/lucca|ycaro|icaro|luca/i),"Beta 3 userscript contains removed guest UI outside its beta manifest branch URL");
+assert(!testUser.replace("https://raw.githubusercontent.com/Reekyi/UpStatus/beta/3.5.4-beta.6-team-chat-repository/release-beta.json","").match(/lucca|ycaro|icaro|luca/i),"Beta 3 userscript contains removed guest UI outside its beta manifest branch URL");
 assert(testFn.includes('if(!["Ricardo","Lohan","Guilherme"].includes(name))return null;'),"TEST account lookup must allow only the three current members");
 assert(testFn.includes("needsSetup:!!a&&!a.password_hash"),"Removed accounts must not be offered password setup");
 assert(prodFn.includes("async function contextName(req:Request)")&&prodFn.includes("const ctx=await contextName(req);"),"production backend must resolve authenticated session context");
@@ -184,8 +184,8 @@ assert(testFn.includes("async function contextName(req:Request)")&&testFn.includ
 assert(testFn.includes("if(!name||![\"Ricardo\",\"Lohan\",\"Guilherme\"].includes(name))return null;"),"TEST session context must reject non-allowlisted accounts");
 assert(testFn.includes('.in("name",["Ricardo","Lohan","Guilherme"])'),"TEST status and health payloads must expose only the active team");
 assert(testFn.includes('filter((m:any)=>["Ricardo","Lohan","Guilherme","Sistema"].includes(String(m.user_name)))'),"TEST chat history must exclude removed identities");
-assert(testUser.includes("var CLOUD_SERVER='https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-354-beta5';"),"3.5.4-beta.5 API must use its dedicated live integration function");
-assert(testUser.includes("raw.githubusercontent.com/Reekyi/UpStatus/beta/3.5.4-beta.5-team-chat-repository/release-beta.json"),"3.5.4-beta.5 updater must read its own branch manifest");
+assert(testUser.includes("var CLOUD_SERVER='https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-354-beta6';"),"3.5.4-beta.6 API must use its dedicated live integration function");
+assert(testUser.includes("raw.githubusercontent.com/Reekyi/UpStatus/beta/3.5.4-beta.6-team-chat-repository/release-beta.json"),"3.5.4-beta.6 updater must read its own branch manifest");
 assert(testUser.includes('var remotePreRelease=String(manifest.preRelease||\'\').trim();'),"updater must compare full prerelease versions");
 
 for(const artifact of [prodUser,testUser]){
@@ -329,7 +329,7 @@ assert(testFn.includes("normalizeRepositoryUrl")&&testFn.includes('!["http:","ht
 assert(testUser.includes("upstatus-sale-library-trigger")&&testUser.includes("Biblioteca de mensagens e links")&&testUser.includes('[["all","Todos"],["personal","Pessoal"],["links","Links"]]'),"Sale Smartly customer chat must have Todos, Pessoal and Links repository tabs");
 assert(testUser.includes('class="up-chat-repository"')&&testUser.includes('title="Repositório de textos e links (Shift+X)"'),"UpStatus team chat must expose a separate text-repository button beside the media library");
 assert(testUser.includes("repositoryBtn=chat.querySelector('.up-chat-repository')")&&testUser.includes("upStatusSaleLibraryOpen();"),"Team-chat repository button must open the existing shared text/link repository UI");
-assert(testUser.includes("chatRepositoryShortcutBound")&&testUser.includes("toLowerCase()!=='x'")&&testUser.includes("e.shiftKey")&&testUser.includes("chat.classList.contains('hidden')"),"Shift+X must open the repository only while the UpStatus team chat is open");
+assert(testUser.includes("chatRepositoryShortcutBound")&&testUser.includes("toLowerCase()!=='x'")&&testUser.includes("e.shiftKey")&&testUser.includes("chat.classList.contains('hidden')"),"Shift+X must open the repository globally when the logged-in UpStatus page has focus");
 assert(testUser.includes("upStatusSaleShowEmptyImageRemovalDialog")&&testUser.includes("upstatus-sale-empty-image-remove-dialog"),"Right-clicking the waiting-screen artwork must open the custom removal dialog");
 assert(testUser.includes("type='checkbox'")&&testUser.includes("Também apagar meu texto personalizado"),"Waiting-screen removal dialog must offer an optional checkbox to reset the custom caption");
 assert(testUser.includes("upStatusSaleResetEmptyCaption")&&testUser.includes("localStorage.removeItem('upstatus.emptyStateMessage.v1')")&&testUser.includes("Tome um chá! Faça uma pausa."),"Confirming the optional caption reset must clear the saved invisible/custom text and restore the default waiting message");
@@ -339,4 +339,4 @@ assert(testUser.includes("upStatusSaleLibraryEditor")&&testUser.includes("upStat
 assert(testUser.includes("upStatusSaleLibraryWatchSentLinks")&&testUser.includes('"/api/repository/auto-link"'),"Only outgoing links detected in the native chat composer should be automatically saved");
 assert(testUser.includes("upstatus-beta2-agenda-viewport-layout")&&testUser.includes("position:fixed!important")&&testUser.includes("min-height:0!important"),"Beta Accepted 3.5.3 agenda layout must fit the viewport without minimum-height overflow");
 assert(testUser.includes("flex-direction:row!important"),"Beta Accepted agenda title header must stay horizontal");
-console.log("Validation OK: PROD "+stableVersion+" / TEST "+testVersion+" (3.5.3 stable; 3.5.4-beta.5 live-data candidate)");
+console.log("Validation OK: PROD "+stableVersion+" / TEST "+testVersion+" (3.5.3 stable; 3.5.4-beta.6 live-data candidate)");
