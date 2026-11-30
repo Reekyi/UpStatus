@@ -185,7 +185,7 @@ assert(testFn.includes("if(!name||![\"Ricardo\",\"Lohan\",\"Guilherme\"].include
 assert(testFn.includes('.in("name",["Ricardo","Lohan","Guilherme"])'),"TEST status and health payloads must expose only the active team");
 assert(testFn.includes('filter((m:any)=>["Ricardo","Lohan","Guilherme","Sistema"].includes(String(m.user_name)))'),"TEST chat history must exclude removed identities");
 assert(testUser.includes("var CLOUD_SERVER='https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-354-beta4';"),"3.5.4-beta.4 API must use its dedicated live integration function");
-assert(testUser.includes("raw.githubusercontent.com/Reekyi/UpStatus/beta/3.5.4-beta.4-agenda-reason-chat-library/release-beta.json"),"3.5.4-beta.4 updater must read its own branch manifest");
+assert(testUser.includes("raw.githubusercontent.com/Reekyi/UpStatus/beta/3.5.4-beta.4-library-button-fix/release-beta.json"),"3.5.4-beta.4 updater must read its own branch manifest");
 assert(testUser.includes('var remotePreRelease=String(manifest.preRelease||\'\').trim();'),"updater must compare full prerelease versions");
 
 for(const artifact of [prodUser,testUser]){
