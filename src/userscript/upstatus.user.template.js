@@ -1328,7 +1328,7 @@ function chatLinkCompactDisplay(rawUrl){
 function requestPublicChatLinkTitle(url,callback){
   var parsed;try{parsed=new URL(url);}catch(_){callback('');return;}
   if(parsed.protocol!=='https:'&&parsed.protocol!=='http:'){callback('');return;}
-  var host=parsed.hostname.toLowerCase().replace(/\\.$/,'');
+  var host=parsed.hostname.toLowerCase().replace(/\.$/,'');
   if(parsed.username||parsed.password||!host.includes('.')||host==='localhost'||host.endsWith('.localhost')||host.endsWith('.local')||host.endsWith('.internal')||host.endsWith('.test')||host.endsWith('.invalid')||host.endsWith('.example')||/^[0-9.]+$/.test(host)||host.includes(':')){
     callback(chatLinkFallbackTitle(parsed.href));return;
   }
