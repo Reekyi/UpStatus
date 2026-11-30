@@ -19,7 +19,11 @@
 - Não foi aplicada migration nova, nem alterados RLS/grants, Storage, canais Realtime ou rotinas de polling. A tabela `public.upstatus_saved_items` já existe nos dois ambientes com as colunas esperadas.
 - O salvamento automático adiciona apenas a gravação em lote dos links de mensagens: até cinco links por mensagem numa única chamada. Não adiciona log de sucesso ou nova assinatura Realtime.
 - O consumo atual das cotas Supabase não pôde ser lido pelas ferramentas conectadas. Último snapshot histórico (27/11): Log Ingestion 53% (0,53/1 GB), Egress 11,2%, DB 7,6%, Storage 0%, Log Query 1,37%. Não tratar como leitura atual.
-- Runtime de Production e hash serão registrados após o deploy e a verificação final dos endpoints.
+- Implantação oficial: Supabase Production upstatus v9 ACTIVE, verify_jwt=false, source hash 8683116eb3f13d64fbd9506b0c8bc63c32d38729da36c75902ae7fb99d3bd609. /health e /api/update-info retornam 3.5.4; /api/members mantém a allowlist Ricardo/Lohan/Guilherme; /api/me sem sessão retorna estado não autenticado.
+- O GET público do instalador confirmou @version 3.5.4, namespace upseller e @updateURL na rota oficial. Instalador: https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js
+- PR #198 mesclada em master como 588de5dfb9317500877a656355452abbef0fa7d0; GitHub Actions master #2479 passou.
+- A função separada Beta 7 upstatus-354-beta7 v2 ACTIVE permanece como referência de comparação/rollback com hash 9a786e332aa8980ec4edba4bd9535856c82daa6d7462bd55ccbb4bfdb91eff8a; a instalação oficial aponta somente para upstatus.
+- O consumo atual das cotas Supabase não pôde ser lido. Último snapshot histórico (27/11): Log Ingestion 53% (0,53/1 GB), Egress 11,2%, DB 7,6%, Storage 0%, Log Query 1,37%. Não tratar como leitura atual. Nenhuma migration nova foi executada nesta promoção.
 
 ## 3.5.4-beta.7 (2026-11-30, repository behavior fixes and live team data)
 
@@ -32,7 +36,7 @@
 - Nenhuma migration nova, tabela, canal Realtime, polling adicional, Storage ou log de sucesso foi incluído. A tabela de repositório já existe no banco de Production com RLS.
 - Branch: `beta/3.5.4-beta.7-library-toggle-public-links-live-roster`, derivada da Beta 6; PR #198 permanece Draft. GitHub Actions #2458 passou no commit inicial `3ffd3c597e133ab72ae1157ad2d786c773835d38`; #2470 passou no código final `39876ef2e0c0bd6fce36e5d156d3e2e198fa5af8`.
 - Função isolada `upstatus-354-beta7` implantada no projeto Production: deployment v2 ACTIVE, `verify_jwt=false`, hash `9a786e332aa8980ec4edba4bd9535856c82daa6d7462bd55ccbb4bfdb91eff8a`. O v2 limita links públicos ao chat interno da equipe; links capturados nas conversas nativas com clientes continuam pessoais por padrão. `/health` e `/api/update-info` confirmam `3.5.4-beta.7`; `/api/me` sem token retorna `authenticated:false`; o GET do instalador público foi verificado. Instalador: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-354-beta7/upstatus.user.js`.
-- A implantação ocorreu após autorização explícita de Ricardo. A função oficial `upstatus` v8 e o instalador estável 3.5.3 permanecem intocados. Beta 6 continua ativa apenas em Staging.
+- A implantação inicial Beta 7 ocorreu após autorização explícita de Ricardo. Naquele ponto, a função oficial upstatus v8 / 3.5.3 permaneceu intacta. Depois do aceite manual explícito de Ricardo, PR #198 promoveu o mesmo código para a versão estável 3.5.4, publicada em upstatus v9. Beta 6 continua ativa apenas em Staging.
 
 ## 3.5.4-beta.6 (2026-11-30, repository polish and automatic links)
 
