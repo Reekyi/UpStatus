@@ -218,3 +218,11 @@ Log ingestion is the current pressure point: nearly half of its monthly allowanc
 - Regression assertion added to `scripts/validate.mjs`.
 - Candidate 3.5.3-beta.1 is isolated in Staging at function `upstatus-353-beta1`; no production function, schema, or data was changed as part of beta validation.
 - Beta validation uses a unique userscript namespace/prefix, Staging Realtime topic and Staging project only.
+
+
+### Beta runtime verification (2026-11-30)
+- Staging project `akbgmmpnnpwcwgcfrltw`, function `upstatus-353-beta1`, deployment v1 ACTIVE, source hash `8b59e5a92d4d7a9e3adb1d80c31cf33458cd89c8779eb7cddc6126d26b12262a`.
+- `/health` verified `3.5.3-beta.1`; `/api/update-info` verified the matching beta; the served userscript header verified `@version 3.5.3-beta.1`, namespace `upseller-test`, and the API base pointed to the same Staging function.
+- Unauthenticated `/api/agenda` returned HTTP 401 (expected authentication gate), not 404, confirming the agenda route exists at the beta API endpoint.
+- GitHub Actions validation PR #190 passed (run #2384). No migration or production deployment was performed.
+- Supabase quota usage could not be live-read; only a small, bounded set of smoke requests was made. The last known production snapshot remains historical.
