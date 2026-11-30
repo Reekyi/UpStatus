@@ -14,8 +14,9 @@
 ## Estado atual verificado em 30/11/2026
 - Versão oficial: 3.5.3, confirmada no runtime de produção upstatus deployment v8.
 - Release estável: release.json em master com version=3.5.3 e preRelease vazio; instalador oficial: https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js.
-- Beta ativa em teste: 3.5.4-beta.1, branch beta/3.5.4-beta.1-agenda-automation-permissions; runtime upstatus-354-beta1 deployment v1 ACTIVE no projeto de produção, hash 6d446a490b82ebd1531f09d64dfbe9332019ac502c8fe037e9d53ffd7f6d586b. Instalador: https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-354-beta1/upstatus.user.js. Aceite manual ainda pendente.
-- Próxima beta, caso 3.5.4-beta.1 seja rejeitada: 3.5.4-beta.2. Nunca reutilize números.
+- Beta 3.5.4-beta.1 supersedida/rejeitada para o ajuste visual: branch beta/3.5.4-beta.1-agenda-automation-permissions; runtime upstatus-354-beta1 deployment v1 ACTIVE permanece preservado, hash 6d446a490b82ebd1531f09d64dfbe9332019ac502c8fe037e9d53ffd7f6d586b. A regra CSS do Modo Claro forçava display:inline-flex!important nos botões de áudio/compartilhamento sem respeitar .hidden.
+- Candidata em desenvolvimento: 3.5.4-beta.2, branch beta/3.5.4-beta.2-light-theme-hidden-controls. O runtime separado upstatus-354-beta2 ainda não foi implantado. Installer planejado: https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-354-beta2/upstatus.user.js.
+- Se a 3.5.4-beta.2 for rejeitada, próxima beta será 3.5.4-beta.3. Nunca reutilize números.
 - Função de comparação/rollback preservada: upstatus-353-beta2 deployment v1 ACTIVE, namespace upseller-test, prefixo upstatus_353_beta2_.
 - Merge de promoção estável: PR #191, commit 7380472327d44ab4951bec12ee04b06445934250; runtime upstatus deployment v8 ACTIVE.
 - Produção e Staging observados como ACTIVE_HEALTHY; refs mvjqunhjxkbfcrxkjtgf e akbgmmpnnpwcwgcfrltw.
