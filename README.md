@@ -7,12 +7,12 @@ For every new AI-assisted task, first read [`AGENTS.md`](AGENTS.md), then [`docs
 ## Current release checkpoint
 
 - Current official production version: **3.5.3**, runtime verified on 2026-11-30; production Edge Function `upstatus` deployment v8, ACTIVE.
-- No beta candidate is awaiting acceptance. The accepted `3.5.3-beta.2` test function `upstatus-353-beta2` remains ACTIVE (deployment v1) as a comparison/rollback reference; it is no longer the active release candidate.
-- Stable 3.5.3 includes Sale Smartly native status synchronization, the official live team agenda, corrected API routing to `upstatus`, and viewport-responsive agenda layout.
+- Active candidate: 3.5.4-beta.1, branch beta/3.5.4-beta.1-agenda-automation-permissions, deployed as separate live-data function upstatus-354-beta1 (v1 ACTIVE). Manual acceptance is pending.
+- Stable 3.5.3 includes Sale Smartly native status synchronization, the official live team agenda, corrected API routing to upstatus, and viewport-responsive agenda layout. Beta 3.5.4-beta.1 adds open team editing for training/Aulão, Ricardo's cross-member lunch administration, and explicit failure tracking/retry for native Sale Smartly agenda transitions.
 - Legacy `3.5.1-beta.2` function `upstatus-351-test` remains ACTIVE for traceability. The accepted 3.5.3 beta used namespace `upseller-test` and local prefix `upstatus_353_beta2_`.
 - Existing production Beta 5 `upstatus-test` remains ACTIVE at deployment v4, `3.5.0-beta.5`. It is not overwritten.
 - The official 3.5.3 installer is `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`. Installations from 3.4.7 onward are covered by updater version-comparison regression tests.
-- The remaining non-agenda light-theme call-control adjustments are intentionally deferred; they are not represented as fixed in 3.5.3.
+- Beta 3.5.4-beta.1 additionally hides the unwanted floating mini call controls unless the local user has actually joined a voice call; this remains a beta change pending acceptance.
 - This checkpoint was verified against GitHub and the production runtime on 2026-11-30.
 
 ## Supabase environments

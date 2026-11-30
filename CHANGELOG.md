@@ -1,3 +1,20 @@
+## 3.5.4-beta.1 (2026-11-30, agenda automation and permissions)
+
+### Corrigido e melhorado
+- Remove os controles flutuantes de microfone/compartilhamento quando não há uma chamada local realmente ativa; aplica a regra em temas claro e escuro.
+- Libera treinamentos diários e responsável pelo Aulão para edição por Ricardo, Guilherme e Lohan.
+- Mantém cada membro limitado ao próprio almoço; Ricardo pode editar o almoço de qualquer membro.
+- Confirma a troca de status por meio da Store nativa do Sale Smartly. A automação não força um patch local de status para simular sucesso.
+- Na entrada e no fim de cada almoço, tenta pausar a fila como Ocupado/Almoçando e restaurá-la para Online.
+- Se a sessão correta do Sale Smartly não estiver aberta, a conta ativa não corresponder ao membro ou a fila recusar a ação, a falha fica registrada no estado JSONB existente e aparece como um indicador vermelho "!" ao lado da versão do membro.
+- Falhas são tentadas novamente a cada 60 segundos enquanto a sessão correspondente estiver disponível; foco/retorno à aba e reconexão também disparam reconciliação.
+
+### Limites conhecidos
+- A mudança nativa exige que o Sale Smartly esteja aberto, conectado e autenticado na conta do membro correspondente. O servidor não consegue alterar a fila de um navegador fechado.
+- Runtime beta: função upstatus-354-beta1 deployment v1 ACTIVE, source hash 6d446a490b82ebd1531f09d64dfbe9332019ac502c8fe037e9d53ffd7f6d586b, no projeto de produção. /health e /api/update-info confirmaram 3.5.4-beta.1; o userscript servido confirmou namespace upseller-test, rota e prefixo beta. /api/agenda e /api/agenda/failures sem sessão retornaram 401, o gate de autenticação esperado. A função estável upstatus v8 permanece intacta.
+- Validação GitHub Actions PR #2404 passou. Não há migration, alteração de schema ou limpeza de dados. Falhas usam team-agenda-runtime-v1, o registro JSONB já existente; a leitura pós-deploy confirmou que a agenda oficial e o runtime não foram alterados pelo deploy.
+- Quotas Supabase atuais não puderam ser consultadas por ferramenta conectada; o último snapshot conhecido é histórico (27/11/2026, Log Ingestion 53%).
+
 ## 3.5.3 (2026-11-30, official stable release)
 
 ### Corrigido
