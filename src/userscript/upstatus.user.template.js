@@ -3050,20 +3050,21 @@ function chatAvatarPresence(name){
       });
     }
   }
-  function upStatusSaveAutoLinks(links){
+  function upStatusSaveAutoLinks(links,visibility){
     if(!token||!member||!Array.isArray(links)||!links.length)return;
+    var targetVisibility=visibility==="public"?"public":"private";
     var unique=Array.from(new Set(links)).slice(0,5);
     Promise.all(unique.map(function(url){
       return new Promise(function(resolve){
         requestPublicChatLinkTitle(url,function(title){resolve({url:url,title:title||chatLinkFallbackTitle(url)});});
       });
     })).then(function(items){
-      if(items.length)api('POST','/api/repository/auto-link',{links:items}).catch(function(){});
+      if(items.length)api('POST','/api/repository/auto-link',{links:items,visibility:targetVisibility}).catch(function(){});
     }).catch(function(){});
   }
   function upStatusSaveTeamChatLinks(text){
     if(!token||!member)return;
-    upStatusSaveAutoLinks(upStatusSaleLibraryExtractLinks(text));
+    upStatusSaveAutoLinks(upStatusSaleLibraryExtractLinks(text),"public");
   }
   function sendChat(){
     if(mediaRecorder&&mediaRecorder.state==='recording'){stopAudioRecording(true);return;}
@@ -4377,7 +4378,7 @@ function chatAvatarPresence(name){
         var current=upStatusSaleLibraryComposerText(composer);
         if(!current||links.some(function(link){return original.indexOf(link)>=0&&current.indexOf(link)<0;})){
           saved=true;
-          upStatusSaveAutoLinks(links);
+          upStatusSaveAutoLinks(links,"private");
         }
       },delay);
     });
