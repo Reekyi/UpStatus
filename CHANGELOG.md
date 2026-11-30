@@ -1,3 +1,15 @@
+## 3.5.4-beta.7 (2026-11-30, repository behavior fixes and live team data)
+
+- Shift+X passa a alternar a biblioteca: a primeira combinação abre e a segunda fecha, inclusive quando o foco está na busca/editor do repositório. O listener de Escape é removido ao fechar.
+- Corrige o alinhamento dos previews de links: o cartão deixa de aplicar uma segunda margem de 35px, acompanhando o alinhamento do conteúdo.
+- Corrige o modo claro do botão do repositório no Chat da equipe e define explicitamente fundo branco, texto escuro e color-scheme claro para a busca.
+- Links capturados automaticamente após o envio no Chat da equipe passam a ser públicos. Se o mesmo link automático existente ainda estiver pessoal, ele é promovido a público quando enviado novamente. Itens manuais e demais links pessoais não são alterados.
+- Mantém a consulta de metadados no navegador. Acrescenta origens comuns aos metadados `@connect` e preserva `@connect *`; a concessão persistente de permissões continua sendo controlada pelo Tampermonkey, não pelo userscript.
+- A comparação Beta 5/Beta 6 confirmou que as rotas de status/perfis e a lógica cliente de presença/avatares não foram removidas. O desaparecimento no Beta 6 é explicado pelo uso de Staging, que não contém as fotos e os dados de presença reais. Beta 7 conserva esses handlers e usa uma função de teste separada no projeto de Production para interoperar com os dados reais.
+- Nenhuma migration nova, tabela, canal Realtime, polling adicional, Storage ou log de sucesso foi incluído. A tabela de repositório já existe no banco de Production com RLS.
+- Branch: `beta/3.5.4-beta.7-library-toggle-public-links-live-roster`, derivada da Beta 6. PR e validação automatizada pendentes neste registro.
+- A função isolada `upstatus-354-beta7` ainda não foi implantada. O deploy no projeto Production só poderá ocorrer após autorização explícita de Ricardo para testar dados reais; a função oficial `upstatus` v8 e o instalador estável 3.5.3 permanecem intocados.
+
 ## 3.5.4-beta.6 (2026-11-30, repository polish and automatic links)
 
 - Corrige a paleta do repositório para acompanhar os temas claro/escuro do UpStatus, inclusive quando o tema muda com o modal aberto.
