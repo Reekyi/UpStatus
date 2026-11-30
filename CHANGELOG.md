@@ -1,3 +1,18 @@
+## 3.5.4-beta.6 (2026-11-30, repository polish and automatic links)
+
+- Corrige a paleta do repositório para acompanhar os temas claro/escuro do UpStatus, inclusive quando o tema muda com o modal aberto.
+- Move Shift+X para um listener global da página autenticada do UpStatus. O atalho também abre o repositório na tela de espera, fora do Chat da equipe, e ignora outros campos editáveis e documentos sem foco.
+- Mensagens enviadas no Chat da equipe agora salvam automaticamente até cinco links, somente depois de o servidor confirmar a criação da mensagem. Links enviados no chat nativo do Sale Smartly continuam sendo capturados.
+- Os links mostram favicon, título da página quando acessível e fallback útil (por exemplo Google, Planilha Google ou Planilha DingTalk). A lista do repositório usa host/caminho compacto; abrir/copy continua usando a URL integral.
+- A busca de título é feita no navegador, de forma anônima e sem query string/fragmento. O backend apenas sanitiza e persiste o título recebido; não faz fetch para URLs de usuário. Links automáticos continuam pessoais por padrão.
+- Uma chamada em lote de até cinco links por mensagem substitui as chamadas individuais. Sem polling, Realtime novo, Storage, migrations de Production ou novos logs de sucesso.
+- Branch: `beta/3.5.4-beta.6-library-polish-auto-links`; PR #197 Draft. GitHub Actions #2451 passou.
+- Runtime isolado implantado somente no Supabase Staging (`akbgmmpnnpwcwgcfrltw`): `upstatus-354-beta6` deployment v1 ACTIVE, verify_jwt=false, hash `bebe708dc012b7c405e8fb7953c3fb52062a23095c0dc22876a3e5fa4c4a6464`. `/health` e `/api/update-info` confirmam 3.5.4-beta.6; o payload instalado foi comparado e contém os recursos desta beta.
+- A tabela `public.upstatus_saved_items` foi criada apenas no Staging pela migration `20261130192944 create_upstatus_saved_items_beta6_staging`. RLS ativo; anon/authenticated sem SELECT; service_role com acesso. Tabela vazia após a migration. Nenhuma migration foi aplicada em Production.
+- Instalador Beta 6 (Staging): `https://akbgmmpnnpwcwgcfrltw.supabase.co/functions/v1/upstatus-354-beta6/upstatus.user.js`.
+- Production permanece na versão oficial 3.5.3, função `upstatus` v8 ACTIVE, sem deploy desta beta. Teste manual de Ricardo ainda pendente; não promover sem aprovação explícita.
+- Banco Staging medido após a migration: 13,293,235 bytes. A quota mensal de Log Ingestion não pôde ser lida pelas ferramentas disponíveis; não afirmar que o consumo está abaixo do limite sem uma leitura atual.
+
 ## 3.5.4-beta.5 (2026-11-30, team-chat repository and waiting-screen reset)
 
 - Adds a dedicated text/link repository button to the UpStatus internal team-chat header, beside the separate media-library button. Shift+X opens it only while the team chat is open.
