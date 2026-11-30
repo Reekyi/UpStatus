@@ -6,8 +6,9 @@ For every new AI-assisted task, first read [`AGENTS.md`](AGENTS.md), then [`docs
 
 ## Current release checkpoint
 
-- Current official production version: **3.5.0**. The approved stable release **3.5.2** is being promoted from branch `release/3.5.2-agenda-status-mirror`.
-- The accepted Beta 2 implementation is merged into `master`; the official runtime remains 3.5.0 until the production workflow completes.
+- Current official production version: **3.5.2**, runtime verified on 2026-11-30.
+- Active candidate: **3.5.3-beta.2**, isolated Edge Function `upstatus-353-beta2` in the existing production project to test against live agenda data; stable `upstatus` is not overwritten.
+- Stable 3.5.2 includes the Sale Smartly native status synchronization and team agenda. The 3.5.3 beta corrects the API route and responsive agenda viewport.
 - Dedicated Beta 2 regression function `upstatus-351-test` remains ACTIVE in project `mvjqunhjxkbfcrxkjtgf`, deployment v1, version `3.5.1-beta.2`. It shares live team data but uses namespace `upseller-test` and local prefix `upstatus_351_beta2_`.
 - Existing production Beta 5 `upstatus-test` remains ACTIVE at deployment v4, `3.5.0-beta.5`. It is not overwritten.
 - The intended 3.5.2 official installer is `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`. Installations from 3.4.7 onward are covered by updater version-comparison regression tests.
