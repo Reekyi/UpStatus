@@ -13,14 +13,15 @@
 
 ## Estado atual verificado em 30/11/2026
 
-- Versão oficial: 3.5.3. Production `upstatus` v8 ACTIVE, preservada.
-- Candidata: **3.5.4-beta.6**, branch `beta/3.5.4-beta.6-library-polish-auto-links`, PR #197 Draft. GitHub Actions #2451 passou.
-- Deploy exclusivamente em Staging `akbgmmpnnpwcwgcfrltw`: função `upstatus-354-beta6` v1 ACTIVE, hash `bebe708dc012b7c405e8fb7953c3fb52062a23095c0dc22876a3e5fa4c4a6464`.
-- Instalador de teste: https://akbgmmpnnpwcwgcfrltw.supabase.co/functions/v1/upstatus-354-beta6/upstatus.user.js
-- Recursos Beta 6: biblioteca clara/escura, Shift+X global na página autenticada, auto-save em lote dos links enviados no Chat da equipe e títulos/favicons/URLs compactas no chat e no repositório.
-- Migration `20261130192944 create_upstatus_saved_items_beta6_staging` aplicada somente no Staging. RLS ativo; anon/authenticated sem leitura; service_role autorizado. Nenhuma migration/deploy desta beta em Production.
-- Teste manual no navegador ainda pendente. Não promover ou mesclar para estável sem aprovação explícita de Ricardo.
-- Quota mensal de Log Ingestion não pôde ser verificada nesta sessão. O snapshot histórico de 27/11/2026 indicava 53%; trate isso apenas como histórico.
+- Versão oficial: **3.5.3**. Production `upstatus` v8 ACTIVE, preservada.
+- Beta 6: função `upstatus-354-beta6` v1 ACTIVE somente em Staging, hash `bebe708dc012b7c405e8fb7953c3fb52062a23095c0dc22876a3e5fa4c4a6464`. A tabela `public.upstatus_saved_items` existe nos dois projetos, com RLS habilitado.
+- Candidata em desenvolvimento: **3.5.4-beta.7**, branch `beta/3.5.4-beta.7-library-toggle-public-links-live-roster`, criada sobre o HEAD Beta 6 `f02fddbf632902c776d66b9bb041f93967415140`.
+- Escopo: Shift+X abre/fecha a biblioteca; corrige margem duplicada nos previews; botão e busca do repositório recebem estilos explícitos no modo claro; links enviados no Chat da equipe são públicos; reenvio promove auto-links pessoais existentes para público.
+- A investigação confirmou que os handlers de status/perfis e a lógica cliente de presença/avatares são iguais entre Beta 5 e Beta 6. A diferença é o ambiente: Beta 6 usa Staging, que não possui fotos de perfil e dados reais da equipe. Beta 7 está configurada para usar uma nova função isolada `upstatus-354-beta7` no projeto Production, mantendo namespace e prefixo local próprios.
+- **A função Beta 7 não foi implantada.** O deploy no projeto Production compartilha o banco real da equipe e exige autorização explícita de Ricardo. A função oficial `upstatus` v8 não pode ser modificada.
+- Nenhuma migration nova está prevista; não duplicar a tabela existente nem alterar RLS.
+- Quota mensal atual não foi disponibilizada pelas ferramentas. O último snapshot histórico (27/11/2026) indicava Log Ingestion em 53%; não trate esse valor como atual.
+- PR e execução de validação da Beta 7 ainda serão registrados após criação e execução do CI. Não mesclar nem promover para estável sem aprovação explícita.
 
 ## Checkpoint histórico de 27/11/2026 (não usar como estado atual)
 - Oficial até a última verificação: **3.5.0**; a promoção estável aprovada para **3.5.2** aguarda a execução/verificação do workflow de produção.
