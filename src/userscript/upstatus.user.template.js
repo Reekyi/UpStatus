@@ -1127,7 +1127,7 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
   }
   function openUpdate(url){
     var target=String(url||UPDATE_URL).trim();
-    if(!/^https:\/\/(?:mvjqunhjxkbfcrxkjtgf|akbgmmpnnpwcwgcfrltw)\.supabase\.co\/functions\/v1\/(?:upstatus|upstatus-test|upstatus-351-test|upstatus-353-beta2|upstatus-354-beta1|upstatus-354-beta2)\/upstatus\.user\.js$/.test(target))target=UPDATE_URL;
+    if(!/^https:\/\/(?:mvjqunhjxkbfcrxkjtgf|akbgmmpnnpwcwgcfrltw)\.supabase\.co\/functions\/v1\/(?:upstatus|upstatus-test|upstatus-351-test|upstatus-353-beta2|upstatus-354-beta1|upstatus-354-beta2|upstatus-354-beta3)\/upstatus\.user\.js$/.test(target))target=UPDATE_URL;
     try{
       if(typeof GM_openInTab==='function'){
         var updateTab=GM_openInTab(target,{active:true,insert:true,setParent:true});
@@ -4244,13 +4244,14 @@ function chatAvatarPresence(name){
       if(e.key!=="Enter"||e.shiftKey||e.isComposing)return;
       var panel=upStatusSaleChatPanel(),target=e.target;
       if(!panel||!target||!panel.contains(target)||target.closest("#upstatus-root"))return;
-      if(!(target.matches("textarea,[contenteditable=true],[role=textbox]")))return;
-      upStatusSaleLibraryWatchSentLinks(target);
+      var composer=target&&target.closest?target.closest("textarea,[contenteditable=true],[role=textbox]"):null;
+      if(!composer||composer.closest("#upstatus-root"))return;
+      upStatusSaleLibraryWatchSentLinks(composer);
     },true);
     document.addEventListener("click",function(e){
-      var panel=upStatusSaleChatPanel(),target=e.target;
-      if(!panel||!target||!panel.contains(target)||target.closest("#upstatus-root"))return;
-      var button=target.closest("button,[role=button]");if(!button)return;
+      var panel=upStatusSaleChatPanel(),target=e.target,node=target&&target.nodeType===1?target:target&&target.parentElement;
+      if(!panel||!node||!panel.contains(node)||node.closest("#upstatus-root"))return;
+      var button=node.closest("button,[role=button]");if(!button)return;
       var composer=upStatusSaleLibraryFindComposer(panel);if(!composer)return;
       var cr=composer.getBoundingClientRect(),br=button.getBoundingClientRect();
       if(br.width<16||br.height<16||br.right<cr.right-100||br.top>cr.bottom+35||br.bottom<cr.top-35)return;
