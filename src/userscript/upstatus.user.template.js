@@ -4258,7 +4258,20 @@ function chatAvatarPresence(name){
       card.appendChild(top);
       var body=upStatusSaleLibraryEl("div","usl-content");
       if(item.kind==="link"){
-        var a=upStatusSaleLibraryEl("a","",item.url||item.content);a.href=item.url||item.content;a.target="_blank";a.rel="noopener noreferrer";body.appendChild(a);
+        var itemUrl=item.url||item.content,parsedLink=null;try{parsedLink=new URL(itemUrl);}catch(_){}
+        var prettyTitle=String(item.title||'').trim();
+        if(!prettyTitle||/^link enviado\s*[·-]/i.test(prettyTitle))prettyTitle=chatLinkFallbackTitle(itemUrl);
+        titleWrap.querySelector('.usl-cardtitle').textContent=prettyTitle;
+        var link=upStatusSaleLibraryEl("a","usl-link-preview");link.href=itemUrl;link.target="_blank";link.rel="noopener noreferrer";link.title=itemUrl;
+        if(parsedLink){
+          var favicon=document.createElement('img');favicon.className='usl-link-favicon';favicon.alt='';favicon.loading='lazy';favicon.referrerPolicy='no-referrer';
+          favicon.src='https://www.google.com/s2/favicons?domain='+encodeURIComponent(parsedLink.hostname)+'&sz=64';
+          favicon.onerror=function(){favicon.style.display='none';};
+          link.appendChild(favicon);
+        }
+        link.appendChild(upStatusSaleLibraryEl('span','usl-link-summary',chatLinkCompactDisplay(itemUrl)));
+        link.appendChild(upStatusSaleLibraryEl('span','usl-link-open','↗'));
+        body.appendChild(link);
       }else body.textContent=item.content;
       card.appendChild(body);
       var actions=upStatusSaleLibraryEl("div","usl-cardactions");
