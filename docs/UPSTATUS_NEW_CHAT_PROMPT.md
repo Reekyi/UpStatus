@@ -12,16 +12,18 @@
 6. Compare tudo com o protocolo. Informe divergências, não invente estado, não comece implementação antes de concluir a contextualização.
 
 ## Estado atual verificado em 30/11/2026
-- Versão oficial: **3.5.3**, confirmada no runtime de produção `upstatus` deployment v8.
-- Release estável: `release.json` em `master` com `version=3.5.3` e `preRelease` vazio; instalador oficial: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
-- Beta aguardando aprovação: **nenhuma**. A Beta 3.5.3-beta.2 foi aceita por Ricardo e promovida.
-- Função de comparação/rollback mantida: `upstatus-353-beta2` deployment v1 ACTIVE no projeto de produção; namespace `upseller-test`, prefixo `upstatus_353_beta2_`. Não é uma candidata pendente.
-- Próxima beta para trabalho independente: **3.5.4-beta.1**. Nunca reutilize números rejeitados.
-- Merge de promoção: PR #191, commit `7380472327d44ab4951bec12ee04b06445934250`. Validação GitHub Actions master #2395 passou.
-- Produção e Staging estavam `ACTIVE_HEALTHY` na verificação. Produção `mvjqunhjxkbfcrxkjtgf`; Staging `akbgmmpnnpwcwgcfrltw`.
-- Saúde em produção: `/health` retornou `ok:true` e `3.5.3`; `/api/update-info` retornou `3.5.3`; userscript servido confirmou `@version 3.5.3` e namespace `upseller`.
-- Consumo Supabase atual não pôde ser consultado por ferramenta conectada. Último snapshot informado em 27/11: Log Ingestion 0.53/1 GB (53%), Egress 0.56/5 GB, DB 38/500 MB, Storage 0/1 GB, Log Query 1.37/100 GB. Trate-o como histórico, não como leitura atual.
-- A implantação oficial foi feita diretamente pela integração Supabase após o caminho GitHub Actions/Supabase CLI ter retornado 403. O workflow foi atualizado para proteger a versão estável 3.5.3; o erro de autorização do caminho CLI permanece pendente.
+- Versão oficial: 3.5.3, confirmada no runtime de produção upstatus deployment v8.
+- Release estável: release.json em master com version=3.5.3 e preRelease vazio; instalador oficial: https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js.
+- Beta ativa em desenvolvimento: 3.5.4-beta.1, branch beta/3.5.4-beta.1-agenda-automation-permissions; runtime dedicado planejado: upstatus-354-beta1 no projeto de produção para compartilhar dados reais. Não tratar como publicada até confirmação do deployment.
+- Próxima beta, caso 3.5.4-beta.1 seja rejeitada: 3.5.4-beta.2. Nunca reutilize números.
+- Função de comparação/rollback preservada: upstatus-353-beta2 deployment v1 ACTIVE, namespace upseller-test, prefixo upstatus_353_beta2_.
+- Merge de promoção estável: PR #191, commit 7380472327d44ab4951bec12ee04b06445934250; runtime upstatus deployment v8 ACTIVE.
+- Produção e Staging observados como ACTIVE_HEALTHY; refs mvjqunhjxkbfcrxkjtgf e akbgmmpnnpwcwgcfrltw.
+- Produção é organização Free. O slug upstatus-354-beta1 foi verificado como ainda não existente durante a preparação.
+- Leitura somente de consulta dos dados oficiais: team-agenda-v1 mantém almoço dos três membros às 13h em 30/11, treinamento 11h para Lohan e Aulão semanal para Guilherme; team-agenda-runtime-v1 estava vazio.
+- Consumo Supabase atual não pôde ser consultado por ferramenta conectada. Último snapshot informado em 27/11: Log Ingestion 0.53/1 GB (53%), Egress 0.56/5 GB, DB 38/500 MB, Storage 0/1 GB, Log Query 1.37/100 GB. Trate como histórico.
+- O erro 403 do caminho GitHub Actions/Supabase CLI continua pendente; deployments beta anteriores foram feitos pela integração direta Supabase, sem mexer na função estável.
+- A automação depende da sessão Sale Smartly de cada membro aberta e autenticada. O servidor não consegue operar um navegador fechado.
 
 ## Checkpoint histórico de 27/11/2026 (não usar como estado atual)
 - Oficial até a última verificação: **3.5.0**; a promoção estável aprovada para **3.5.2** aguarda a execução/verificação do workflow de produção.
