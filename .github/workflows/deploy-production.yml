@@ -28,4 +28,4 @@ jobs:
         with:
           version: latest
       - name: Deploy PRODUCTION only
-        run: supabase functions deploy upstatus --project-ref "$SUPABASE_PROJECT_ID" --use-api
+        run: supabase functions deploy upstatus --remote="$SUPABASE_PROJECT_ID" --use-api --yes
