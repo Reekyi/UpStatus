@@ -2,7 +2,7 @@
 
 - Hotfix: robustly mount the text/link library trigger beside UpStatus's own chat-navigation button, with visible inline styles and a header MutationObserver to restore it if Sale Smartly replaces header contents.
 - No changes to agenda automation or repository backend/security logic. Beta 3 and earlier runtimes are preserved.
-- Isolated function slug: upstatus-354-beta4. Browser validation remains pending.
+- Isolated function slug: upstatus-354-beta4. Runtime deployed as upstatus-354-beta4 v1 ACTIVE, hash 5403aa397ca7a32bf59d73fb064e2948d983938ff6eb6d51f4b04611e5b1194a. GitHub Actions run #2424 passed. Browser validation remains pending.
 
 ## 3.5.4-beta.3 (2026-11-30, agenda reason and Sale Smartly library)
 
