@@ -12,7 +12,11 @@
 - Candidate runtime target: new function `upstatus-355-beta2` in Production project `mvjqunhjxkbfcrxkjtgf`. The official `upstatus` stable function v9 and its installer are not modified.
 - No schema migration, table change, data deletion, bucket policy change, additional polling loop, extra Realtime subscription, or new explicit per-request logs.
 - Beta1 is superseded because its Staging-only data silo prevented interoperability with stable team clients. Its existing Staging function/PR are retained for audit/rollback; it is not the current candidate.
-- Deployment and manual acceptance are pending. This is not an official release; stable promotion requires Ricardo's explicit approval.
+- Deployment: `upstatus-355-beta2` v1 is ACTIVE in Production project `mvjqunhjxkbfcrxkjtgf`, `verify_jwt=false`, source hash `b5920c5fe99aef4bc52c39de75fbd5942603e19de7877626504b45c2af81839a`.
+- Runtime smoke checks: `/health` and `/api/update-info` both returned `3.5.5-beta.2`; `/api/members` returned Ricardo, Lohan and Guilherme; unauthenticated `/api/me` correctly returned `authenticated:false`; installer metadata confirmed `@version 3.5.5-beta.2`, namespace `upseller-test`, and updater URL on the dedicated beta slug.
+- Production stable `upstatus` remains v9 ACTIVE with unchanged source hash `8683116eb3f13d64fbd9506b0c8bc63c32d38729da36c75902ae7fb99d3bd609`. No migration, table mutation or changes to stable installer were made.
+- GitHub Actions PR validation #2491 passed on commit `85346dabfaf7963331401e2f044e99d2f3ab29c4`; subsequent documentation-only commits also passed validation #2494 on `4dc0c68f80031c1f37b3d33efa08b1b8f7303a8a`. PR #200 remains Draft; manual browser acceptance is pending.
+- Beta remains a prerelease candidate, not an official release. Stable promotion requires Ricardo's explicit approval.
 
 ## 3.5.5-beta.1 (2026-12-01, SUPERSEDED: Staging isolation)
 
