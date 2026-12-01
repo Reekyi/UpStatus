@@ -8,7 +8,7 @@ const release=JSON.parse(fs.readFileSync(path.join(ROOT,"release.json"),"utf8"))
 const baseVersion=String(release.version||"").trim();
 const preRelease=String(release.preRelease||"").trim();
 if(!/^\d+\.\d+\.\d+$/.test(baseVersion))throw new Error("release.json: version must use X.Y.Z");
-const PROD_VERSION=preRelease?"3.5.0":baseVersion;
+const PROD_VERSION=baseVersion;
 const testRelease=JSON.parse(fs.readFileSync(path.join(ROOT,"release-beta.json"),"utf8"));
 const TEST_VERSION=String(testRelease.version||"").trim()+"-"+String(testRelease.preRelease||"").trim();
 if(TEST_VERSION!=="3.5.5-beta.2")throw new Error("release-beta.json must identify 3.5.5-beta.2");
@@ -17,7 +17,7 @@ const userTemplate=fs.readFileSync(path.join(ROOT,"src/userscript/upstatus.user.
 const serverTemplate=fs.readFileSync(path.join(ROOT,"src/server/index.template.ts"),"utf8");
 
 const PROD_PROJECT="mvjqunhjxkbfcrxkjtgf";
-// Beta 3.5.5-beta.2 uses a dedicated Production-project function for live-team interoperability; stable Production `upstatus` is never targeted.
+// The comparison beta remains on its dedicated function; stable Production continues to use the official upstatus slug.
 const TEST_PROJECT=PROD_PROJECT;
 const PROD_REALTIME_URL="https://mvjqunhjxkbfcrxkjtgf.supabase.co";
 const PROD_REALTIME_KEY="sb_publishable_4_dLUWGGqyPP0prupYq8Jw_DTLJ2FlQ";
@@ -54,7 +54,7 @@ function renderUser({version,test}){
   const realtimeUrl=test?TEST_REALTIME_URL:PROD_REALTIME_URL;
   const realtimeKey=test?TEST_REALTIME_KEY:PROD_REALTIME_KEY;
   // Beta API, Storage and Realtime use the live Production project through a dedicated function slug; stable `upstatus` remains untouched.
-  const updateUrl="https://"+project+".supabase.co/functions/v1/"+fn+"/upstatus.user.js";
+  const updateUrl=test?"https://"+project+".supabase.co/functions/v1/"+fn+"/upstatus.user.js":"https://"+project+".supabase.co/functions/v1/"+PROD_FUNCTION+"/upstatus.user.js";
   return render(userTemplate,{
     "__UPSTATUS_NAME__":name,
     "__UPSTATUS_NAMESPACE__":namespace,
