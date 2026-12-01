@@ -10,11 +10,12 @@ const sessionCache = new Map<string,{name:string,expiresAt:number,checkedAt:numb
 let membersCache:{at:number,data:Array<{name:string}>}|null=null;
 
 const VERSION = "__UPSTATUS_VERSION__";
+const PRESENCE_TTL_MS = 90_000;
 const USERSCRIPT_HEX = "__UPSTATUS_USERSCRIPT_HEX__";
 function userscriptText(){ const bytes=new Uint8Array(USERSCRIPT_HEX.length/2); for(let i=0;i<bytes.length;i++) bytes[i]=parseInt(USERSCRIPT_HEX.slice(i*2,i*2+2),16); return new TextDecoder().decode(bytes); }
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "content-type, x-upstatus-token, authorization, apikey",
+  "Access-Control-Allow-Headers": "content-type, x-upstatus-token, x-upstatus-version, authorization, apikey",
   "Access-Control-Allow-Methods": "GET,POST,DELETE,OPTIONS",
   "Cache-Control": "no-store"
 };
@@ -141,7 +142,7 @@ async function healthRoute(req:Request,name:string){
     status:x.status||"offline",
     version:x.client_version||"",
     seenAt:x.client_seen_at||null,
-    connected:!!x.client_seen_at&&(nowMs-Date.parse(x.client_seen_at)<15000)
+    connected:!!x.client_seen_at&&(nowMs-Date.parse(x.client_seen_at)<PRESENCE_TTL_MS)
   }));
 
   return response({
@@ -162,6 +163,11 @@ async function statusRoute(req:Request,name:string){
     const clientVersion=(req.headers.get("x-upstatus-version")||"").trim();
     const presenceUpdate:Record<string,unknown>={client_seen_at:now};
     if(clientVersion&&!clientVersion.includes("-"))presenceUpdate.client_version=clientVersion;
+    if(new URL(req.url).searchParams.get("heartbeat")==="1"){
+      const {error:heartbeatError}=await db.from("users").update(presenceUpdate).eq("name",name);
+      if(heartbeatError)throw heartbeatError;
+      return response({ok:true,seenAt:now});
+    }
     await db.from("users").update(presenceUpdate).eq("name",name);
     const {data,error}=await db.from("users").select("name,status,reason,updated_at,sync,client_version,client_seen_at").in("name",["Ricardo","Lohan","Guilherme"]).order("name");
     if(error)throw error;
