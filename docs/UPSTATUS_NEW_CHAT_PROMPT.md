@@ -14,11 +14,12 @@
 ## Estado atual verificado em 01/12/2026
 
 - Versão oficial: 3.5.4; Production `upstatus` v9 ACTIVE. Ainda não existe versão oficial 3.5.5.
-- Candidate: `3.5.5-beta.1`, branch `beta/3.5.5-beta.1-profile-upload-chat-button-endday`, new function `upstatus-355-beta1` in existing Staging. Não implantar em Production.
+- Candidate: `3.5.5-beta.1`, branch `beta/3.5.5-beta.1-profile-upload-chat-button-endday`, deployed as Staging function `upstatus-355-beta1` v1 ACTIVE (`verify_jwt=false`), source hash `eea6996254ae87ab91a1096836708fa95ec58ccbe6c6e1b2d13e023f522adccd`. Não implantar em Production.
 - Escopo: corrigir o contrato de upload de foto de perfil, alinhar o botão do repositório no cabeçalho nativo do Sale Smartly e antecipar Ausente para 17:55 (America/Sao_Paulo).
 - Production e Staging ACTIVE_HEALTHY. Staging possui os buckets existentes e atualmente zero registros em `upstatus_profiles`; testar foto apenas com conta de Staging.
 - Quota mensal do Supabase Free não pode ser consultada pelas ferramentas conectadas. A leitura histórica de Log Ingestion em 27/11 foi 53%, não atual. DB sizes medidos em 01/12: Production 27,449,011 bytes; Staging 13,653,683 bytes.
-- Não houve alteração em Production. A beta deve ser validada e aprovada por Ricardo antes de promoção estável.
+- Runtime `/health`, `/api/update-info` e cabeçalho do instalador confirmaram `3.5.5-beta.1` em Staging. GitHub Actions PR validation #2487 passou; PR #199 permanece Draft. Teste manual por Ricardo ainda pendente.
+- Production `upstatus` v9 continua ACTIVE, hash `8683116e...`, sem alteração. A beta ainda não é versão oficial e não pode ser promovida sem aprovação explícita.
 
 ## Estado anterior verificado em 30/11/2026
 
