@@ -1,3 +1,10 @@
+## 3.5.6 (2026-12-01, stable promotion)
+- Promotes the manually accepted 3.5.6-beta.1 background-session guard to the official stable installer and `upstatus` function.
+- Preserves Web Worker presence heartbeat, resume recovery, Sale Smartly identity guard, 90-second presence tolerance, and 180-second remote command acknowledgement.
+- Adds backend-enforced repository administration for Ricardo only, using his immutable Production database user ID plus a server-only permission flag; other users retain creator-only edit/delete access.
+- Keeps `upstatus-356-beta1` deployed as a rollback/comparison reference.
+- Production schema migration required for the dedicated permission flag; no user data deletion or new Realtime subscription.
+
 ## 3.5.6-beta.1 (2026-12-01, deployed beta candidate)
 
 - Adds a Web Worker heartbeat for authenticated UpStatus presence and resume recovery for queued remote status commands when Sale Smartly is backgrounded.
