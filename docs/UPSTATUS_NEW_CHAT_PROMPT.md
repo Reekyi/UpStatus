@@ -9,6 +9,10 @@
 - Próximo ciclo novo: 3.5.6-beta.1. Não reutilizar os números 3.5.5-beta.1 ou beta.2.
 ## Candidata em preparação — 3.5.6-beta.1 (01/12/2026)
 
+- Latest pre-hardening commit was `7826fba59d580a8538aac20d12c46259721827b2`; subsequent hardening commits `8d3d5dc9b977219f7cb005bcbd079590f3ee909f` and `e35805798c6dd4d5ae86154cd34fcfaa74cc73f2` fix shared presence threshold, beta version telemetry preservation, and full 180-second polling during request failures. Re-read live branch/PR head before assuming these are still latest.
+- CI passed on `7826...`; the two hardening commits were still being validated at the last inspection. Do not deploy until the current head's CI passes.
+- Correct request accounting: `/api/status` up to 12/min/client overall (six 10-second UI refreshes + six 10-second Worker heartbeats), same ceiling as previous 5-second full refresh. Existing `/api/remote-status` poll is separate and remains 5 seconds.
+
 - Branch `beta/3.5.6-beta.1-background-session-guard` criada a partir do master 3.5.5.
 - Runtime planejado: função isolada `upstatus-356-beta1` no Production `mvjqunhjxkbfcrxkjtgf`, compartilhando DB/Realtime existentes apenas para teste. Não modificar `upstatus` estável v10, `upstatus-355-beta2` ou Staging.
 - Objetivo: melhorar heartbeat autenticado do UpStatus em abas secundárias, recuperação de Realtime e execução adiada de comandos remotos, além de aprimorar a identificação sem remover a trava de segurança.

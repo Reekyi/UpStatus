@@ -276,6 +276,10 @@ assert(testUser.includes("function upStatusPresenceWorkerSource()")&&testUser.in
 assert(testUser.includes("function upStatusResumeBackgroundRuntime()")&&testUser.includes("pollRemoteStatus()")&&testUser.includes("document.addEventListener('resume'"),"Resume recovery must poll queued commands");
 assert(testFn.includes('searchParams.get("heartbeat")==="1"')&&testFn.includes("PRESENCE_TTL_MS")&&testFn.includes("return response({ok:true,seenAt:now});"),"Compact authenticated heartbeat endpoint missing");
 assert(testFn.includes("PRESENCE_TTL_MS = 90_000"),"Background presence tolerance missing");
+assert(testFn.includes("connected:!!seen&&nowMs-seen<PRESENCE_TTL_MS"),"Team connected-state checks must use the shared 90-second presence threshold");
+assert(testFn.includes("const versionAwarePresence:Record<string,unknown>={client_seen_at:now};")&&testFn.includes('if(!VERSION.includes("-"))versionAwarePresence.client_version=VERSION;'),"Prerelease status confirmations must update presence without overwriting stable client_version telemetry");
+assert((testUser.match(/Date\\.now\\(\\)-t>=180000/g)||[]).length===2&&!testUser.includes("Date.now()-t>=25000"),"Remote status result polling must allow the full 180-second acknowledgement window even during network errors");
+assert(testUser.includes("setInterval(refresh,10000)")&&testUser.includes("setInterval(tick,10000)"),"UI refresh and Worker heartbeat must preserve the existing aggregate status request ceiling");
 
 assert(testUser.includes("if(String(store.$state.onlineStatus)===code)")&&testUser.includes("var deadline=Date.now()+6000")&&testUser.includes("O Sale Smartly não confirmou a mudança da fila para o status solicitado.")&&!testUser.includes("var visual=applySaleSmartlyStatusVisual(code,memberName)"),"Agenda status writes must wait for native Sale Smartly confirmation rather than force a local visual patch");
 

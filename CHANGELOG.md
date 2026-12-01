@@ -532,6 +532,8 @@
 ## 2026-12-01
 
 ### 3.5.6-beta.1 (candidate)
+- Harden team presence consistency with a shared 90-second threshold in both status payloads; preserve stable `client_version` when a beta client confirms a status change; keep the complete 180-second remote acknowledgement window during network errors.
+- Keep aggregate `/api/status` traffic capped at the previous up-to-12 requests/minute/client ceiling by splitting the former 5-second refresh into six 10-second UI refreshes plus six 10-second Worker heartbeats.
 - Add an authenticated background Worker heartbeat for UpStatus presence using the existing 10-second request cadence while reducing foreground refresh from five to ten seconds.
 - Add a compact heartbeat route that updates only the authenticated user's existing presence timestamp.
 - Extend connected-state tolerance to 90 seconds for ordinary background timer throttling.
