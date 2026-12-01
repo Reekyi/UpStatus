@@ -1,3 +1,14 @@
+## 3.5.6 stable release (2026-12-01)
+- Ricardo manually accepted 3.5.6-beta.1 after verifying remote status synchronization between Ricardo, Lohan and Guilherme while Sale Smartly was in the background.
+- PR #202 was merged to master as `9d915000ea59def7d25d733de3def7b7d429f4a9`. Production release manifest is 3.5.6 with empty `preRelease` and official installer URL on the `upstatus` function.
+- The beta function `upstatus-356-beta1` remains ACTIVE, v1, hash `820fc148ffbf123ba9bbd254f4e54ab67e0dfcb7cf59dfe949b7d9cb7f55f2ac`, for rollback/comparison.
+- New repository permission is separate from `implementation_admin`. It is assigned only to canonical Production `public.users.id=2` (Ricardo) via `can_manage_all_repositories=true`, enforced by the DB check constraint `users_repository_admin_identity_check`. Lohan, Guilherme and all other users have false.
+- Existing custom authentication resolves token hash to `upstatus_sessions.user_name` and then the trusted account row; no editable client profile/name or Supabase Auth metadata grants this permission.
+- Production migration `20261201205731_add_repository_admin_permission` applied. No new table, new project, data deletion, new Realtime subscription or new polling loop.
+- CI validation passed for final pre-merge PR head `aa5c766100701477f1b6bf5cb7e6b9e3b6f98788` (runs 46743871542 and 46743858377). Later changes aligned the local migration filename with the already-applied remote migration version only.
+- Before marking rollout complete, verify live /health, /api/update-info, served installer metadata and function hash. Authenticated per-account PATCH/DELETE runtime tests still require actual member sessions; do not claim them complete based only on static checks.
+- Supabase monthly Free quota telemetry is unavailable; historical Log Ingestion 53% on 2026-11-27 is not current.
+
 ## 3.5.6 stable promotion checkpoint (2026-12-01)
 - Ricardo explicitly confirmed manual testing and approval of Beta 3.5.6-beta.1 after verifying remote status synchronization between Ricardo, Lohan and Guilherme while a Sale Smartly tab remained in the background.
 - Production release manifest is updated to 3.5.6 with empty preRelease and the official installer URL on `upstatus`.
