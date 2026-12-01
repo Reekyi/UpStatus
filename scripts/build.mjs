@@ -17,20 +17,20 @@ const userTemplate=fs.readFileSync(path.join(ROOT,"src/userscript/upstatus.user.
 const serverTemplate=fs.readFileSync(path.join(ROOT,"src/server/index.template.ts"),"utf8");
 
 const PROD_PROJECT="mvjqunhjxkbfcrxkjtgf";
-// Beta 3.5.5-beta.2 is isolated in the existing Staging project; stable Production `upstatus` is never targeted.
-const TEST_PROJECT="akbgmmpnnpwcwgcfrltw";
+// Beta 3.5.5-beta.2 uses a dedicated Production-project function for live-team interoperability; stable Production `upstatus` is never targeted.
+const TEST_PROJECT=PROD_PROJECT;
 const PROD_REALTIME_URL="https://mvjqunhjxkbfcrxkjtgf.supabase.co";
 const PROD_REALTIME_KEY="sb_publishable_4_dLUWGGqyPP0prupYq8Jw_DTLJ2FlQ";
-const TEST_REALTIME_URL="https://akbgmmpnnpwcwgcfrltw.supabase.co";
-const TEST_REALTIME_KEY="sb_publishable_YZKmAyA19mkOfByJ5Y-Cmg_VbNnNkbA";
+const TEST_REALTIME_URL=PROD_REALTIME_URL;
+const TEST_REALTIME_KEY=PROD_REALTIME_KEY;
 const PROD_FUNCTION="upstatus";
 const TEST_FUNCTION="upstatus-355-beta2";
 const PROD_TOPIC="upstatus-screen-share-live-3-1-1-beta10";
-const TEST_TOPIC="upstatus-staging-3-5-5-beta2";
+const TEST_TOPIC=PROD_TOPIC;
 const PROD_RINGTONE_CHANNEL="upstatus-screen-share-3-1-1-beta9-2-ringtone-stop-v1";
-const TEST_RINGTONE_CHANNEL="upstatus-staging-3-5-5-beta2-ringtone";
+const TEST_RINGTONE_CHANNEL=PROD_RINGTONE_CHANNEL;
 const PROD_RINGTONE_STORAGE="upstatus_screen_share_beta8_ringtone_stop_bus";
-const TEST_RINGTONE_STORAGE="upstatus_staging_355_beta2_ringtone_bus";
+const TEST_RINGTONE_STORAGE=PROD_RINGTONE_STORAGE;
 const PROD_UPDATE_MANIFEST_URL="https://raw.githubusercontent.com/Reekyi/UpStatus/master/release.json";
 const TEST_UPDATE_MANIFEST_URL="https://raw.githubusercontent.com/Reekyi/UpStatus/beta/3.5.5-beta.2-instant-library-toolbar-and-staging-sync/release-beta.json";
 
@@ -53,7 +53,7 @@ function renderUser({version,test}){
   const cloud="https://"+project+".supabase.co/functions/v1/"+(test?fn:PROD_FUNCTION);
   const realtimeUrl=test?TEST_REALTIME_URL:PROD_REALTIME_URL;
   const realtimeKey=test?TEST_REALTIME_KEY:PROD_REALTIME_KEY;
-  // Beta API, Storage and Realtime use the existing Staging environment; stable Production remains isolated.
+  // Beta API, Storage and Realtime use the live Production project through a dedicated function slug; stable `upstatus` remains untouched.
   const updateUrl="https://"+project+".supabase.co/functions/v1/"+fn+"/upstatus.user.js";
   return render(userTemplate,{
     "__UPSTATUS_NAME__":name,
