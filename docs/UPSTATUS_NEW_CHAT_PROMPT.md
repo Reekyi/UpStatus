@@ -15,7 +15,7 @@
 
 - Versão oficial: 3.5.4; Production `upstatus` v9 ACTIVE, source hash `8683116eb3f13d64fbd9506b0c8bc63c32d38729da36c75902ae7fb99d3bd609`.
 - Candidate atual: `3.5.5-beta.2`, branch `beta/3.5.5-beta.2-instant-library-toolbar-and-staging-sync`, PR #200 Draft. A validação GitHub Actions #2491 passou no commit `85346dabfaf7963331401e2f044e99d2f3ab29c4`.
-- Runtime Beta2 planejado: novo slug `upstatus-355-beta2` no projeto Production `mvjqunhjxkbfcrxkjtgf`, separado da função estável `upstatus`. Deploy Beta2 e smoke checks ainda precisam ser confirmados.
+- Runtime Beta2: novo slug `upstatus-355-beta2` v1 ACTIVE no Production `mvjqunhjxkbfcrxkjtgf`, `verify_jwt=false`, source hash `b5920c5fe99aef4bc52c39de75fbd5942603e19de7877626504b45c2af81839a`. `/health`, `/api/update-info`, `/api/members`, `/api/me` e cabeçalho do instalador foram verificados; Production `upstatus` v9/hash original permaneceu intacta.
 - Beta2 corrige o alinhamento dinâmico do botão nativo do repositório, abre a biblioteca do cache local antes de refresh em rede e usa filtros locais. A sincronização de cache reaproveita o refresh existente e não cria outro polling loop.
 - Interoperabilidade autorizada: a Beta2 usa os dados, Storage e canal Realtime existentes da Production através do slug separado. A função oficial `upstatus` e o instalador oficial não podem ser modificados.
 - Proteção de versão: requisições Beta atualizam `client_seen_at`, mas não gravam prereleases em `users.client_version`; a Beta mostra a própria versão localmente e preserva o número oficial dos colegas.
