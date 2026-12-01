@@ -1,9 +1,18 @@
-## 3.5.6 (2026-12-01, stable promotion)
-- Promotes the manually accepted 3.5.6-beta.1 background-session guard to the official stable installer and `upstatus` function.
-- Preserves Web Worker presence heartbeat, resume recovery, Sale Smartly identity guard, 90-second presence tolerance, and 180-second remote command acknowledgement.
-- Adds backend-enforced repository administration for Ricardo only, using his immutable Production database user ID plus a server-only permission flag; other users retain creator-only edit/delete access.
-- Keeps `upstatus-356-beta1` deployed as a rollback/comparison reference.
-- Production schema migration required for the dedicated permission flag; no user data deletion or new Realtime subscription.
+## 3.5.6 (2026-12-01, official stable release)
+
+- Promotes the manually accepted 3.5.6-beta.1 background-session recovery into the official stable installer and Production Edge Function `upstatus`.
+- Preserves the authenticated Web Worker presence heartbeat, resume recovery, Sale Smartly wrong-account identity guard, 90-second connected-state tolerance, and 180-second remote command acknowledgement window.
+- Adds backend-enforced repository administration for Ricardo only. Production identity is tied to immutable `public.users.id=2` plus the dedicated `can_manage_all_repositories` database flag. Lohan, Guilherme and all other accounts remain false.
+- Keeps existing `implementation_admin` role behavior unchanged.
+- Keeps the dedicated Production `upstatus-356-beta1` function ACTIVE as a rollback/comparison reference.
+- Production migration `20261201205731_add_repository_admin_permission` was applied and verified. No user data was deleted and no new Realtime subscription or project was created.
+
+## 3.5.6-beta.1 (2026-12-01, accepted beta)
+- Adds a Web Worker heartbeat for authenticated UpStatus presence and resume recovery for queued remote status commands when Sale Smartly is backgrounded.
+- Uses a consistent 90-second connected-presence tolerance, preserves stable `client_version` telemetry on beta status confirmations, and allows 180 seconds for remote command acknowledgements.
+- Keeps aggregate `/api/status` traffic at the previous ceiling of up to 12 requests/minute/client. Existing 5-second `/api/remote-status` polling remains unchanged.
+- Deployed as Production function `upstatus-356-beta1` v1 ACTIVE, hash `820fc148ffbf123ba9bbd254f4e54ab67e0dfcb7cf59dfe949b7d9cb7f55f2ac`; retained for rollback.
+- Ricardo manually accepted this beta after cross-user background-tab testing with the three team members. Browser freeze/device sleep can still suspend Workers and Sale Smartly's native websocket; presence is not spoofed.
 
 ## 3.5.6-beta.1 (2026-12-01, deployed beta candidate)
 
