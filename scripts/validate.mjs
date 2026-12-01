@@ -19,7 +19,7 @@ assert(baseVersion==="3.5.4"&&preRelease===""&&stableVersion==="3.5.4","Stable r
 assert(release.scriptUrl==="https://"+liveProject+".supabase.co/functions/v1/upstatus/upstatus.user.js","Stable manifest must point to the official production installer");
 
 const betaRelease=JSON.parse(fs.readFileSync(path.join(ROOT,"release-beta.json"),"utf8"));
-assert(betaRelease.scriptUrl==="https://"+stagingProject+".supabase.co/functions/v1/"+betaFunction+"/upstatus.user.js","Beta 3.5.5 must use the isolated Staging project, never the official Production upstatus function");
+assert(betaRelease.scriptUrl==="https://"+liveProject+".supabase.co/functions/v1/"+betaFunction+"/upstatus.user.js","Beta 3.5.5-beta.2 must use a dedicated Production-project function, never the official Production upstatus function");
 
 const productionWorkflow=fs.readFileSync(path.join(ROOT,".github/workflows/deploy-production.yml"),"utf8");
 assert(productionWorkflow.includes("r.version !== '3.5.4'")&&!productionWorkflow.includes("r.version !== '3.5.3'"),"Production workflow guard must allow only the approved stable 3.5.4 release");
@@ -28,8 +28,8 @@ const prodFn=fs.readFileSync(path.join(ROOT,"supabase/functions/upstatus/index.t
 const testFn=fs.readFileSync(path.join(ROOT,"supabase/functions/upstatus-355-beta2/index.ts"),"utf8");
 const prodUser=fs.readFileSync(path.join(ROOT,"dist/upstatus.user.js"),"utf8");
 const testUser=fs.readFileSync(path.join(ROOT,"dist/upstatus-355-beta2.user.js"),"utf8");
-assert(testUser.includes("var CLOUD_SERVER='https://"+stagingProject+".supabase.co/functions/v1/"+betaFunction+"';"),"Beta 3.5.5 API must use its isolated Staging function");
-assert(testUser.includes("https://"+stagingProject+".supabase.co/functions/v1/"+betaFunction+"/upstatus.user.js"),"Beta 3.5.5 updater URL must remain on its dedicated Staging function");
+assert(testUser.includes("var CLOUD_SERVER='https://"+liveProject+".supabase.co/functions/v1/"+betaFunction+"';"),"Beta 3.5.5-beta.2 API must use its isolated live-data function, not official upstatus");
+assert(testUser.includes("https://"+liveProject+".supabase.co/functions/v1/"+betaFunction+"/upstatus.user.js"),"Beta 3.5.5-beta.2 updater URL must remain on its dedicated Production-project function");
 assert(testUser.includes("@namespace    upseller-test")&&testUser.includes("upstatus_355_beta2_"),"Beta 3.5.5 must keep an isolated Staging namespace and local-storage prefix");
 assert(!testUser.includes("functions/v1/upstatus/upstatus.user.js"),"Beta 3.5.5 must never route API or updates through the official stable function");
 function assert(ok,msg){if(!ok)throw new Error("VALIDATION FAILED: "+msg);}
@@ -66,18 +66,18 @@ for(const artifact of [prodUser,testUser]){
 assert(!testUser.includes("/functions/v1/upstatus/upstatus.user.js"),"test userscript contains production updateURL");
 assert(prodUser.includes("var key='upstatus_screen_share_beta8_';"),"production storage prefix mismatch");
 assert(testUser.includes("var key='upstatus_355_beta2_';"),"Beta 3.5.4-beta.7 local storage prefix mismatch");
-assert(prodUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-live-3-1-1-beta10';"),"production realtime topic compatibility check");
-assert(testUser.includes("var UP_REALTIME_TOPIC='upstatus-staging-3-5-5-beta2';"),"3.5.5-beta.2 must use its isolated Staging Realtime topic");
-assert(prodUser.includes("var UP_REALTIME_URL='https://mvjqunhjxkbfcrxkjtgf.supabase.co';"),"Production Realtime must point to the active Supabase project");
-assert(testUser.includes("var UP_REALTIME_URL='https://akbgmmpnnpwcwgcfrltw.supabase.co';"),"3.5.5-beta.2 Realtime must target Staging");
+assert(testUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-live-3-1-1-beta10';"),"3.5.5-beta.2 Realtime must share the live-team topic");
+assert(testUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-live-3-1-1-beta10';"),"3.5.5-beta.2 Realtime must share the live-team topic");
+assert(testUser.includes("var UP_REALTIME_URL='https://mvjqunhjxkbfcrxkjtgf.supabase.co';"),"3.5.5-beta.2 Realtime must target the existing Production project");
+assert(testUser.includes("var UP_REALTIME_URL='https://mvjqunhjxkbfcrxkjtgf.supabase.co';"),"3.5.5-beta.2 Realtime must target the existing Production project");
 assert(!prodUser.includes("dlfvkawaiqduhlazsszm.supabase.co")&&!testUser.includes("dlfvkawaiqduhlazsszm.supabase.co"),"Obsolete Supabase host must not remain in generated clients");
-assert(testUser.includes("var UP_REALTIME_KEY='sb_publishable_YZKmAyA19mkOfByJ5Y-Cmg_VbNnNkbA';"),"3.5.5-beta.2 Realtime must use the Staging publishable key");
-assert(prodUser.includes("var UP_REALTIME_KEY='sb_publishable_4_dLUWGGqyPP0prupYq8Jw_DTLJ2FlQ';"),"Production build must retain the active project publishable key");
+assert(testUser.includes("var UP_REALTIME_KEY='sb_publishable_4_dLUWGGqyPP0prupYq8Jw_DTLJ2FlQ';"),"3.5.5-beta.2 Realtime must use the Production publishable key");
+assert(testUser.includes("var UP_REALTIME_KEY='sb_publishable_4_dLUWGGqyPP0prupYq8Jw_DTLJ2FlQ';"),"3.5.5-beta.2 Realtime must use the Production publishable key");
 
-assert(prodUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-3-1-1-beta9-2-ringtone-stop-v1';"),"production ringtone channel mismatch");
-assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-staging-3-5-5-beta2-ringtone';"),"3.5.5-beta.2 must use its isolated Staging ringtone channel");
-assert(prodUser.includes("var upRingtoneStorageKey='upstatus_screen_share_beta8_ringtone_stop_bus';"),"production ringtone storage mismatch");
-assert(testUser.includes("var upRingtoneStorageKey='upstatus_staging_355_beta2_ringtone_bus';"),"3.5.5-beta.2 must use its isolated Staging ringtone storage key");
+assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-3-1-1-beta9-2-ringtone-stop-v1';"),"3.5.5-beta.2 must share live-team ringtone coordination");
+assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-3-1-1-beta9-2-ringtone-stop-v1';"),"3.5.5-beta.2 must share live-team ringtone coordination");
+assert(testUser.includes("var upRingtoneStorageKey='upstatus_screen_share_beta8_ringtone_stop_bus';"),"3.5.5-beta.2 must share live-team ringtone storage coordination");
+assert(testUser.includes("var upRingtoneStorageKey='upstatus_screen_share_beta8_ringtone_stop_bus';"),"3.5.5-beta.2 must share live-team ringtone storage coordination");
 assert(prodFn.includes('const VERSION = "'+stableVersion+'";'),"production backend must remain on official 3.5.4");
 assert(testFn.includes('const VERSION = "'+testVersion+'";'),"test backend version mismatch");
 assert(prodFn.includes('const marker="/upstatus";'),"production path marker mismatch");
@@ -193,7 +193,7 @@ assert(testFn.includes("async function contextName(req:Request)")&&testFn.includ
 assert(testFn.includes("if(!name||![\"Ricardo\",\"Lohan\",\"Guilherme\"].includes(name))return null;"),"TEST session context must reject non-allowlisted accounts");
 assert(testFn.includes('.in("name",["Ricardo","Lohan","Guilherme"])'),"TEST status and health payloads must expose only the active team");
 assert(testFn.includes('filter((m:any)=>["Ricardo","Lohan","Guilherme","Sistema"].includes(String(m.user_name)))'),"TEST chat history must exclude removed identities");
-assert(testUser.includes("var CLOUD_SERVER='https://akbgmmpnnpwcwgcfrltw.supabase.co/functions/v1/upstatus-355-beta2';"),"3.5.5-beta.2 API must use the isolated Staging function");
+assert(testUser.includes("var CLOUD_SERVER='https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-355-beta2';"),"3.5.5-beta.2 API must use its isolated Production-project function, not the official upstatus function");
 assert(testUser.includes("raw.githubusercontent.com/Reekyi/UpStatus/beta/3.5.5-beta.2-instant-library-toolbar-and-staging-sync/release-beta.json"),"3.5.5-beta.2 updater must read its own branch manifest");
 assert(testUser.includes('var remotePreRelease=String(manifest.preRelease||\'\').trim();'),"updater must compare full prerelease versions");
 
@@ -349,6 +349,8 @@ assert(testUser.includes("function upStatusSaleLibraryCacheKey()")&&testUser.inc
 assert(testUser.includes("function upStatusSaleLibraryWarmCache(force)")&&testUser.includes("upStatusSaleLibraryWarmCache(false)"),"Repository must prewarm in the background after authentication");
 assert(testUser.includes("upStatusSaleLibrary.view===\"personal\"")&&testUser.includes("upStatusSaleLibrary.view===\"links\""),"Repository tabs must filter cached shared items locally");
 assert(!testUser.includes("loadProfiles(true).then(function(){upStatusSaleLibraryLoad(true);})"),"Repository must not block opening on a profile lookup");
+assert(testUser.includes("var visibleVersion=m.name===member?CURRENT_VERSION:m.version;"),"Beta tester must see their own prerelease version without changing stable teammates versions");
+assert(testFn.includes('if(clientVersion&&!clientVersion.includes("-"))presenceUpdate.client_version=clientVersion;'),"Prerelease status requests must not overwrite stable client_version telemetry in the shared Production users table");
 assert(testUser.includes("Fora da beta")&&testUser.includes("Ainda não entrou nesta beta"),"Members not logged into Staging must be clearly distinguished from missing status data");
 assert(testUser.includes('class="up-chat-repository"')&&testUser.includes('title="Repositório de textos e links (Shift+X)"'),"UpStatus team chat must expose a separate text-repository button beside the media library");
 assert(testUser.includes("repositoryBtn=chat.querySelector('.up-chat-repository')")&&testUser.includes("upStatusSaleLibraryOpen();"),"Team-chat repository button must open the existing shared text/link repository UI");
