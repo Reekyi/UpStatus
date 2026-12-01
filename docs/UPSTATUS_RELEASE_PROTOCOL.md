@@ -1,3 +1,54 @@
+## 3.5.5 stable promotion — accepted Beta 3.5.5-beta.2 (2026-12-01)
+
+- Ricardo explicitly approved stable promotion after manually testing Beta 3.5.5-beta.2 and confirming it works as expected.
+- Source candidate: branch beta/3.5.5-beta.2-instant-library-toolbar-and-staging-sync, PR #200. The final PR head validation completed successfully on commit 8c563ee92e57f90ad643f5097d4cbf41fdffd9ad (GitHub Actions run ID 46666172589).
+- Stable promotion is prepared from that tested source on branch release/3.5.5-stable-promotion. Stable manifest release.json uses version 3.5.5, empty preRelease, and the official Production installer URL on upstatus.
+- Production workflow guard and validation assertions are updated to require stable 3.5.5, not 3.5.4. The beta comparison manifest/function remain on the separate upstatus-355-beta2 route.
+- Stable runtime target: Production project mvjqunhjxkbfcrxkjtgf, official function upstatus; Staging remains untouched. Do not deploy Beta2 to Staging or use its beta slug as the stable installer.
+- Feature set: dynamically matched Sale Smartly repository shortcut; cache-first personal repository with background refresh and local filters; live team status, avatars and shared library; teammate stable-version telemetry protected; signed profile-photo uploads; weekday Away at 17:55 Sao Paulo time.
+- No new migration/schema change, data deletion, bucket policy change, additional Realtime subscription, additional polling interval, or explicit high-volume logging is planned.
+- Supabase projects were ACTIVE_HEALTHY. Production database size was 22,279,859 bytes at the latest read-only measurement. RLS is enabled on upstatus_profiles, upstatus_saved_items and users. Warning-level project checks returned no findings. Current monthly Free-plan usage could not be read; historical 2026-11-27 Log Ingestion 53% is not a current value. Confirm usage independently before future usage-heavy work.
+- Runtime deployment/hash and post-deploy health/installer checks must be appended here only after observed. Do not mark deployment complete based solely on PR merge or workflow dispatch.
+
+## 3.5.5-beta.2 development — native toolbar sizing, instant repository cache and live-team data (2026-12-01)
+
+- Branch: `beta/3.5.5-beta.2-instant-library-toolbar-and-staging-sync`, based on the Beta1 candidate; PR #200 is Draft.
+- Candidate version: `3.5.5-beta.2`. GitHub Actions validation #2491 passed for commit `85346dabfaf7963331401e2f044e99d2f3ab29c4`.
+- Runtime target: dedicated Edge Function `upstatus-355-beta2` in existing Production project `mvjqunhjxkbfcrxkjtgf`. This is the explicitly authorized live-team interoperability exception in AGENTS.md. Do not modify or deploy to the official stable `upstatus` function or stable installer.
+- Toolbar correction: repository/book trigger reads computed style and actual bounding rectangle from the adjacent Back/return arrow after insertion, including width/height/min/max, padding, border, radius, shadow, display, flex and alignment. This supersedes the prior Beta1 hardcoded 34px styling. Icon was normalized to 16px.
+- Repository performance: per-user cache stored under Beta's isolated Tampermonkey key. The overlay renders the cache immediately; profile hydration is background only. All-items are fetched once and Personal/Links tabs filter the cached result locally. `upStatusSaleLibraryWarmCache` uses the existing five-second team refresh trigger but enforces a 60-second cache window and does not introduce a new interval/polling loop. Snapshot is capped at 100 cached entries; users can load additional pages. Mutations force refresh.
+- Live-team integration: Beta's separate function uses the Production project/database, existing Production Realtime URL/key/topic, and Production Storage. Existing stable teammates' users/status/repository records remain available. The official `upstatus` slug v9 and stable installer are not modified.
+- Version protection: `statusRoute` still refreshes `client_seen_at`, but writes `users.client_version` only when `X-UpStatus-Version` is a stable version without a prerelease suffix. The Beta UI renders `CURRENT_VERSION` locally for the active user, so stable teammates retain the official client version in shared data.
+- Preserved Beta1 fixes: signed upload URL route for profile-images with project-local URL validation; profile avatar final write; weekday Away transition at 17:55 America/Sao_Paulo on both client/backend.
+- No migration, schema change, deletion, bucket setting/policy change, new explicit log calls, extra Realtime subscription, or new polling interval. Beta is a single userscript client using the existing status refresh cadence and existing live-team Realtime channel. Current monthly Free-plan quota telemetry is unavailable; do not infer that historical snapshots are current.
+- Beta1 (`beta/3.5.5-beta.1-profile-upload-chat-button-endday`, PR #199, function `upstatus-355-beta1` in Staging) is superseded/rejected for release because its isolated Staging data silo caused the exact missing-live-status/version issue Ricardo reported. Keep its history/runtime for audit/rollback; do not reuse Beta1 as a release number.
+- Deployment: `upstatus-355-beta2` v1 is ACTIVE in Production project `mvjqunhjxkbfcrxkjtgf`, `verify_jwt=false`, source hash `b5920c5fe99aef4bc52c39de75fbd5942603e19de7877626504b45c2af81839a`.
+- Runtime smoke checks: `/health` and `/api/update-info` both returned `3.5.5-beta.2`; `/api/members` returned Ricardo, Lohan and Guilherme; unauthenticated `/api/me` correctly returned `authenticated:false`; installer metadata confirmed `@version 3.5.5-beta.2`, namespace `upseller-test`, and updater URL on the dedicated beta slug.
+- Production stable `upstatus` remains v9 ACTIVE with unchanged source hash `8683116eb3f13d64fbd9506b0c8bc63c32d38729da36c75902ae7fb99d3bd609`. No migration, table mutation or changes to stable installer were made.
+- GitHub Actions PR validation #2491 passed on commit `85346dabfaf7963331401e2f044e99d2f3ab29c4`; subsequent documentation-only commits also passed validation #2494 on `4dc0c68f80031c1f37b3d33efa08b1b8f7303a8a`. PR #200 remains Draft; manual browser acceptance is pending.
+- Manual browser acceptance is still pending. Promotion to stable requires Ricardo's explicit approval.
+
+## 3.5.5-beta.1 development — superseded by Beta2
+
+- Staging-only deployment `upstatus-355-beta1` v1 remains ACTIVE in project `akbgmmpnnpwcwgcfrltw`, source hash `eea6996254ae87ab91a1096836708fa95ec58ccbe6c6e1b2d13e023f522adccd`.
+- Beta1's profile photo route and 17:55 fixes are carried into Beta2. Its isolated Staging user data and repository rows were not migrated or changed.
+- Beta1 was not promoted, and PR #199 remains a draft audit record. Do not use the Beta1 installer as the current test target.
+
+## 3.5.5-beta.1 development — profile upload, Sales Smartly chat button and 17:55 cutoff (2026-12-01)
+
+- Branch: `beta/3.5.5-beta.1-profile-upload-chat-button-endday`, created from the 3.5.4 stable baseline.
+- Candidate runtime: Edge Function `upstatus-355-beta1` in existing Supabase Staging `akbgmmpnnpwcwgcfrltw`; deployment v1 is ACTIVE, `verify_jwt=false`, source hash `eea6996254ae87ab91a1096836708fa95ec58ccbe6c6e1b2d13e023f522adccd`. Do not deploy this beta to Production.
+- Runtime smoke checks confirmed `/health` `{ok:true,service:"UpStatus",version:"3.5.5-beta.1"}`, `/api/update-info` `{version:"3.5.5-beta.1",updateUrl:"/upstatus.user.js"}`, and served installer metadata `@version 3.5.5-beta.1`, `@namespace upseller-test`, with the Staging installer URL.
+- GitHub Actions PR validation run #2487 (`46657372769`) passed on commit `68cd99068ddf16d270b77cf68d28348ba5c31d17`; PR #199 is open Draft. Manual browser acceptance is pending.
+- Production stable `upstatus` remains deployment v9 ACTIVE with original source hash `8683116eb3f13d64fbd9506b0c8bc63c32d38729da36c75902ae7fb99d3bd609`; it was not modified.
+- Profile-photo root cause: the userscript requested `/api/profile/avatar-upload-url`, but the route was missing. The final client request sent `{avatarUrl}`, while the server accepted only `{dataUrl}`. Beta adds a signed-upload route for `profile-images`, validates that the final public URL belongs to this project's own bucket, then upserts the existing profile row. Legacy `dataUrl` upload remains supported.
+- Sale Smartly native customer-chat toolbar: the repository trigger is set to the same 34×34 px size, 4 px radius, blue fill and shadow as the adjacent custom back-arrow control. The separate UpStatus team-chat shortcut is unchanged.
+- Weekday end-of-day now resolves to Away at 17:55 Sao Paulo time. Both backend event and client timer boundary are updated. Regression cases cover 17:54, 17:55 and 18:00.
+- Both Production and Staging `profile-images` buckets were inspected: public, 20 MiB limit, PNG/JPEG/WEBP/GIF allowlist. No bucket setting or policy changes. Staging currently has zero `upstatus_profiles` rows, so photo testing must use a Staging account.
+- Point-in-time DB size on 2026-12-01: Production 27,449,011 bytes; Staging 13,653,683 bytes. Staging Storage had zero objects. Current monthly Free-plan quotas, including Log Ingestion, could not be read via connected tools. The last user-provided Log Ingestion snapshot (2026-11-27) was 53%, historical only. A prior 24h Production log query returned 192,189 edge logs and 61,945 function-edge logs; this is not a monthly quota reading.
+- Quota impact: no new explicit logging, DB schema/table, polling or extra Realtime subscription. Each successful profile change adds one image to Staging Storage and one profile-row upsert. Storage/e­gress depends on the actual chosen photo. Check dashboard quota before any additional test-media uploads.
+- Production stable `upstatus` v9 and all existing Production functions remain untouched. Ricardo must manually test and explicitly approve before stable promotion.
+
 ## 3.5.4 stable promotion — Team library and repository corrections (2026-11-30)
 
 - Ricardo manually tested and explicitly approved Beta 3.5.4-beta.7 for official release.

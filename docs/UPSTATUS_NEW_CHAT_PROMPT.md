@@ -1,3 +1,15 @@
+## Estado atual em 01/12/2026 — promoção 3.5.5 aprovada
+
+- Ricardo testou manualmente a Beta 3.5.5-beta.2 e aprovou explicitamente sua promoção para estável.
+- Fonte candidata: branch beta/3.5.5-beta.2-instant-library-toolbar-and-staging-sync, PR #200, head 8c563ee92e57f90ad643f5097d4cbf41fdffd9ad; GitHub Actions run 46666172589 passou no head final.
+- Branch de preparação da promoção: release/3.5.5-stable-promotion. Manifesto estável: release.json versão 3.5.5, preRelease vazio, URL oficial no slug upstatus do projeto Production.
+- Promoção atinge apenas Production mvjqunhjxkbfcrxkjtgf e a função oficial upstatus. Manter a função comparativa upstatus-355-beta2 e Beta1 em Staging separadas e preservadas.
+- Staging akbgmmpnnpwcwgcfrltw permanece ACTIVE_HEALTHY e não participa do deploy estável.
+- Não houve migrations/schema changes, exclusão de dados, mudanças em policy/bucket, novas subscriptions, polling adicional ou logs de sucesso/request.
+- Production DB size medido por SELECT: 22,279,859 bytes. RLS ativo em upstatus_profiles, upstatus_saved_items, users. Nenhum finding warning retornado pelo Supabase advisor/issues.
+- Métricas mensais atuais de uso Free não estão disponíveis via conector. Último snapshot fornecido pelo usuário (27/11) mostrava Log Ingestion 53%; é dado histórico, não atual.
+- Registre implantação, hashes, health e installer somente após confirmação real do runtime. A versão oficial final só é considerada publicada quando a função upstatus e o instalador servido confirmarem 3.5.5.
+
 # UpStatus — Prompt de continuidade para novos chats
 
 **Antes de responder à demanda ou alterar qualquer coisa, faça o onboarding técnico abaixo. Não pule esta etapa.**
@@ -11,7 +23,19 @@
 5. Determine a versão oficial lendo o manifesto e verificando o runtime. Determine a beta atual verificando branches/tags/manifestos e o runtime no projeto/slug definido para aquele ciclo (Staging ou integração de dados reais). Determine a próxima beta sem reutilizar número.
 6. Compare tudo com o protocolo. Informe divergências, não invente estado, não comece implementação antes de concluir a contextualização.
 
-## Estado atual verificado em 30/11/2026
+## Estado atual verificado em 01/12/2026
+
+- Versão oficial: 3.5.4; Production `upstatus` v9 ACTIVE, source hash `8683116eb3f13d64fbd9506b0c8bc63c32d38729da36c75902ae7fb99d3bd609`.
+- Candidate atual: `3.5.5-beta.2`, branch `beta/3.5.5-beta.2-instant-library-toolbar-and-staging-sync`, PR #200 Draft. A validação GitHub Actions #2491 passou no commit `85346dabfaf7963331401e2f044e99d2f3ab29c4`.
+- Runtime Beta2: novo slug `upstatus-355-beta2` v1 ACTIVE no Production `mvjqunhjxkbfcrxkjtgf`, `verify_jwt=false`, source hash `b5920c5fe99aef4bc52c39de75fbd5942603e19de7877626504b45c2af81839a`. `/health`, `/api/update-info`, `/api/members`, `/api/me` e cabeçalho do instalador foram verificados; Production `upstatus` v9/hash original permaneceu intacta.
+- Beta2 corrige o alinhamento dinâmico do botão nativo do repositório, abre a biblioteca do cache local antes de refresh em rede e usa filtros locais. A sincronização de cache reaproveita o refresh existente e não cria outro polling loop.
+- Interoperabilidade autorizada: a Beta2 usa os dados, Storage e canal Realtime existentes da Production através do slug separado. A função oficial `upstatus` e o instalador oficial não podem ser modificados.
+- Proteção de versão: requisições Beta atualizam `client_seen_at`, mas não gravam prereleases em `users.client_version`; a Beta mostra a própria versão localmente e preserva o número oficial dos colegas.
+- Beta2 mantém os fixes de foto de perfil e ausência 17:55 da Beta1. Beta1 Staging (`upstatus-355-beta1`, projeto `akbgmmpnnpwcwgcfrltw`) está supersedida porque não via o status/repositório real da equipe; PR #199 continua como registro draft.
+- Produção e Staging ACTIVE_HEALTHY. Database Production: 28,219,059 bytes na última leitura (01/12); query de logs de 24h retornou 187,924 edge_logs, 61,075 function_edge_logs e 4,121 function_logs. Quota mensal Free/Log Ingestion não está disponível via conector. O último snapshot histórico informado pelo usuário, 27/11, era 53%, não atual.
+- Nenhuma migration, exclusão de dados, alteração de policy/bucket, loop de polling novo ou subscription Realtime adicional foi introduzido. Teste manual e aprovação para release estável permanecem pendentes.
+## Estado anterior verificado em 30/11/2026
+
 
 - Versão oficial: 3.5.4, estável e sem sufixo prerelease. Production upstatus v9 ACTIVE, verify_jwt=false, hash 8683116eb3f13d64fbd9506b0c8bc63c32d38729da36c75902ae7fb99d3bd609.
 - Instalador oficial: https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js. O GET servido confirma @version 3.5.4, namespace upseller e o updater oficial.

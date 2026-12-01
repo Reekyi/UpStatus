@@ -6,7 +6,17 @@ For every new AI-assisted task, first read [`AGENTS.md`](AGENTS.md), then [`docs
 
 ## Current release checkpoint
 
-- Official target release: **3.5.4**, with an empty `preRelease` value. The production installer remains `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
+- Stable manifest version is 3.5.5 with an empty prerelease suffix. Production function target is `upstatus` in `mvjqunhjxkbfcrxkjtgf`.
+
+- Stable manifest version is 3.5.5 with an empty prerelease suffix. Production function target is `upstatus` in `mvjqunhjxkbfcrxkjtgf`.
+
+
+- Current official release: **3.5.5** (promoted after Ricardo's manual acceptance of Beta 3.5.5-beta.2 on 2026-12-01).
+- Accepted source candidate: `3.5.5-beta.2`, branch `beta/3.5.5-beta.2-instant-library-toolbar-and-staging-sync`, PR #200. The dedicated `upstatus-355-beta2` runtime remains available for comparison.
+- Official installer: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`. Stable behavior includes live-team data, protected client-version telemetry, native toolbar alignment, cache-first repository opening, profile-photo upload fix and 17:55 weekday cutoff.
+- Preserves Beta1's profile upload and 17:55 corrections. Beta1 Staging branch/runtime is superseded because it was data-isolated and could not interoperate with stable teammates.
+
+- Historical baseline before 3.5.5: **3.5.4**, with an empty `preRelease` value. The production installer remains `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
 - Beta 3.5.4-beta.7 was manually tested and explicitly accepted by Ricardo for promotion. PR #198 is the stable-promotion change set.
 - Stable behavior includes the shared text/link repository, chat-origin-aware public/private link saving, Shift+X toggle, link-preview alignment, light-theme repository controls/search, and live team status/profile integration.
 - The isolated `upstatus-354-beta7` deployment remains available as a test/reference function and is not the official installer.
