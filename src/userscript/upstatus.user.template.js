@@ -3551,7 +3551,8 @@ function chatAvatarPresence(name){
         var controls='';
         var callSummary='';
         var betaUnlinked=m.name!==member&&!m.seenAt&&!m.version;
-        var version=m.version?'<span class="up-member-version">v'+esc(m.version)+'</span>':'<span class="up-member-version" title="A versão do Sale Smartly não é consultada no ambiente beta isolado.">v?</span>';
+        var visibleVersion=m.name===member?CURRENT_VERSION:m.version;
+        var version=visibleVersion?'<span class="up-member-version">v'+esc(visibleVersion)+'</span>':'<span class="up-member-version">v?</span>';
         var agendaFailure=agendaFailures[m.name],failureBadge='';
         if(agendaFailure){
           var failureStatus=agendaFailure.status==='online'?'Online':agendaFailure.status==='busy'?'Ocupado':agendaFailure.status==='away'?'Ausente':'status da fila';
