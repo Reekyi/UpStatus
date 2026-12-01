@@ -16,7 +16,7 @@ For every new AI-assisted task, first read [`AGENTS.md`](AGENTS.md), then [`docs
 - Official installer: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`. Stable behavior includes live-team data, protected client-version telemetry, native toolbar alignment, cache-first repository opening, profile-photo upload fix and 17:55 weekday cutoff.
 - Preserves Beta1's profile upload and 17:55 corrections. Beta1 Staging branch/runtime is superseded because it was data-isolated and could not interoperate with stable teammates.
 
-- Official target release: **3.5.4**, with an empty `preRelease` value. The production installer remains `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
+- Historical baseline before 3.5.5: **3.5.4**, with an empty `preRelease` value. The production installer remains `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
 - Beta 3.5.4-beta.7 was manually tested and explicitly accepted by Ricardo for promotion. PR #198 is the stable-promotion change set.
 - Stable behavior includes the shared text/link repository, chat-origin-aware public/private link saving, Shift+X toggle, link-preview alignment, light-theme repository controls/search, and live team status/profile integration.
 - The isolated `upstatus-354-beta7` deployment remains available as a test/reference function and is not the official installer.
