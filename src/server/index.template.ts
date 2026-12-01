@@ -175,7 +175,7 @@ async function statusRoute(req:Request,name:string){
     const nowMs=Date.now();
     for(const x of data||[]){
       const seen=x.client_seen_at?Date.parse(x.client_seen_at):0;
-      members[x.name]={name:x.name,status:x.status||"offline",reason:x.reason||"",updatedAt:x.updated_at||null,sync:x.sync||"not_configured",version:x.client_version||"",seenAt:x.client_seen_at||null,connected:!!seen&&nowMs-seen<15000};
+      members[x.name]={name:x.name,status:x.status||"offline",reason:x.reason||"",updatedAt:x.updated_at||null,sync:x.sync||"not_configured",version:x.client_version||"",seenAt:x.client_seen_at||null,connected:!!seen&&nowMs-seen<PRESENCE_TTL_MS};
     }
     return response({members});
   }
@@ -198,7 +198,9 @@ async function statusRoute(req:Request,name:string){
     const actor=requestedActor===name||((await admin(name))&&requestedTarget===name)?requestedActor:name;
     await db.from("status_history").insert({user_name:name,actor,target:name,status,reason,created_at:now});
   }
-  await db.from("users").update({client_seen_at:now,client_version:VERSION}).eq("name",name);
+  const versionAwarePresence:Record<string,unknown>={client_seen_at:now};
+  if(!VERSION.includes("-"))versionAwarePresence.client_version=VERSION;
+  await db.from("users").update(versionAwarePresence).eq("name",name);
   const runtime:any=await stateValue(AGENDA_RUNTIME_KEY,{});
   const beforeRuntime=JSON.stringify(runtime);
   const current=runtime[name];
