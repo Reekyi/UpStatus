@@ -1,3 +1,12 @@
+
+## Última promoção oficial — 3.5.5 (2026-12-01)
+- 3.5.5 está oficialmente promovida. PR #201 foi mesclada em master como bab6d536758975935346f34357fa4080887a7bd4; a validação pós-merge #2502 passou.
+- Production upstatus v10 ACTIVE, verify_jwt=false, hash 1e04a009f0a90a96df902cefa6fd7c63ac3fc4d77e16a4edd7363d4fcb9ae85f.
+- /health e /api/update-info confirmam 3.5.5 e o instalador oficial está no slug /functions/v1/upstatus/upstatus.user.js.
+- Beta2 upstatus-355-beta2 permanece como função separada de referência; Staging continua intacto.
+- Nenhuma migration, alteração de tabela/policy, exclusão de dados ou alteração de Storage ocorreu na promoção.
+- Métricas mensais Free ainda indisponíveis; Log Ingestion 53% em 27/11 é apenas dado histórico.
+- Próximo ciclo novo: 3.5.6-beta.1. Não reutilizar os números 3.5.5-beta.1 ou beta.2.
 ## Estado atual em 01/12/2026 — promoção 3.5.5 aprovada
 
 - Ricardo testou manualmente a Beta 3.5.5-beta.2 e aprovou explicitamente sua promoção para estável.
