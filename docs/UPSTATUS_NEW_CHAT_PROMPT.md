@@ -9,7 +9,7 @@
 - Próximo ciclo novo: 3.5.6-beta.1. Não reutilizar os números 3.5.5-beta.1 ou beta.2.
 ## Beta implantada para aceitação manual — 3.5.6-beta.1 (01/12/2026)
 
-- Latest verified branch head: `9aa3129108ad96d927b7038778a060c6f92c28bc`. PR #202 validation run `46735940260` and push validation run `46735925029` both completed successfully. Always re-read current refs before continuing.
+- Runtime code deployed from source commit: `9aa3129108ad96d927b7038778a060c6f92c28bc`; its PR validation run `46735940260` and push validation run `46735925029` both passed. Deployment documentation follow-up commit `6be998d27a5447b2e52b4d3c1ea478446d05d1d2` also passed PR run `46736722880` and push run `46736707480`. Always re-read current refs before continuing; documentation-only commits do not change the deployed beta source.
 - Runtime is already deployed: Production function `upstatus-356-beta1` v1 ACTIVE, source hash `820fc148ffbf123ba9bbd254f4e54ab67e0dfcb7cf59dfe949b7d9cb7f55f2ac`. `/health` and `/api/update-info` confirm 3.5.6-beta.1; `/api/members` lists only Ricardo, Lohan and Guilherme; unauthenticated `/api/me` is correctly false. Served installer metadata confirms version, `upseller-test` namespace and isolated updater URL. Deployed source and embedded userscript were compared with rendered candidate templates and matched exactly.
 - Official `upstatus` v10 remains unchanged (hash `1e04a009f0a90a96df902cefa6fd7c63ac3fc4d77e16a4edd7363d4fcb9ae85f`); `/health` and `/api/update-info` still return 3.5.5. `upstatus-355-beta2` remains unchanged (hash `b5920c5fe99aef4bc52c39de75fbd5942603e19de7877626504b45c2af81839a`).
 - The manual Sale Smartly browser acceptance test is still pending; keep PR #202 Draft and do not merge/promote until Ricardo explicitly approves.
