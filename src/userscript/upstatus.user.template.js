@@ -4420,7 +4420,7 @@ function chatAvatarPresence(name){
     var overlay=upStatusSaleLibrary.overlay;if(!overlay)return;
     var list=overlay.querySelector("[data-list]");list.replaceChildren();
     var items=upStatusSaleLibrary.items.filter(function(item){
-      if(upStatusSaleLibrary.view==="personal"&&(item.visibility!=="private"||item.createdBy!==member))return false;
+      if(upStatusSaleLibrary.view==="personal"&&(item.visibility!=="private"||(!canManageAllRepositories&&item.createdBy!==member)))return false;
       if(upStatusSaleLibrary.view==="links"&&item.kind!=="link")return false;
       var q=upStatusSaleLibrary.search;if(!q)return true;
       return (item.title+" "+item.content+" "+item.url).toLowerCase().includes(q);
