@@ -66,11 +66,20 @@ async function contextName(req:Request) {
   if(!name||!["Ricardo","Lohan","Guilherme"].includes(name))return null;
   return {name,guest:false,joinedAt:0};
 }
+const RICARDO_REPOSITORY_ADMIN_USER_ID = 2;
 async function account(name:string){
   if(!["Ricardo","Lohan","Guilherme"].includes(name))return null;
-  const {data,error}=await db.from("users").select("name,password_hash,role,status,reason,updated_at,sync").eq("name",name).maybeSingle();
+  const {data,error}=await db.from("users").select("id,name,password_hash,role,status,reason,updated_at,sync,can_manage_all_repositories").eq("name",name).maybeSingle();
   if(error)throw error;
   return data;
+}
+function canManageAllRepositoriesAccount(a:any){
+  return !!a&&Number(a.id)===RICARDO_REPOSITORY_ADMIN_USER_ID&&a.can_manage_all_repositories===true;
+}
+async function canManageAllRepositories(name:string|null){
+  if(!name)return false;
+  const a=await account(name);
+  return canManageAllRepositoriesAccount(a);
 }
 async function admin(name:string|null){
   if(!name)return false;
@@ -88,7 +97,7 @@ async function createSession(name:string,knownAccount?:any){
   if(error)throw error;
   const a=knownAccount||await account(name);
   sessionCache.set(raw,{name,expiresAt:Date.now()+30*86400000,checkedAt:Date.now()});
-  return response({name,role:a?.role||"implementation_user",canViewHistory:a?.role==="implementation_admin",token:raw});
+  return response({name,role:a?.role||"implementation_user",canViewHistory:a?.role==="implementation_admin",canManageAllRepositories:canManageAllRepositoriesAccount(a),token:raw});
 }
 async function login(req:Request,setup:boolean){
   const p:any=await readBody(req);
@@ -260,17 +269,22 @@ function repositoryItem(row:any){
 }
 async function repositoryRoute(req:Request,name:string,id=""){
   const columns="id,kind,title,content,url,visibility,created_by,source,created_at,updated_at";
+  const isRepositoryAdmin=await canManageAllRepositories(name);
   if(req.method==="GET"){
     const url=new URL(req.url),view=url.searchParams.get("view")||"all";
     const offset=Math.max(0,Math.min(10000,Number(url.searchParams.get("offset")||0)||0));
     const limit=Math.max(1,Math.min(100,Number(url.searchParams.get("limit")||50)||50));
     let query=db.from("upstatus_saved_items").select(columns);
-    if(view==="personal")query=query.eq("created_by",name).eq("visibility","private");
-    else query=query.or("visibility.eq.public,created_by.eq."+name);
+    if(view==="personal"){
+      query=query.eq("visibility","private");
+      if(!isRepositoryAdmin)query=query.eq("created_by",name);
+    }else if(!isRepositoryAdmin){
+      query=query.or("visibility.eq.public,created_by.eq."+name);
+    }
     if(view==="links")query=query.eq("kind","link");
     const {data,error}=await query.order("updated_at",{ascending:false}).range(offset,offset+limit-1);
     if(error)throw error;
-    return response({items:(data||[]).map(repositoryItem),offset,limit,hasMore:(data||[]).length===limit});
+    return response({items:(data||[]).map(repositoryItem),offset,limit,hasMore:(data||[]).length===limit,canManageAllRepositories:isRepositoryAdmin});
   }
   if(req.method==="POST"){
     const p:any=await readBody(req),kind=p.kind==="link"?"link":"text";
@@ -292,7 +306,8 @@ async function repositoryRoute(req:Request,name:string,id=""){
   const {data:existing,error:readError}=await db.from("upstatus_saved_items").select("id,kind,created_by").eq("id",id).maybeSingle();
   if(readError)throw readError;
   if(!existing)return response({error:"Item não encontrado."},404);
-  if(existing.created_by!==name)return response({error:"Somente quem criou este item pode editá-lo ou excluí-lo."},403);
+  const ownsItem=existing.created_by===name;
+  if(!ownsItem&&!isRepositoryAdmin)return response({error:"Somente quem criou este item ou o administrador do repositório pode editá-lo ou excluí-lo."},403);
   if(req.method==="PATCH"){
     const p:any=await readBody(req),title=String(p.title||"").trim(),visibility=p.visibility==="private"?"private":p.visibility==="public"?"public":"";
     if(!title)return response({error:"Informe um título para o item."},400);
@@ -305,15 +320,16 @@ async function repositoryRoute(req:Request,name:string,id=""){
     }else if(!content.trim())return response({error:"O conteúdo da mensagem não pode ficar vazio."},400);
     const update:any={title,content,visibility,updated_at:new Date().toISOString()};
     if(existing.kind==="link"){update.url=urlValue;update.url_key=urlKey;}
-    const {data,error}=await db.from("upstatus_saved_items").update(update).eq("id",id).eq("created_by",name).select(columns).maybeSingle();
+    const {data,error}=await db.from("upstatus_saved_items").update(update).eq("id",id).eq("created_by",existing.created_by).select(columns).maybeSingle();
     if(error)throw error;
     if(!data)return response({error:"Não foi possível atualizar o item."},409);
-    return response({ok:true,item:repositoryItem(data)});
+    return response({ok:true,item:repositoryItem(data),managedByAdmin:!ownsItem&&isRepositoryAdmin});
   }
   if(req.method==="DELETE"){
-    const {error}=await db.from("upstatus_saved_items").delete().eq("id",id).eq("created_by",name);
+    const {data,error}=await db.from("upstatus_saved_items").delete().eq("id",id).eq("created_by",existing.created_by).select("id").maybeSingle();
     if(error)throw error;
-    return response({ok:true,id});
+    if(!data)return response({error:"Não foi possível excluir o item."},409);
+    return response({ok:true,id,managedByAdmin:!ownsItem&&isRepositoryAdmin});
   }
   return response({error:"Método não permitido."},405);
 }
@@ -1000,7 +1016,7 @@ Deno.serve(async(req)=>{
     const name=ctx?.name||null;
     if(path==="/api/me"&&req.method==="GET"){
       const a=name?await account(name):null;
-      return response({authenticated:!!name,name:name||null,role:a?.role||null,canViewHistory:a?.role==="implementation_admin",needsSetup:!!a&&!a.password_hash});
+      return response({authenticated:!!name,name:name||null,role:a?.role||null,canViewHistory:a?.role==="implementation_admin",canManageAllRepositories:canManageAllRepositoriesAccount(a),needsSetup:!!a&&!a.password_hash});
     }
     if(!ctx)return response({error:"Faça login para continuar."},401);
 
