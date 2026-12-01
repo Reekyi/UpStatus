@@ -7,7 +7,7 @@ For every new AI-assisted task, first read [`AGENTS.md`](AGENTS.md), then [`docs
 ## Current release checkpoint
 
 - Current official release remains 3.5.4.
-- Active candidate: 3.5.5-beta.2 on `beta/3.5.5-beta.2-instant-library-toolbar-and-staging-sync`, PR #200 Draft; validation #2491 passed. Manual acceptance and deploy confirmation pending.
+- Active candidate: 3.5.5-beta.2 on `beta/3.5.5-beta.2-instant-library-toolbar-and-staging-sync`, PR #200 Draft; validation #2491 passed. Dedicated `upstatus-355-beta2` v1 is ACTIVE in Production under an isolated slug; manual acceptance pending.
 - Runtime target: dedicated `upstatus-355-beta2` function in Production project, separate from the official stable `upstatus` slug. Beta2 shares live team data, protects stable version telemetry, aligns the toolbar from the actual arrow control, and opens the repository from a local cache.
 - Preserves Beta1's profile upload and 17:55 corrections. Beta1 Staging branch/runtime is superseded because it was data-isolated and could not interoperate with stable teammates.
 
