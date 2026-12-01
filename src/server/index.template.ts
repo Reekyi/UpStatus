@@ -161,7 +161,7 @@ async function statusRoute(req:Request,name:string){
     const now=new Date().toISOString();
     const clientVersion=(req.headers.get("x-upstatus-version")||"").trim();
     const presenceUpdate:Record<string,unknown>={client_seen_at:now};
-    if(clientVersion)presenceUpdate.client_version=clientVersion;
+    if(clientVersion&&!clientVersion.includes("-"))presenceUpdate.client_version=clientVersion;
     await db.from("users").update(presenceUpdate).eq("name",name);
     const {data,error}=await db.from("users").select("name,status,reason,updated_at,sync,client_version,client_seen_at").in("name",["Ricardo","Lohan","Guilherme"]).order("name");
     if(error)throw error;
