@@ -1,3 +1,14 @@
+## 3.5.5 (2026-12-01, official stable release)
+
+- Promotes the manually accepted 3.5.5-beta.2 candidate to the official stable channel.
+- Aligns the Sale Smartly message/link repository shortcut to the live native return-arrow geometry, including computed dimensions, spacing, border, radius and shadow.
+- Makes the shared text/link repository cache-first per user: previously loaded items render immediately, refresh occurs in the background, and Personal/Links filters run locally. The existing request cadence is reused; no additional polling loop is introduced.
+- Restores live team status, teammate versions, avatars and shared repository access through the official upstatus function while preserving stable version telemetry for clients still on older stable builds.
+- Includes the signed profile-photo upload correction and weekday automatic Away transition at 17:55 in Sao Paulo time.
+- Production installer remains on the official upstatus slug. Beta comparison function upstatus-355-beta2 remains separately deployed and is not the stable update channel.
+- No schema migration, table recreation, data deletion, bucket policy change, new Realtime subscription, or explicit per-request logging is part of this promotion.
+- Stable promotion approved by Ricardo after manual browser acceptance on 2026-12-01. Runtime deployment details are appended to the release protocol after verification.
+
 ## 3.5.5-beta.2 (2026-12-01, live-team integration candidate)
 
 ### Corrections from Ricardo's beta review
