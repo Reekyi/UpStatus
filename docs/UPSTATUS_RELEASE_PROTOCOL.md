@@ -1,3 +1,38 @@
+## 3.5.6 stable promotion checkpoint (2026-12-01)
+- Ricardo explicitly confirmed manual testing and approval of Beta 3.5.6-beta.1 after verifying remote status synchronization between Ricardo, Lohan and Guilherme while a Sale Smartly tab remained in the background.
+- Production release manifest is updated to 3.5.6 with empty preRelease and the official installer URL on `upstatus`.
+- The dedicated beta function `upstatus-356-beta1` remains ACTIVE in Production as the comparison/rollback reference. Do not delete or overwrite it.
+- New repository-admin permission is independent of the existing `implementation_admin` role. It is tied to the canonical persistent database identity `public.users.id=2` verified for Ricardo in Production and a trusted server-only DB flag `can_manage_all_repositories`. Lohan and Guilherme remain without that flag. Frontend UI is informational only; Edge Function authorization is enforced on GET/PATCH/DELETE.
+- Existing custom session authentication remains the identity authority: random token is hashed and looked up in `public.upstatus_sessions`; its server-resolved account row is checked for canonical ID and permission. No Supabase Auth migration or client-editable metadata is used.
+- This permission requires a Production schema migration adding `users.can_manage_all_repositories` default false and enabling it only for verified Ricardo id 2. Apply only after the final migration file is committed and run the authorization/health checks.
+- Stable rollout is not complete until live `/health`, `/api/update-info`, installer metadata, update route, and per-account write tests are verified. No quota telemetry is available; historical log ingestion is not live usage data.
+## 3.5.6 stable promotion checkpoint (2026-12-01)
+- Ricardo explicitly confirmed manual testing and approval of Beta 3.5.6-beta.1 after verifying remote status synchronization between Ricardo, Lohan and Guilherme while a Sale Smartly tab remained in the background.
+- Production release manifest is updated to 3.5.6 with empty preRelease and the official installer URL on `upstatus`.
+- The dedicated beta function `upstatus-356-beta1` remains ACTIVE in Production as the comparison/rollback reference. Do not delete or overwrite it.
+- New repository-admin permission is independent of the existing `implementation_admin` role. It is tied to the canonical persistent database identity `public.users.id=2` verified for Ricardo in Production and a trusted server-only DB flag `can_manage_all_repositories`. Lohan and Guilherme remain without that flag. Frontend UI is informational only; Edge Function authorization is enforced on GET/PATCH/DELETE.
+- Existing custom session authentication remains the identity authority: random token is hashed and looked up in `public.upstatus_sessions`; its server-resolved account row is checked for canonical ID and permission. No Supabase Auth migration or client-editable metadata is used.
+- This permission requires a Production schema migration adding `users.can_manage_all_repositories` default false and enabling it only for verified Ricardo id 2. Apply only after the final migration file is committed and run the authorization/health checks.
+- Stable rollout is not complete until live `/health`, `/api/update-info`, installer metadata, update route, and per-account write tests are verified. No quota telemetry is available; historical log ingestion is not live usage data.
+
+## 3.5.6-beta.1 — background presence and remote queue recovery (deployed beta, 2026-12-01)
+
+### Runtime deployment
+- Dedicated Production function `upstatus-356-beta1` deployed as v1 ACTIVE (`verify_jwt=false`) in `mvjqunhjxkbfcrxkjtgf`; source hash `820fc148ffbf123ba9bbd254f4e54ab67e0dfcb7cf59dfe949b7d9cb7f55f2ac`.
+- `/health` and `/api/update-info` returned `3.5.6-beta.1`; `/api/members` returned only Guilherme, Lohan and Ricardo; unauthenticated `/api/me` returned `authenticated:false`.
+- Served installer metadata confirmed `@version 3.5.6-beta.1`, namespace `upseller-test`, and updater URL on the dedicated `upstatus-356-beta1` route. Deployed `index.ts` and its embedded userscript were compared byte-for-byte with the rendered output from the candidate branch templates; exact match.
+- Official Production `upstatus` v10 remained ACTIVE with unchanged hash `1e04a009f0a90a96df902cefa6fd7c63ac3fc4d77e16a4edd7363d4fcb9ae85f`; its health/update-info still return 3.5.5. Existing `upstatus-355-beta2` v1 remains ACTIVE with unchanged hash `b5920c5fe99aef4bc52c39de75fbd5942603e19de7877626504b45c2af81839a`.
+- GitHub PR #202 head `9aa3129108ad96d927b7038778a060c6f92c28bc`; PR validation run `46735940260` and push validation run `46735925029` succeeded.
+- Manual Sale Smartly browser test has not yet occurred. Keep PR Draft and do not promote stable until Ricardo confirms the real cross-user queue transitions.
+
+## 3.5.6-beta.1 — background presence and remote queue recovery (candidate, 2026-12-01)
+- Branch: `beta/3.5.6-beta.1-background-session-guard`; runtime target: isolated `upstatus-356-beta1` in existing Production project `mvjqunhjxkbfcrxkjtgf`. Do not modify official `upstatus` v10 or `upstatus-355-beta2`.
+- The prior 5-second full `/api/status` refresh (12 calls/minute) is split into a 10-second UI refresh plus an authenticated 10-second Worker heartbeat (six calls/minute each; up to 12 combined `/api/status` calls/minute, no increase in aggregate request ceiling). The heartbeat returns only `{ok,seenAt}` and updates the current user's existing `client_seen_at`; both team connected-state payloads use the shared 90-second presence threshold.
+- On visibility/focus/pageshow/resume, the client reactivates the worker, reconnects Realtime if needed, checks queued remote commands, rebinds the local Sale Smartly Pinia watcher and reconciles current agenda state.
+- Native account resolution normalizes case/accents and waits up to 3.5 seconds for Pinia hydration without bypassing identity verification. Remote command result window grows from 25 to 180 seconds.
+- No schema changes, migration, deletion, Storage, new Realtime subscription/topic, project creation or new explicit log calls. The `/api/status` request ceiling remains up to 12 requests/min/client, unchanged from the prior 5-second full refresh: the new cadence splits it into six 10-second full team refreshes plus six 10-second Worker heartbeats. The separate pre-existing `/api/remote-status` queue poll remains at five seconds; it is not a new loop in this candidate. The Worker heartbeat is an additional execution context, not an increase in aggregate `/api/status` request frequency.
+- Chrome can freeze background tabs/workers or the entire device. No userscript can guarantee the Sale Smartly proprietary session remains connected when JS execution stops. No fake Online signal. Manual background-tab testing is required.
+- Monthly Free quota telemetry unavailable; historical Log Ingestion 53% on 2026-11-27 is not current. Stable 3.5.5 remains untouched.
 
 ## 3.5.5 stable deployment — verified (2026-12-01)
 - PR #201 merged as commit bab6d536758975935346f34357fa4080887a7bd4. Master post-merge validation run #2502 passed on that merge commit.

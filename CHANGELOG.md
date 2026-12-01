@@ -1,3 +1,18 @@
+## 3.5.6 (2026-12-01, stable promotion)
+- Promotes the manually accepted 3.5.6-beta.1 background-session guard to the official stable installer and `upstatus` function.
+- Preserves Web Worker presence heartbeat, resume recovery, Sale Smartly identity guard, 90-second presence tolerance, and 180-second remote command acknowledgement.
+- Adds backend-enforced repository administration for Ricardo only, using his immutable Production database user ID plus a server-only permission flag; other users retain creator-only edit/delete access.
+- Keeps `upstatus-356-beta1` deployed as a rollback/comparison reference.
+- Production schema migration required for the dedicated permission flag; no user data deletion or new Realtime subscription.
+
+## 3.5.6-beta.1 (2026-12-01, deployed beta candidate)
+
+- Adds a Web Worker heartbeat for authenticated UpStatus presence and resume recovery for queued remote status commands when Sale Smartly is backgrounded.
+- Uses a consistent 90-second connected-presence tolerance, preserves stable `client_version` telemetry on beta status confirmations, and allows 180 seconds for remote command acknowledgements, including transient network failures.
+- Splits the previous up-to-12 `/api/status` requests/minute/client ceiling into six 10-second UI refreshes plus six 10-second Worker heartbeats. The existing 5-second `/api/remote-status` command poll is unchanged.
+- Deployed as Production function `upstatus-356-beta1` v1 ACTIVE, source hash `820fc148ffbf123ba9bbd254f4e54ab67e0dfcb7cf59dfe949b7d9cb7f55f2ac`; runtime health/update-info and isolated installer metadata verified. Official stable function remains `upstatus` v10, 3.5.5, unchanged.
+- Candidate remains beta/Draft pending real browser acceptance by Ricardo, Lohan and Guilherme. Browser freeze/device sleep can suspend the Worker and Sale Smartly's native websocket; presence is not spoofed.
+
 ## 3.5.5 (2026-12-01, official stable release)
 
 - Promotes the manually accepted 3.5.5-beta.2 candidate to the official stable channel.
@@ -528,6 +543,20 @@
 - No database or session-lifecycle changes.
 
 # Changelog
+
+## 2026-12-01
+
+### 3.5.6-beta.1 (candidate)
+- Harden team presence consistency with a shared 90-second threshold in both status payloads; preserve stable `client_version` when a beta client confirms a status change; keep the complete 180-second remote acknowledgement window during network errors.
+- Keep aggregate `/api/status` traffic capped at the previous up-to-12 requests/minute/client ceiling by splitting the former 5-second refresh into six 10-second UI refreshes plus six 10-second Worker heartbeats.
+- Add an authenticated background Worker heartbeat for UpStatus presence using the existing 10-second request cadence while reducing foreground refresh from five to ten seconds.
+- Add a compact heartbeat route that updates only the authenticated user's existing presence timestamp.
+- Extend connected-state tolerance to 90 seconds for ordinary background timer throttling.
+- Recover Realtime, queued remote commands, identity watcher and agenda reconciliation when the hidden page resumes.
+- Normalize Sale Smartly identity matching and wait briefly for Pinia hydration while retaining wrong-account protection.
+- Extend remote queue-command acknowledgement window to three minutes.
+- Candidate only. Production stable 3.5.5 remains unchanged; background freeze/device sleep can still suspend Workers and Sale Smartly's own connection.
+
 
 ## 2026-10-17
 

@@ -228,7 +228,7 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
   var token=GM_getValue(key+'token','');
   var member=GM_getValue(key+'member','');
   var lastMember=GM_getValue(key+'last_member','Ricardo')||'Ricardo';
-  var role=GM_getValue(key+'role','implementation_user');
+  var role=GM_getValue(key+'role','implementation_user'),canManageAllRepositories=false;
   var chatReconnectTimer=null,chatLoading=false,chatForceFullQueued=false,typingPolling=false,remotePolling=false,refreshing=false,readSentKey='',chatFastSince='';
   var chatForceScrollBottom=false,chatOpenScrollUntil=0,chatPendingInitialScroll=false,chatUserScrollInterruptedUntil=0,pendingChatNotificationMessages=[],chatScrollObserver=null,chatScrollObservedList=null,chatLightbox=null,chatHasUnreadBelow=false;
   var remoteResultCache={},remoteResultWaiters={};
@@ -409,25 +409,39 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
         }
         document.dispatchEvent(new CustomEvent('UPSTATUS_SALE_DESELECT_CHAT_RESULT',{detail:result}));
       });
+      function upStatusNormalizeIdentity(value){
+        var normalized=String(value==null?'':value).toLowerCase().trim();
+        try{normalized=normalized.normalize('NFD').replace(/[\u0300-\u036f]/g,'');}catch(e){}
+        return normalized.replace(/[^a-z0-9]+/g,' ').trim();
+      }
+      function upStatusIdentityMatches(value,expected){
+        var normalized=upStatusNormalizeIdentity(value);if(!normalized)return false;
+        var tokens=normalized.split(' ').filter(Boolean);return normalized===expected||tokens[0]===expected;
+      }
       function getSaleSmartlyCurrentUserStore(memberName){
-        var allowed=['Ricardo','Lohan','Guilherme'];
-        var name=String(memberName||'').trim();
+        var allowed=['Ricardo','Lohan','Guilherme'],name=String(memberName||'').trim();
         if(allowed.indexOf(name)<0)return {store:null,error:'Membro UpStatus não reconhecido.'};
         try{
-          var appRoot=document.querySelector('#app');
-          var vueApp=appRoot&&appRoot.__vue_app__;
+          var appRoot=document.querySelector('#app'),vueApp=appRoot&&appRoot.__vue_app__;
           var pinia=vueApp&&vueApp.config&&vueApp.config.globalProperties&&vueApp.config.globalProperties.$pinia;
-          var stores=pinia&&pinia._s;
-          var store=stores&&typeof stores.get==='function'?stores.get('user'):null;
+          var stores=pinia&&pinia._s,store=stores&&typeof stores.get==='function'?stores.get('user'):null;
           var state=store&&store.$state;
-          var nickname=String(state&&state.nickname||'').trim().toLowerCase();
-          var expected=name.toLowerCase();
-          var matches=nickname===expected||nickname.indexOf(expected+' ')===0||nickname.indexOf(expected+'-')===0;
-          if(!store||!state||!matches)return {store:null,error:'A conta ativa do Sale Smartly não corresponde ao membro UpStatus selecionado.'};
-          return {store:store,error:''};
-        }catch(e){
-          return {store:null,error:'Não foi possível acessar a Store nativa de usuário do Sale Smartly.'};
-        }
+          if(!store||!state)return {store:null,error:'A Store nativa de usuário ainda não está pronta.'};
+          var expected=upStatusNormalizeIdentity(name),nickname=String(state&&state.nickname||'').trim();
+          if(nickname){
+            if(!upStatusIdentityMatches(nickname,expected))return {store:null,error:'A conta ativa do Sale Smartly não corresponde ao membro UpStatus selecionado.'};
+            return {store:store,error:'',identity:{source:'state.nickname',value:nickname}};
+          }
+          var fields=['username','userName','name','accountName'];
+          for(var i=0;i<fields.length;i++){var field=fields[i],value=String(state[field]||'').trim();if(value&&upStatusIdentityMatches(value,expected))return {store:store,error:'',identity:{source:'state.'+field,value:value}};}
+          return {store:null,error:'A conta ativa do Sale Smartly não corresponde ao membro UpStatus selecionado. O Sale Smartly ainda não expôs um identificador verificável.'};
+        }catch(e){return {store:null,error:'Falha ao identificar a conta ativa do Sale Smartly: '+String(e&&e.message||e||'erro desconhecido').slice(0,120)};}
+      }
+      async function resolveSaleSmartlyCurrentUserStore(memberName,timeoutMs){
+        var limit=Math.max(0,Math.min(6000,Number(timeoutMs)||3500)),deadline=Date.now()+limit;
+        var last={store:null,error:'A Store nativa de usuário ainda não está pronta.'};
+        do{last=getSaleSmartlyCurrentUserStore(memberName);if(last.store)return last;if(Date.now()>=deadline)break;await new Promise(function(resolve){setTimeout(resolve,250);});}while(Date.now()<=deadline);
+        return last;
       }
       var upStatusExpectedStatus='',upStatusExpectedUntil=0,upStatusLastStatus='',upStatusWatchedStore=null,upStatusWatchedMember='',upStatusStopStoreWatch=null;
       function upStatusMarkExpected(code){upStatusExpectedStatus=String(code||'');upStatusExpectedUntil=Date.now()+8000;}
@@ -487,7 +501,7 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
       async function switchSaleSmartlyStatusNative(statusCode,memberName){
         var code=String(statusCode||'');
         if(!/^(0|1|2)$/.test(code))throw new Error('Status inválido para o Sale Smartly.');
-        var resolved=getSaleSmartlyCurrentUserStore(memberName);
+        var resolved=await resolveSaleSmartlyCurrentUserStore(memberName,3500);
         if(!resolved.store)throw new Error(resolved.error);
         var store=resolved.store;
         if(typeof store.switchOnlineStatus!=='function')throw new Error('A ação nativa de status do Sale Smartly não está disponível.');
@@ -636,6 +650,40 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
       });
     });
   }
+
+  var upStatusPresenceGuard={worker:null,objectUrl:'',lastAckAt:0,lastError:'',running:false};
+  function upStatusPresenceWorkerSource(){
+    return `(function(){
+      var config=null,timer=null,inFlight=false;
+      function report(ok,detail){try{self.postMessage({type:'heartbeat',ok:!!ok,at:Date.now(),detail:detail||''});}catch(e){}}
+      async function tick(){
+        if(!config||inFlight)return;inFlight=true;var started=Date.now();
+        try{
+          var endpoint=config.server.replace(/\\/$/,'')+'/api/status?heartbeat=1';
+          var response=await fetch(endpoint,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',headers:{'X-UpStatus-Token':config.token,'X-UpStatus-Version':config.version}});
+          if(!response.ok)throw new Error('HTTP '+response.status);
+          var data=await response.json();if(!data||data.ok!==true)throw new Error('Resposta de presença inválida.');
+          report(true,'latência '+(Date.now()-started)+'ms');
+        }catch(error){report(false,String(error&&error.message||error||'Falha no heartbeat').slice(0,120));}
+        finally{inFlight=false;}
+      }
+      self.onmessage=function(event){var data=event&&event.data||{};if(data.type==='start'){config={server:String(data.server||''),token:String(data.token||''),version:String(data.version||'')};if(timer)clearInterval(timer);tick();timer=setInterval(tick,10000);}else if(data.type==='tick'){tick();}else if(data.type==='stop'){if(timer)clearInterval(timer);timer=null;config=null;}};
+    })();`;
+  }
+  function startUpStatusPresenceGuard(){
+    if(!token||!member)return false;
+    if(upStatusPresenceGuard.worker){try{upStatusPresenceGuard.worker.postMessage({type:'start',server:server,token:token,version:CURRENT_VERSION});return true;}catch(e){}}
+    try{
+      if(typeof Worker!=='function'||typeof Blob!=='function'||!URL||typeof URL.createObjectURL!=='function')return false;
+      var blob=new Blob([upStatusPresenceWorkerSource()],{type:'text/javascript'}),objectUrl=URL.createObjectURL(blob),worker=new Worker(objectUrl);
+      worker.onmessage=function(event){var data=event&&event.data||{};if(data.type!=='heartbeat')return;if(data.ok){upStatusPresenceGuard.lastAckAt=Number(data.at)||Date.now();upStatusPresenceGuard.lastError='';}else upStatusPresenceGuard.lastError=String(data.detail||'Falha no heartbeat').slice(0,160);};
+      worker.onerror=function(){upStatusPresenceGuard.lastError='O navegador interrompeu o worker de presença.';stopUpStatusPresenceGuard();};
+      upStatusPresenceGuard.worker=worker;upStatusPresenceGuard.objectUrl=objectUrl;upStatusPresenceGuard.running=true;
+      worker.postMessage({type:'start',server:server,token:token,version:CURRENT_VERSION});return true;
+    }catch(error){upStatusPresenceGuard.lastError=String(error&&error.message||error||'Worker indisponível').slice(0,160);stopUpStatusPresenceGuard();return false;}
+  }
+  function tickUpStatusPresenceGuard(){try{if(upStatusPresenceGuard.worker)upStatusPresenceGuard.worker.postMessage({type:'tick'});}catch(e){}}
+  function stopUpStatusPresenceGuard(){try{if(upStatusPresenceGuard.worker){upStatusPresenceGuard.worker.postMessage({type:'stop'});upStatusPresenceGuard.worker.terminate();}}catch(e){}try{if(upStatusPresenceGuard.objectUrl)URL.revokeObjectURL(upStatusPresenceGuard.objectUrl);}catch(e){}upStatusPresenceGuard.worker=null;upStatusPresenceGuard.objectUrl='';upStatusPresenceGuard.running=false;}
 
   function saleCodeToStatus(code){return code==='1'?'online':code==='2'?'busy':code==='0'?'away':'';}
   function saleStatusToCode(status){return status==='online'?'1':status==='busy'?'2':status==='away'?'0':'';}
@@ -1139,7 +1187,7 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
   }
   function openUpdate(url){
     var target=String(url||UPDATE_URL).trim();
-    if(!/^https:\/\/(?:mvjqunhjxkbfcrxkjtgf|akbgmmpnnpwcwgcfrltw)\.supabase\.co\/functions\/v1\/(?:upstatus|upstatus-test|upstatus-351-test|upstatus-353-beta2|upstatus-354-beta1|upstatus-354-beta2|upstatus-354-beta3|upstatus-354-beta5|upstatus-354-beta6|upstatus-354-beta7|upstatus-355-beta1|upstatus-355-beta2)\/upstatus\.user\.js$/.test(target))target=UPDATE_URL;
+    if(!/^https:\/\/(?:mvjqunhjxkbfcrxkjtgf|akbgmmpnnpwcwgcfrltw)\.supabase\.co\/functions\/v1\/(?:upstatus|upstatus-test|upstatus-351-test|upstatus-353-beta2|upstatus-354-beta1|upstatus-354-beta2|upstatus-354-beta3|upstatus-354-beta5|upstatus-354-beta6|upstatus-354-beta7|upstatus-355-beta1|upstatus-355-beta2|upstatus-356-beta1)\/upstatus\.user\.js$/.test(target))target=UPDATE_URL;
     try{
       if(typeof GM_openInTab==='function'){
         var updateTab=GM_openInTab(target,{active:true,insert:true,setParent:true});
@@ -3351,9 +3399,9 @@ function chatAvatarPresence(name){
         var password=card.querySelector('#up-password').value;
         var account=await api('GET','/api/account?name='+encodeURIComponent(name));
         var r=await api('POST',account.needsSetup?'/api/setup':'/api/login',{name:name,password:password});
-        token=r.token;member=r.name;role=r.role||'implementation_user';lastMember=member;
+        token=r.token;member=r.name;role=r.role||'implementation_user';canManageAllRepositories=r.canManageAllRepositories===true;lastMember=member;
         GM_setValue(key+'server',CLOUD_SERVER);GM_setValue(key+'token',token);GM_setValue(key+'member',member);GM_setValue(key+'last_member',member);GM_setValue(key+'role',role);GM_setValue(passwordKey(name),password);
-        img.src=profileFallback();app();refresh();startRealtime();saleStatusCode='';saleMirrorBootstrapDone=false;document.dispatchEvent(new CustomEvent('UPSTATUS_WATCH_STATUS',{detail:{member:member}}));loadAgenda();startAgendaScheduler();updateBubbleAvatar(true);
+        img.src=profileFallback();app();refresh();startRealtime();startUpStatusPresenceGuard();saleStatusCode='';saleMirrorBootstrapDone=false;document.dispatchEvent(new CustomEvent('UPSTATUS_WATCH_STATUS',{detail:{member:member}}));loadAgenda();startAgendaScheduler();updateBubbleAvatar(true);
       }catch(e){message(e.message,true)}
     };
     card.querySelector('#up-password').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();card.querySelector('#up-enter').click();}});
@@ -3413,7 +3461,7 @@ function chatAvatarPresence(name){
     card.querySelector('.up-screen-share-toggle').onclick=function(e){e.preventDefault();e.stopPropagation();if(screenShare.active)screenShareStop(true);else screenShareStart();};
     voiceRoomRender();
     document.addEventListener('click',function(e){if(box&&!box.contains(e.target))menu.classList.add('hidden')});
-    card.querySelector('.up-logout').onclick=function(){voiceRoomLeave();broadcastChatPresence(false);stopRealtime();stopAgendaScheduler();saleStatusCode='';currentStatus='offline';currentStatusReason='';saleMirrorBootstrapDone=false;agendaData=null;agendaFailures={};agendaFailureLoadedAt=0;agendaRetryDelayMs=0;agendaViewWasOpen=false;agenda.classList.add('hidden');token='';member='';role='implementation_user';GM_setValue(key+'token','');GM_setValue(key+'member','');GM_setValue(key+'role','');history.classList.add('hidden');health.classList.add('hidden');img.src=profileFallback();login()};
+    card.querySelector('.up-logout').onclick=function(){voiceRoomLeave();broadcastChatPresence(false);stopRealtime();stopAgendaScheduler();stopUpStatusPresenceGuard();saleStatusCode='';currentStatus='offline';currentStatusReason='';saleMirrorBootstrapDone=false;agendaData=null;agendaFailures={};agendaFailureLoadedAt=0;agendaRetryDelayMs=0;agendaViewWasOpen=false;agenda.classList.add('hidden');token='';member='';role='implementation_user';canManageAllRepositories=false;GM_setValue(key+'token','');GM_setValue(key+'member','');GM_setValue(key+'role','');history.classList.add('hidden');health.classList.add('hidden');img.src=profileFallback();login()};
     history.querySelector('.up-close').onclick=function(){history.classList.add('hidden')};
     history.querySelector('.up-export').onclick=function(){exportHistoryTxt()};
     if(settingsBtn)settingsBtn.onclick=function(e){e.stopPropagation();settingsMenu.classList.toggle('hidden');};
@@ -3484,21 +3532,21 @@ function chatAvatarPresence(name){
       if(settled)return;
       api('GET','/api/remote-status/result?id='+encodeURIComponent(id)).then(function(d){
         if(d&&d.ready&&d.result){finish(d.result);return;}
-        if(Date.now()-t>=25000){
+        if(Date.now()-t>=180000){
           if(remoteResultWaiters[id]===finish)delete remoteResultWaiters[id];
           settled=true;
           msg.style.color='#ff9aaa';msg.textContent='Tempo esgotado. '+target+' não confirmou a alteração.';if(confirm)confirm.disabled=false;
           return;
         }
-        setTimeout(poll,1500);
+        setTimeout(poll,2500);
       }).catch(function(){
-        if(Date.now()-t>=25000){
+        if(Date.now()-t>=180000){
           if(remoteResultWaiters[id]===finish)delete remoteResultWaiters[id];
           settled=true;
           msg.style.color='#ff9aaa';msg.textContent='Tempo esgotado. Não foi possível confirmar a alteração.';if(confirm)confirm.disabled=false;
           return;
         }
-        setTimeout(poll,1500);
+        setTimeout(poll,2500);
       });
     }
     poll();
@@ -3785,9 +3833,22 @@ function chatAvatarPresence(name){
     agendaScheduleNext();
   }
   function stopAgendaScheduler(){if(agendaTimer){clearTimeout(agendaTimer);agendaTimer=null;}}
-  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){loadAgendaFailures(false);agendaReconcile();agendaScheduleNext();}});
-  window.addEventListener('focus',function(){loadAgendaFailures(false);agendaReconcile();agendaScheduleNext();});
-  window.addEventListener('pageshow',function(){agendaReconcile();agendaScheduleNext();});
+  var upStatusLastResumeRecoveryAt=0,upStatusLastResumeReconnectAt=0,upStatusWasFrozen=false;
+  function upStatusResumeBackgroundRuntime(){
+    if(!token||!member)return;var now=Date.now();if(now-upStatusLastResumeRecoveryAt<1200)return;upStatusLastResumeRecoveryAt=now;
+    startUpStatusPresenceGuard();tickUpStatusPresenceGuard();
+    if(!realtimeActive&&(!realtimeClient||now-upStatusLastResumeReconnectAt>10000)){
+      upStatusLastResumeReconnectAt=now;try{if(realtimeChannel)realtimeChannel.unsubscribe();}catch(e){}
+      try{if(realtimeClient)realtimeClient.removeAllChannels();}catch(e){}
+      realtimeChannel=null;realtimeClient=null;startRealtime();
+    }
+    pollRemoteStatus();refresh();document.dispatchEvent(new CustomEvent('UPSTATUS_WATCH_STATUS',{detail:{member:member}}));
+    loadAgendaFailures(false);agendaReconcile();agendaScheduleNext();
+  }
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')upStatusResumeBackgroundRuntime();});
+  window.addEventListener('focus',upStatusResumeBackgroundRuntime);window.addEventListener('pageshow',upStatusResumeBackgroundRuntime);
+  document.addEventListener('resume',function(){upStatusWasFrozen=false;upStatusResumeBackgroundRuntime();});
+  document.addEventListener('freeze',function(){upStatusWasFrozen=true;});
   async function loadAgenda(){
     if(!token||!member)return;
     try{
@@ -3931,12 +3992,12 @@ function chatAvatarPresence(name){
 
   if(token&&member){
     api('GET','/api/me').then(function(r){
-      if(r.authenticated){role=r.role||role;GM_setValue(key+'role',role);app();refresh();startRealtime();saleStatusCode='';saleMirrorBootstrapDone=false;document.dispatchEvent(new CustomEvent('UPSTATUS_WATCH_STATUS',{detail:{member:member}}));loadAgenda();startAgendaScheduler();updateBubbleAvatar(true)}
+      if(r.authenticated){role=r.role||role;canManageAllRepositories=r.canManageAllRepositories===true;GM_setValue(key+'role',role);app();refresh();startRealtime();startUpStatusPresenceGuard();saleStatusCode='';saleMirrorBootstrapDone=false;document.dispatchEvent(new CustomEvent('UPSTATUS_WATCH_STATUS',{detail:{member:member}}));loadAgenda();startAgendaScheduler();updateBubbleAvatar(true)}
       else login();
     }).catch(login);
   }else login();
 
-  setInterval(refresh,5000);
+  setInterval(refresh,10000);
   setInterval(function(){if(member){broadcastChatPresence(!chat.classList.contains('hidden'));Object.keys(chatPresence).forEach(function(name){if(chatPresence[name]&&chatPresence[name]<Date.now())delete chatPresence[name];});if(!chat.classList.contains('hidden'))updateChatHeaderPresence();}},10000);
   document.addEventListener('keydown',function(e){
     var activeLightbox=chatLightbox||document.querySelector('.up-chat-lightbox');if(e.key==='Escape'&&activeLightbox&&!activeLightbox.classList.contains('hidden')){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();closeChatLightbox();return;}
@@ -4359,7 +4420,7 @@ function chatAvatarPresence(name){
     var overlay=upStatusSaleLibrary.overlay;if(!overlay)return;
     var list=overlay.querySelector("[data-list]");list.replaceChildren();
     var items=upStatusSaleLibrary.items.filter(function(item){
-      if(upStatusSaleLibrary.view==="personal"&&(item.visibility!=="private"||item.createdBy!==member))return false;
+      if(upStatusSaleLibrary.view==="personal"&&(item.visibility!=="private"||(!canManageAllRepositories&&item.createdBy!==member)))return false;
       if(upStatusSaleLibrary.view==="links"&&item.kind!=="link")return false;
       var q=upStatusSaleLibrary.search;if(!q)return true;
       return (item.title+" "+item.content+" "+item.url).toLowerCase().includes(q);
@@ -4401,7 +4462,7 @@ function chatAvatarPresence(name){
       var copy=upStatusSaleLibraryEl("button","usl-small","Copiar");copy.type="button";
       copy.addEventListener("click",function(){upStatusSaleLibraryCopy(item.kind==="link"?(item.url||item.content):item.content);});
       actions.appendChild(copy);
-      if(item.createdBy===member){
+      if(item.createdBy===member||canManageAllRepositories){
         var edit=upStatusSaleLibraryEl("button","usl-small","Editar");edit.type="button";edit.addEventListener("click",function(){upStatusSaleLibraryEditor(item.kind,item);});actions.appendChild(edit);
         var remove=upStatusSaleLibraryEl("button","usl-small danger","Excluir");remove.type="button";remove.addEventListener("click",function(){
           if(!window.confirm("Excluir este item da biblioteca?"))return;

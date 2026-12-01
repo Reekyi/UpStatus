@@ -22,3 +22,6 @@ verify_jwt = false
 
 [functions.upstatus-354-beta7]
 verify_jwt = false
+
+[functions.upstatus-356-beta1]
+verify_jwt = false
