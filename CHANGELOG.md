@@ -1,3 +1,15 @@
+## 3.5.5-beta.1 (2026-12-01, isolated Staging beta)
+
+### Corrections
+- Fix profile-photo saving by adding the missing signed-upload endpoint for `profile-images` and aligning the final profile persistence contract.
+- Match the native Sale Smartly chat repository shortcut to the adjacent back-arrow control: 34 × 34 px, 4 px radius and matching shadow.
+- Move weekday Away/end-of-day from 18:00 to 17:55 in `America/Sao_Paulo` time.
+
+### Isolation
+- Beta uses the new `upstatus-355-beta1` function in existing Staging, with isolated userscript namespace, local storage prefix, Realtime topic and ringtone coordination.
+- Production stable `upstatus` and its installer remain untouched. No migration, schema change, data deletion, bucket setting change, new polling loop or additional Realtime subscription.
+- Manual beta testing and explicit approval by Ricardo are pending; this is not an official release.
+
 ## 3.5.4 (2026-11-30, official stable release)
 
 ### Biblioteca de textos e links
