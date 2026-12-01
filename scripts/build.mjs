@@ -45,7 +45,7 @@ function renderUser({version,test}){
   const fn=test?TEST_FUNCTION:PROD_FUNCTION;
   const name=test?"UpStatus TEST - Sale Smartly":"UpStatus - Sale Smartly";
   const namespace=test?"upseller-test":"upseller";
-  const prefix=test?"upstatus_355_beta1_":"upstatus_screen_share_beta8_";
+  const prefix=test?"upstatus_355_beta2_":"upstatus_screen_share_beta8_";
   const topic=test?TEST_TOPIC:PROD_TOPIC;
   const ringtoneChannel=test?TEST_RINGTONE_CHANNEL:PROD_RINGTONE_CHANNEL;
   const ringtoneStorage=test?TEST_RINGTONE_STORAGE:PROD_RINGTONE_STORAGE;
