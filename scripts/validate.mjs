@@ -15,14 +15,14 @@ const stableVersion=preRelease?"3.5.0":baseVersion;
 const liveProject="mvjqunhjxkbfcrxkjtgf";
 const stagingProject="akbgmmpnnpwcwgcfrltw";
 const betaFunction="upstatus-355-beta2";
-assert(baseVersion==="3.5.5"&&preRelease===""&&stableVersion==="3.5.5","Stable release manifest must identify 3.5.4 without a prerelease suffix");
+assert(baseVersion==="3.5.5"&&preRelease===""&&stableVersion==="3.5.5","Stable release manifest must identify 3.5.5 without a prerelease suffix");
 assert(release.scriptUrl==="https://"+liveProject+".supabase.co/functions/v1/upstatus/upstatus.user.js","Stable manifest must point to the official production installer");
 
 const betaRelease=JSON.parse(fs.readFileSync(path.join(ROOT,"release-beta.json"),"utf8"));
 assert(betaRelease.scriptUrl==="https://"+liveProject+".supabase.co/functions/v1/"+betaFunction+"/upstatus.user.js","Beta 3.5.5-beta.2 must use a dedicated Production-project function, never the official Production upstatus function");
 
 const productionWorkflow=fs.readFileSync(path.join(ROOT,".github/workflows/deploy-production.yml"),"utf8");
-assert(productionWorkflow.includes("r.version !== '3.5.5'")&&!productionWorkflow.includes("r.version !== '3.5.3'"),"Production workflow guard must allow only the approved stable 3.5.4 release");
+assert(productionWorkflow.includes("r.version !== '3.5.5'")&&!productionWorkflow.includes("r.version !== '3.5.3'"),"Production workflow guard must allow only the approved stable 3.5.5 release");
 
 const prodFn=fs.readFileSync(path.join(ROOT,"supabase/functions/upstatus/index.ts"),"utf8");
 const testFn=fs.readFileSync(path.join(ROOT,"supabase/functions/upstatus-355-beta2/index.ts"),"utf8");
@@ -44,7 +44,7 @@ const updaterHelpers=prodUser.slice(updaterStart,updaterEnd);
 const stableVersionCompare=new Function(updaterHelpers+";return compareVersions;")();
 assert(stableVersionCompare(stableVersion,"3.4.7")>0,"UpStatus 3.5.5 must be offered to installations starting at 3.4.7");
 assert(stableVersionCompare(stableVersion,"3.4.8")>0&&stableVersionCompare(stableVersion,"3.5.2")>0&&stableVersionCompare(stableVersion,"3.5.3")>0,"UpStatus 3.5.5 must remain newer than supported 3.4.7+ baselines and the previous stable 3.5.3");
-assert(stableVersionCompare(stableVersion,"3.5.5")===0,"The updater must not prompt an already updated 3.5.4 installation");
+assert(stableVersionCompare(stableVersion,"3.5.5")===0,"The updater must not prompt an already updated 3.5.5 installation");
 assert(headerValue(testUser,"version")===testVersion,"test userscript version mismatch");
 assert(prodUser.includes("var CLOUD_SERVER='https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus'"),"stable API requests must target the official upstatus function, not the screen-share function");
 assert(headerValue(prodUser,"namespace")==="upseller","production namespace mismatch");
@@ -65,7 +65,7 @@ for(const artifact of [prodUser,testUser]){
 
 assert(!testUser.includes("/functions/v1/upstatus/upstatus.user.js"),"test userscript contains production updateURL");
 assert(prodUser.includes("var key='upstatus_screen_share_beta8_';"),"production storage prefix mismatch");
-assert(testUser.includes("var key='upstatus_355_beta2_';"),"Beta 3.5.4-beta.7 local storage prefix mismatch");
+assert(testUser.includes("var key='upstatus_355_beta2_';"),"Beta 3.5.5-beta.2 local storage prefix mismatch");
 assert(testUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-live-3-1-1-beta10';"),"3.5.5-beta.2 Realtime must share the live-team topic");
 assert(testUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-live-3-1-1-beta10';"),"3.5.5-beta.2 Realtime must share the live-team topic");
 assert(testUser.includes("var UP_REALTIME_URL='https://mvjqunhjxkbfcrxkjtgf.supabase.co';"),"3.5.5-beta.2 Realtime must target the existing Production project");
