@@ -34,3 +34,13 @@ The release protocol is authoritative for detailed workflow and guardrails.
 - Beta1 (`upstatus-355-beta1` in Staging, PR #199) is superseded because it isolated the team data. Keep it for audit/rollback; do not repurpose its beta version.
 - No migration, deletion, bucket policy/settings change, additional polling loop, new Realtime subscription, or explicit logging. Monthly Free-plan quota telemetry remains unavailable; historical 2026-11-27 Log Ingestion 53% is not current.
 - Beta2 `upstatus-355-beta2` v1 is deployed and ACTIVE in the Production project only under its isolated slug. Runtime health/update-info/members/me and installer metadata were verified. Official stable `upstatus` remains v9 with unchanged source hash. Manual browser acceptance remains pending; stable promotion requires Ricardo's explicit approval.
+
+
+## 3.5.5 stable promotion approval (2026-12-01)
+- Ricardo manually tested Beta 3.5.5-beta.2 and explicitly approved promoting it to official stable 3.5.5.
+- Promotion source: Beta2 branch beta/3.5.5-beta.2-instant-library-toolbar-and-staging-sync, PR #200, head 8c563ee92e57f90ad643f5097d4cbf41fdffd9ad; final head validation run ID 46666172589 completed successfully.
+- Stable release preparation branch: release/3.5.5-stable-promotion; official Production target is project mvjqunhjxkbfcrxkjtgf, function slug upstatus only. Keep isolated upstatus-355-beta2 as a separate comparison runtime.
+- Stable manifest must be 3.5.5 with empty preRelease and the official installer URL. Production workflow guard must permit only 3.5.5.
+- No database migration/deletion, storage policy change, extra polling, new Realtime subscription or explicit high-volume logs are part of this promotion.
+- Supabase monthly Free usage cannot be verified in connected tools; 2026-11-27 Log Ingestion 53% is historical only. Production DB measured 22,279,859 bytes; RLS remains enabled on relevant profile/library/member tables.
+- Deployment is not complete until the official function runtime and served installer both confirm 3.5.5. Append actual deployment version/hash only after confirmation.
