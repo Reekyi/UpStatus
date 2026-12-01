@@ -10,7 +10,11 @@
 - Preserved Beta1 fixes: signed upload URL route for profile-images with project-local URL validation; profile avatar final write; weekday Away transition at 17:55 America/Sao_Paulo on both client/backend.
 - No migration, schema change, deletion, bucket setting/policy change, new explicit log calls, extra Realtime subscription, or new polling interval. Beta is a single userscript client using the existing status refresh cadence and existing live-team Realtime channel. Current monthly Free-plan quota telemetry is unavailable; do not infer that historical snapshots are current.
 - Beta1 (`beta/3.5.5-beta.1-profile-upload-chat-button-endday`, PR #199, function `upstatus-355-beta1` in Staging) is superseded/rejected for release because its isolated Staging data silo caused the exact missing-live-status/version issue Ricardo reported. Keep its history/runtime for audit/rollback; do not reuse Beta1 as a release number.
-- As of this checkpoint, Beta2 Production deployment and manual browser acceptance have not yet been confirmed. Promotion to stable requires Ricardo's explicit approval.
+- Deployment: `upstatus-355-beta2` v1 is ACTIVE in Production project `mvjqunhjxkbfcrxkjtgf`, `verify_jwt=false`, source hash `b5920c5fe99aef4bc52c39de75fbd5942603e19de7877626504b45c2af81839a`.
+- Runtime smoke checks: `/health` and `/api/update-info` both returned `3.5.5-beta.2`; `/api/members` returned Ricardo, Lohan and Guilherme; unauthenticated `/api/me` correctly returned `authenticated:false`; installer metadata confirmed `@version 3.5.5-beta.2`, namespace `upseller-test`, and updater URL on the dedicated beta slug.
+- Production stable `upstatus` remains v9 ACTIVE with unchanged source hash `8683116eb3f13d64fbd9506b0c8bc63c32d38729da36c75902ae7fb99d3bd609`. No migration, table mutation or changes to stable installer were made.
+- GitHub Actions PR validation #2491 passed on commit `85346dabfaf7963331401e2f044e99d2f3ab29c4`; subsequent documentation-only commits also passed validation #2494 on `4dc0c68f80031c1f37b3d33efa08b1b8f7303a8a`. PR #200 remains Draft; manual browser acceptance is pending.
+- Manual browser acceptance is still pending. Promotion to stable requires Ricardo's explicit approval.
 
 ## 3.5.5-beta.1 development — superseded by Beta2
 
