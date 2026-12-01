@@ -95,6 +95,8 @@ fs.rmSync(dist,{recursive:true,force:true});
 fs.mkdirSync(dist,{recursive:true});
 fs.writeFileSync(path.join(dist,"upstatus.user.js"),prodUser,"utf8");
 fs.writeFileSync(path.join(dist,TEST_FUNCTION+".user.js"),testUser,"utf8");
+fs.writeFileSync(path.join(dist,"upstatus.function.ts"),renderFunction({version:PROD_VERSION,test:false}),"utf8");
+fs.writeFileSync(path.join(dist,TEST_FUNCTION+".function.ts"),renderFunction({version:TEST_VERSION,test:true}),"utf8");
 fs.writeFileSync(path.join(dist,"build-manifest.json"),JSON.stringify({
   baseVersion:PROD_VERSION,testVersion:TEST_VERSION,channel:preRelease?"pre-release":"stable",
   productionFunction:PROD_FUNCTION,testFunction:TEST_FUNCTION
