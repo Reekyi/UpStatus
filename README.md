@@ -8,6 +8,8 @@ For every new AI-assisted task, first read [`AGENTS.md`](AGENTS.md), then [`docs
 
 - Stable manifest version is 3.5.5 with an empty prerelease suffix. Production function target is `upstatus` in `mvjqunhjxkbfcrxkjtgf`.
 
+- Stable manifest version is 3.5.5 with an empty prerelease suffix. Production function target is `upstatus` in `mvjqunhjxkbfcrxkjtgf`.
+
 
 - Current official release: **3.5.5** (promoted after Ricardo's manual acceptance of Beta 3.5.5-beta.2 on 2026-12-01).
 - Accepted source candidate: `3.5.5-beta.2`, branch `beta/3.5.5-beta.2-instant-library-toolbar-and-staging-sync`, PR #200. The dedicated `upstatus-355-beta2` runtime remains available for comparison.
