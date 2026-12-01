@@ -6,17 +6,17 @@ For every new AI-assisted task, first read [`AGENTS.md`](AGENTS.md), then [`docs
 
 ## Current release checkpoint
 
-- Official stable remains **3.5.5**. New in-progress candidate: **3.5.6-beta.1**, branch `beta/3.5.6-beta.1-background-session-guard`; runtime is deployed as isolated `upstatus-356-beta1` v1 ACTIVE in the existing Production project (hash `820fc148ffbf123ba9bbd254f4e54ab67e0dfcb7cf59dfe949b7d9cb7f55f2ac`). Keep stable `upstatus` v10 untouched.
+- Official stable is **3.5.6**. New in-progress candidate: **3.5.6-beta.1**, branch `beta/3.5.6-beta.1-background-session-guard`; runtime is deployed as isolated `upstatus-356-beta1` v1 ACTIVE in the existing Production project (hash `820fc148ffbf123ba9bbd254f4e54ab67e0dfcb7cf59dfe949b7d9cb7f55f2ac`). Keep stable `upstatus` v10 untouched.
 - Candidate adds a Worker-based authenticated UpStatus heartbeat and resume recovery to improve remote queue delivery from background tabs. It cannot guarantee Sale Smartly's own websocket/presence if Chrome freezes the page or the device sleeps; runtime health and installer metadata are verified; manual browser testing is still required before promotion.
 - The aggregate `/api/status` request ceiling remains the previous maximum of 12/minute/client (six 10-second UI refreshes plus six 10-second Worker heartbeats); the pre-existing 5-second remote-command poll is unchanged. Beta status confirmations preserve teammates' stable version telemetry.
 
 
-- Stable manifest version is 3.5.5 with an empty prerelease suffix. Production function `upstatus` is ACTIVE at deployment v10; `/health` and `/api/update-info` both confirm 3.5.5.
+- Stable manifest version is 3.5.6 with an empty prerelease suffix. Production function `upstatus` is ACTIVE at deployment v10; `/health` and `/api/update-info` both confirm 3.5.5.
 
-- Stable manifest version is 3.5.5 with an empty prerelease suffix. Production function target is `upstatus` in `mvjqunhjxkbfcrxkjtgf`.
+- Stable manifest version is 3.5.6 with an empty prerelease suffix. Production function target is `upstatus` in `mvjqunhjxkbfcrxkjtgf`.
 
 
-- Current official release: **3.5.5** (promoted after Ricardo's manual acceptance of Beta 3.5.5-beta.2 on 2026-12-01).
+- Current official release: **3.5.6** (promoted after Ricardo's manual acceptance of Beta 3.5.5-beta.2 on 2026-12-01).
 - Accepted source candidate: `3.5.5-beta.2`; stable promotion PR #201 merged as `bab6d536758975935346f34357fa4080887a7bd4`. The dedicated `upstatus-355-beta2` runtime remains available for comparison.
 - Official installer: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`. Stable behavior includes live-team data, protected client-version telemetry, native toolbar alignment, cache-first repository opening, profile-photo upload fix and 17:55 weekday cutoff.
 - Preserves Beta1's profile upload and 17:55 corrections. Beta1 Staging branch/runtime is superseded because it was data-isolated and could not interoperate with stable teammates.
