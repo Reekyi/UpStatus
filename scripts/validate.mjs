@@ -124,7 +124,7 @@ assert(!!removeTimer,"Inline notice should use a short exit animation");
 removeTimer.fn();
 assert(messageNode.textContent===""&&!messageClasses.has("up-message-leaving"),"Inline notice must clear after the exit animation");
 
-const visualStart=pageBridge.indexOf("function getSaleSmartlyCurrentUserStore(");
+const visualStart=pageBridge.indexOf("function upStatusNormalizeIdentity(");
 const visualEnd=pageBridge.indexOf("\n      document.addEventListener('UPSTATUS_APPLY_VISUAL'",visualStart);
 assert(visualStart>=0&&visualEnd>visualStart,"Native Sale Smartly status integration helpers must be present");
 const visualHelper=pageBridge.slice(visualStart,visualEnd);
