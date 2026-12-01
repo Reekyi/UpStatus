@@ -228,7 +228,7 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
   var token=GM_getValue(key+'token','');
   var member=GM_getValue(key+'member','');
   var lastMember=GM_getValue(key+'last_member','Ricardo')||'Ricardo';
-  var role=GM_getValue(key+'role','implementation_user');
+  var role=GM_getValue(key+'role','implementation_user'),canManageAllRepositories=false;
   var chatReconnectTimer=null,chatLoading=false,chatForceFullQueued=false,typingPolling=false,remotePolling=false,refreshing=false,readSentKey='',chatFastSince='';
   var chatForceScrollBottom=false,chatOpenScrollUntil=0,chatPendingInitialScroll=false,chatUserScrollInterruptedUntil=0,pendingChatNotificationMessages=[],chatScrollObserver=null,chatScrollObservedList=null,chatLightbox=null,chatHasUnreadBelow=false;
   var remoteResultCache={},remoteResultWaiters={};
@@ -3399,7 +3399,7 @@ function chatAvatarPresence(name){
         var password=card.querySelector('#up-password').value;
         var account=await api('GET','/api/account?name='+encodeURIComponent(name));
         var r=await api('POST',account.needsSetup?'/api/setup':'/api/login',{name:name,password:password});
-        token=r.token;member=r.name;role=r.role||'implementation_user';lastMember=member;
+        token=r.token;member=r.name;role=r.role||'implementation_user';canManageAllRepositories=r.canManageAllRepositories===true;lastMember=member;
         GM_setValue(key+'server',CLOUD_SERVER);GM_setValue(key+'token',token);GM_setValue(key+'member',member);GM_setValue(key+'last_member',member);GM_setValue(key+'role',role);GM_setValue(passwordKey(name),password);
         img.src=profileFallback();app();refresh();startRealtime();startUpStatusPresenceGuard();saleStatusCode='';saleMirrorBootstrapDone=false;document.dispatchEvent(new CustomEvent('UPSTATUS_WATCH_STATUS',{detail:{member:member}}));loadAgenda();startAgendaScheduler();updateBubbleAvatar(true);
       }catch(e){message(e.message,true)}
@@ -3461,7 +3461,7 @@ function chatAvatarPresence(name){
     card.querySelector('.up-screen-share-toggle').onclick=function(e){e.preventDefault();e.stopPropagation();if(screenShare.active)screenShareStop(true);else screenShareStart();};
     voiceRoomRender();
     document.addEventListener('click',function(e){if(box&&!box.contains(e.target))menu.classList.add('hidden')});
-    card.querySelector('.up-logout').onclick=function(){voiceRoomLeave();broadcastChatPresence(false);stopRealtime();stopAgendaScheduler();stopUpStatusPresenceGuard();saleStatusCode='';currentStatus='offline';currentStatusReason='';saleMirrorBootstrapDone=false;agendaData=null;agendaFailures={};agendaFailureLoadedAt=0;agendaRetryDelayMs=0;agendaViewWasOpen=false;agenda.classList.add('hidden');token='';member='';role='implementation_user';GM_setValue(key+'token','');GM_setValue(key+'member','');GM_setValue(key+'role','');history.classList.add('hidden');health.classList.add('hidden');img.src=profileFallback();login()};
+    card.querySelector('.up-logout').onclick=function(){voiceRoomLeave();broadcastChatPresence(false);stopRealtime();stopAgendaScheduler();stopUpStatusPresenceGuard();saleStatusCode='';currentStatus='offline';currentStatusReason='';saleMirrorBootstrapDone=false;agendaData=null;agendaFailures={};agendaFailureLoadedAt=0;agendaRetryDelayMs=0;agendaViewWasOpen=false;agenda.classList.add('hidden');token='';member='';role='implementation_user';canManageAllRepositories=false;GM_setValue(key+'token','');GM_setValue(key+'member','');GM_setValue(key+'role','');history.classList.add('hidden');health.classList.add('hidden');img.src=profileFallback();login()};
     history.querySelector('.up-close').onclick=function(){history.classList.add('hidden')};
     history.querySelector('.up-export').onclick=function(){exportHistoryTxt()};
     if(settingsBtn)settingsBtn.onclick=function(e){e.stopPropagation();settingsMenu.classList.toggle('hidden');};
@@ -3992,7 +3992,7 @@ function chatAvatarPresence(name){
 
   if(token&&member){
     api('GET','/api/me').then(function(r){
-      if(r.authenticated){role=r.role||role;GM_setValue(key+'role',role);app();refresh();startRealtime();startUpStatusPresenceGuard();saleStatusCode='';saleMirrorBootstrapDone=false;document.dispatchEvent(new CustomEvent('UPSTATUS_WATCH_STATUS',{detail:{member:member}}));loadAgenda();startAgendaScheduler();updateBubbleAvatar(true)}
+      if(r.authenticated){role=r.role||role;canManageAllRepositories=r.canManageAllRepositories===true;GM_setValue(key+'role',role);app();refresh();startRealtime();startUpStatusPresenceGuard();saleStatusCode='';saleMirrorBootstrapDone=false;document.dispatchEvent(new CustomEvent('UPSTATUS_WATCH_STATUS',{detail:{member:member}}));loadAgenda();startAgendaScheduler();updateBubbleAvatar(true)}
       else login();
     }).catch(login);
   }else login();
@@ -4462,7 +4462,7 @@ function chatAvatarPresence(name){
       var copy=upStatusSaleLibraryEl("button","usl-small","Copiar");copy.type="button";
       copy.addEventListener("click",function(){upStatusSaleLibraryCopy(item.kind==="link"?(item.url||item.content):item.content);});
       actions.appendChild(copy);
-      if(item.createdBy===member){
+      if(item.createdBy===member||canManageAllRepositories){
         var edit=upStatusSaleLibraryEl("button","usl-small","Editar");edit.type="button";edit.addEventListener("click",function(){upStatusSaleLibraryEditor(item.kind,item);});actions.appendChild(edit);
         var remove=upStatusSaleLibraryEl("button","usl-small danger","Excluir");remove.type="button";remove.addEventListener("click",function(){
           if(!window.confirm("Excluir este item da biblioteca?"))return;
