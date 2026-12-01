@@ -1,3 +1,15 @@
+## Estado atual em 01/12/2026 — promoção 3.5.5 aprovada
+
+- Ricardo testou manualmente a Beta 3.5.5-beta.2 e aprovou explicitamente sua promoção para estável.
+- Fonte candidata: branch beta/3.5.5-beta.2-instant-library-toolbar-and-staging-sync, PR #200, head 8c563ee92e57f90ad643f5097d4cbf41fdffd9ad; GitHub Actions run 46666172589 passou no head final.
+- Branch de preparação da promoção: release/3.5.5-stable-promotion. Manifesto estável: release.json versão 3.5.5, preRelease vazio, URL oficial no slug upstatus do projeto Production.
+- Promoção atinge apenas Production mvjqunhjxkbfcrxkjtgf e a função oficial upstatus. Manter a função comparativa upstatus-355-beta2 e Beta1 em Staging separadas e preservadas.
+- Staging akbgmmpnnpwcwgcfrltw permanece ACTIVE_HEALTHY e não participa do deploy estável.
+- Não houve migrations/schema changes, exclusão de dados, mudanças em policy/bucket, novas subscriptions, polling adicional ou logs de sucesso/request.
+- Production DB size medido por SELECT: 22,279,859 bytes. RLS ativo em upstatus_profiles, upstatus_saved_items, users. Nenhum finding warning retornado pelo Supabase advisor/issues.
+- Métricas mensais atuais de uso Free não estão disponíveis via conector. Último snapshot fornecido pelo usuário (27/11) mostrava Log Ingestion 53%; é dado histórico, não atual.
+- Registre implantação, hashes, health e installer somente após confirmação real do runtime. A versão oficial final só é considerada publicada quando a função upstatus e o instalador servido confirmarem 3.5.5.
+
 # UpStatus — Prompt de continuidade para novos chats
 
 **Antes de responder à demanda ou alterar qualquer coisa, faça o onboarding técnico abaixo. Não pule esta etapa.**
