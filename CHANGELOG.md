@@ -529,6 +529,18 @@
 
 # Changelog
 
+## 2026-12-01
+
+### 3.5.6-beta.1 (candidate)
+- Add an authenticated background Worker heartbeat for UpStatus presence using the existing 10-second request cadence while reducing foreground refresh from five to ten seconds.
+- Add a compact heartbeat route that updates only the authenticated user's existing presence timestamp.
+- Extend connected-state tolerance to 90 seconds for ordinary background timer throttling.
+- Recover Realtime, queued remote commands, identity watcher and agenda reconciliation when the hidden page resumes.
+- Normalize Sale Smartly identity matching and wait briefly for Pinia hydration while retaining wrong-account protection.
+- Extend remote queue-command acknowledgement window to three minutes.
+- Candidate only. Production stable 3.5.5 remains unchanged; background freeze/device sleep can still suspend Workers and Sale Smartly's own connection.
+
+
 ## 2026-10-17
 
 ### 3.0.43

@@ -7,6 +7,14 @@
 - Nenhuma migration, alteração de tabela/policy, exclusão de dados ou alteração de Storage ocorreu na promoção.
 - Métricas mensais Free ainda indisponíveis; Log Ingestion 53% em 27/11 é apenas dado histórico.
 - Próximo ciclo novo: 3.5.6-beta.1. Não reutilizar os números 3.5.5-beta.1 ou beta.2.
+## Candidata em preparação — 3.5.6-beta.1 (01/12/2026)
+
+- Branch `beta/3.5.6-beta.1-background-session-guard` criada a partir do master 3.5.5.
+- Runtime planejado: função isolada `upstatus-356-beta1` no Production `mvjqunhjxkbfcrxkjtgf`, compartilhando DB/Realtime existentes apenas para teste. Não modificar `upstatus` estável v10, `upstatus-355-beta2` ou Staging.
+- Objetivo: melhorar heartbeat autenticado do UpStatus em abas secundárias, recuperação de Realtime e execução adiada de comandos remotos, além de aprimorar a identificação sem remover a trava de segurança.
+- Limitação: Worker também pode congelar com aba/navegador/computador; não garante o websocket nativo do Sale Smartly e não falsifica presença.
+- Métricas Free atuais indisponíveis; snapshot 27/11/2026 Log Ingestion 53% é histórico, não leitura atual.
+
 ## Estado atual em 01/12/2026 — promoção 3.5.5 aprovada
 
 - Ricardo testou manualmente a Beta 3.5.5-beta.2 e aprovou explicitamente sua promoção para estável.

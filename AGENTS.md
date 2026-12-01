@@ -53,3 +53,13 @@ The release protocol is authoritative for detailed workflow and guardrails.
 - Supabase Staging remains ACTIVE_HEALTHY and unchanged. Production beta function upstatus-355-beta2 remains ACTIVE separately for reference/rollback; do not use as official updater.
 - No schema migration, table modification, data deletion, Storage policy change or new Realtime subscription was performed during promotion.
 - Quota telemetry is not available through the connected tools. Historical Log Ingestion 53% on 2026-11-27 is not a current measurement.
+
+
+## 3.5.6-beta.1 candidate (2026-12-01)
+- Branch: `beta/3.5.6-beta.1-background-session-guard`; isolated runtime target: `upstatus-356-beta1` in existing Production project `mvjqunhjxkbfcrxkjtgf`. Do not modify stable `upstatus` or existing `upstatus-355-beta2`.
+- Scope: authenticated UpStatus heartbeat moved to a dedicated Web Worker using the existing 10-second request cadence; UI refresh is reduced from 5s to 10s so total heartbeat/read cadence remains flat; connected status tolerates up to 90 seconds of background scheduling delay; resume recovery reconnects Realtime, polls pending remote queue commands, rebinds the local Sale Smartly status watcher, and reconciles agenda state.
+- Native Sale Smartly identity matching normalizes case/accents and waits up to 3.5 seconds for Pinia hydration. Matching identity remains mandatory.
+- Sender waits up to 180 seconds for a remote result so a backgrounded target may resume and acknowledge a queued change.
+- No schema/migration, deletion, Storage write, new Realtime topic/subscription, extra project, or new logging. Heartbeat updates only the authenticated user's existing `client_seen_at`.
+- A Worker may also be frozen when Chrome freezes a page or device sleeps. This does not spoof Sale Smartly presence and cannot guarantee its proprietary websocket remains connected; manual browser test is required.
+- Supabase monthly Free usage is unavailable; 2026-11-27 Log Ingestion 53% is historical. Beta only, not promoted.
