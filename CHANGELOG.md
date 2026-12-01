@@ -7,7 +7,7 @@
 - Includes the signed profile-photo upload correction and weekday automatic Away transition at 17:55 in Sao Paulo time.
 - Production installer remains on the official upstatus slug. Beta comparison function upstatus-355-beta2 remains separately deployed and is not the stable update channel.
 - No schema migration, table recreation, data deletion, bucket policy change, new Realtime subscription, or explicit per-request logging is part of this promotion.
-- Stable promotion approved by Ricardo after manual browser acceptance on 2026-12-01. Runtime deployment details are appended to the release protocol after verification.
+- Stable promotion approved by Ricardo after manual browser acceptance on 2026-12-01. Runtime: Production upstatus v10 ACTIVE, verify_jwt=false, source hash 1e04a009f0a90a96df902cefa6fd7c63ac3fc4d77e16a4edd7363d4fcb9ae85f. /health and /api/update-info returned 3.5.5; installer URL points to the official upstatus slug. PR #201 merged as bab6d536758975935346f34357fa4080887a7bd4; post-merge validation #2502 passed.
 
 ## 3.5.5-beta.2 (2026-12-01, live-team integration candidate)
 
