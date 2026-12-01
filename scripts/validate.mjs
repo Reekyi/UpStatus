@@ -50,7 +50,7 @@ assert(prodUser.includes("var CLOUD_SERVER='https://mvjqunhjxkbfcrxkjtgf.supabas
 assert(headerValue(prodUser,"namespace")==="upseller","production namespace mismatch");
 assert(headerValue(testUser,"namespace")==="upseller-test","test namespace mismatch");
 assert(headerValue(prodUser,"updateURL").includes("/upstatus/upstatus.user.js"),"production updateURL mismatch");
-assert(headerValue(testUser,"updateURL").includes("/upstatus-355-beta2/upstatus.user.js"),"Beta 3.5.5 updateURL must point at its Staging beta function");
+assert(headerValue(testUser,"updateURL").includes("/upstatus-355-beta2/upstatus.user.js"),"Beta 3.5.5 updateURL must point at its dedicated beta function");
 assert(headerValue(prodUser,"run-at")==="document-end"&&headerValue(testUser,"run-at")==="document-end","userscript must wait until the page DOM is ready");
 for(const artifact of [prodUser,testUser]){
   assert(artifact.includes("function requestUpdateText(url){"),"updater must use the Tampermonkey request helper");
@@ -78,7 +78,7 @@ assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-3-1-1-b
 assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-3-1-1-beta9-2-ringtone-stop-v1';"),"3.5.5-beta.2 must share live-team ringtone coordination");
 assert(testUser.includes("var upRingtoneStorageKey='upstatus_screen_share_beta8_ringtone_stop_bus';"),"3.5.5-beta.2 must share live-team ringtone storage coordination");
 assert(testUser.includes("var upRingtoneStorageKey='upstatus_screen_share_beta8_ringtone_stop_bus';"),"3.5.5-beta.2 must share live-team ringtone storage coordination");
-assert(prodFn.includes('const VERSION = "'+stableVersion+'";'),"production backend must remain on official 3.5.5");
+assert(prodFn.includes('const VERSION = "'+stableVersion+'";'),"production backend must serve official 3.5.5");
 assert(testFn.includes('const VERSION = "'+testVersion+'";'),"test backend version mismatch");
 assert(prodFn.includes('const marker="/upstatus";'),"production path marker mismatch");
 assert(testFn.includes('const marker="/upstatus-355-beta2";'),"3.5.5-beta.2 backend path marker mismatch");
@@ -386,4 +386,4 @@ assert(testUser.includes("upstatus-beta2-agenda-viewport-layout")&&testUser.incl
 assert(testUser.includes("flex-direction:row!important"),"Beta Accepted agenda title header must stay horizontal");
 assert(testFn.includes("async function statusRoute")&&testFn.includes('select("name,status,reason,updated_at,sync,client_version,client_seen_at")')&&testFn.includes("async function profileMap")&&testFn.includes('select("user_name,avatar_url")'),"Beta backend must retain status and profile-avatar routes");
 assert(testUser.includes("api('GET','/api/status')")&&testUser.includes("api('GET','/api/profiles')")&&testUser.includes("function hydrateAvatar(img,name)"),"Beta client must continue loading team status and profile avatars");
-console.log("Validation OK: PROD "+stableVersion+" / TEST "+testVersion+" (3.5.5 stable; 3.5.5-beta.2 retained on dedicated function)");
+console.log("Validation OK: PROD "+stableVersion+" / TEST "+testVersion+" (stable 3.5.5; beta2 isolated on dedicated function)");
