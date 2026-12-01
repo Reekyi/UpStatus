@@ -1,3 +1,18 @@
+## 3.5.5-beta.1 development — profile upload, Sales Smartly chat button and 17:55 cutoff (2026-12-01)
+
+- Branch: `beta/3.5.5-beta.1-profile-upload-chat-button-endday`, created from the 3.5.4 stable baseline.
+- Candidate runtime: Edge Function `upstatus-355-beta1` in existing Supabase Staging `akbgmmpnnpwcwgcfrltw`; deployment v1 is ACTIVE, `verify_jwt=false`, source hash `eea6996254ae87ab91a1096836708fa95ec58ccbe6c6e1b2d13e023f522adccd`. Do not deploy this beta to Production.
+- Runtime smoke checks confirmed `/health` `{ok:true,service:"UpStatus",version:"3.5.5-beta.1"}`, `/api/update-info` `{version:"3.5.5-beta.1",updateUrl:"/upstatus.user.js"}`, and served installer metadata `@version 3.5.5-beta.1`, `@namespace upseller-test`, with the Staging installer URL.
+- GitHub Actions PR validation run #2487 (`46657372769`) passed on commit `68cd99068ddf16d270b77cf68d28348ba5c31d17`; PR #199 is open Draft. Manual browser acceptance is pending.
+- Production stable `upstatus` remains deployment v9 ACTIVE with original source hash `8683116eb3f13d64fbd9506b0c8bc63c32d38729da36c75902ae7fb99d3bd609`; it was not modified.
+- Profile-photo root cause: the userscript requested `/api/profile/avatar-upload-url`, but the route was missing. The final client request sent `{avatarUrl}`, while the server accepted only `{dataUrl}`. Beta adds a signed-upload route for `profile-images`, validates that the final public URL belongs to this project's own bucket, then upserts the existing profile row. Legacy `dataUrl` upload remains supported.
+- Sale Smartly native customer-chat toolbar: the repository trigger is set to the same 34×34 px size, 4 px radius, blue fill and shadow as the adjacent custom back-arrow control. The separate UpStatus team-chat shortcut is unchanged.
+- Weekday end-of-day now resolves to Away at 17:55 Sao Paulo time. Both backend event and client timer boundary are updated. Regression cases cover 17:54, 17:55 and 18:00.
+- Both Production and Staging `profile-images` buckets were inspected: public, 20 MiB limit, PNG/JPEG/WEBP/GIF allowlist. No bucket setting or policy changes. Staging currently has zero `upstatus_profiles` rows, so photo testing must use a Staging account.
+- Point-in-time DB size on 2026-12-01: Production 27,449,011 bytes; Staging 13,653,683 bytes. Staging Storage had zero objects. Current monthly Free-plan quotas, including Log Ingestion, could not be read via connected tools. The last user-provided Log Ingestion snapshot (2026-11-27) was 53%, historical only. A prior 24h Production log query returned 192,189 edge logs and 61,945 function-edge logs; this is not a monthly quota reading.
+- Quota impact: no new explicit logging, DB schema/table, polling or extra Realtime subscription. Each successful profile change adds one image to Staging Storage and one profile-row upsert. Storage/e­gress depends on the actual chosen photo. Check dashboard quota before any additional test-media uploads.
+- Production stable `upstatus` v9 and all existing Production functions remain untouched. Ricardo must manually test and explicitly approve before stable promotion.
+
 ## 3.5.4 stable promotion — Team library and repository corrections (2026-11-30)
 
 - Ricardo manually tested and explicitly approved Beta 3.5.4-beta.7 for official release.

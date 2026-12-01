@@ -11,29 +11,28 @@ if(!/^\d+\.\d+\.\d+$/.test(baseVersion))throw new Error("release.json: version m
 const PROD_VERSION=preRelease?"3.5.0":baseVersion;
 const testRelease=JSON.parse(fs.readFileSync(path.join(ROOT,"release-beta.json"),"utf8"));
 const TEST_VERSION=String(testRelease.version||"").trim()+"-"+String(testRelease.preRelease||"").trim();
-if(TEST_VERSION!=="3.5.4-beta.7")throw new Error("release-beta.json must identify 3.5.4-beta.7");
+if(TEST_VERSION!=="3.5.5-beta.1")throw new Error("release-beta.json must identify 3.5.5-beta.1");
 
 const userTemplate=fs.readFileSync(path.join(ROOT,"src/userscript/upstatus.user.template.js"),"utf8");
 const serverTemplate=fs.readFileSync(path.join(ROOT,"src/server/index.template.ts"),"utf8");
 
 const PROD_PROJECT="mvjqunhjxkbfcrxkjtgf";
-// Beta 3.5.4-beta.7 needs the live team roster/profile rows that intentionally do not exist in Staging.
-// It uses a new, isolated function slug in Production; the official `upstatus` function is never targeted.
-const TEST_PROJECT=PROD_PROJECT;
+// Beta 3.5.5-beta.1 is isolated in the existing Staging project; stable Production `upstatus` is never targeted.
+const TEST_PROJECT="akbgmmpnnpwcwgcfrltw";
 const PROD_REALTIME_URL="https://mvjqunhjxkbfcrxkjtgf.supabase.co";
 const PROD_REALTIME_KEY="sb_publishable_4_dLUWGGqyPP0prupYq8Jw_DTLJ2FlQ";
-const TEST_REALTIME_URL=PROD_REALTIME_URL;
-const TEST_REALTIME_KEY=PROD_REALTIME_KEY;
+const TEST_REALTIME_URL="https://akbgmmpnnpwcwgcfrltw.supabase.co";
+const TEST_REALTIME_KEY="sb_publishable_YZKmAyA19mkOfByJ5Y-Cmg_VbNnNkbA";
 const PROD_FUNCTION="upstatus";
-const TEST_FUNCTION="upstatus-354-beta7";
+const TEST_FUNCTION="upstatus-355-beta1";
 const PROD_TOPIC="upstatus-screen-share-live-3-1-1-beta10";
-const TEST_TOPIC=PROD_TOPIC;
+const TEST_TOPIC="upstatus-staging-3-5-5-beta1";
 const PROD_RINGTONE_CHANNEL="upstatus-screen-share-3-1-1-beta9-2-ringtone-stop-v1";
-const TEST_RINGTONE_CHANNEL=PROD_RINGTONE_CHANNEL;
+const TEST_RINGTONE_CHANNEL="upstatus-staging-3-5-5-beta1-ringtone";
 const PROD_RINGTONE_STORAGE="upstatus_screen_share_beta8_ringtone_stop_bus";
-const TEST_RINGTONE_STORAGE=PROD_RINGTONE_STORAGE;
+const TEST_RINGTONE_STORAGE="upstatus_staging_355_beta1_ringtone_bus";
 const PROD_UPDATE_MANIFEST_URL="https://raw.githubusercontent.com/Reekyi/UpStatus/master/release.json";
-const TEST_UPDATE_MANIFEST_URL="https://raw.githubusercontent.com/Reekyi/UpStatus/beta/3.5.4-beta.7-library-toggle-public-links-live-roster/release-beta.json";
+const TEST_UPDATE_MANIFEST_URL="https://raw.githubusercontent.com/Reekyi/UpStatus/beta/3.5.5-beta.1-profile-upload-chat-button-endday/release-beta.json";
 
 function render(template,replacements){
   let out=template;
@@ -46,7 +45,7 @@ function renderUser({version,test}){
   const fn=test?TEST_FUNCTION:PROD_FUNCTION;
   const name=test?"UpStatus TEST - Sale Smartly":"UpStatus - Sale Smartly";
   const namespace=test?"upseller-test":"upseller";
-  const prefix=test?"upstatus_354_beta7_":"upstatus_screen_share_beta8_";
+  const prefix=test?"upstatus_355_beta1_":"upstatus_screen_share_beta8_";
   const topic=test?TEST_TOPIC:PROD_TOPIC;
   const ringtoneChannel=test?TEST_RINGTONE_CHANNEL:PROD_RINGTONE_CHANNEL;
   const ringtoneStorage=test?TEST_RINGTONE_STORAGE:PROD_RINGTONE_STORAGE;
@@ -54,7 +53,7 @@ function renderUser({version,test}){
   const cloud="https://"+project+".supabase.co/functions/v1/"+(test?fn:PROD_FUNCTION);
   const realtimeUrl=test?TEST_REALTIME_URL:PROD_REALTIME_URL;
   const realtimeKey=test?TEST_REALTIME_KEY:PROD_REALTIME_KEY;
-  // Beta API and updater use a dedicated function slug while sharing approved live data services.
+  // Beta API, Storage and Realtime use the existing Staging environment; stable Production remains isolated.
   const updateUrl="https://"+project+".supabase.co/functions/v1/"+fn+"/upstatus.user.js";
   return render(userTemplate,{
     "__UPSTATUS_NAME__":name,

@@ -450,7 +450,7 @@ function agendaWeekStart(dateKey:string){
 function agendaCurrentEvent(name:string,config:any,now=new Date()){
   const p=saoPauloParts(now),minute=Number(p.hour)*60+Number(p.minute);
   if(!AGENDA_DAYS.includes(p.weekday))return null;
-  if(minute>=18*60)return {key:p.date+":end",date:p.date,kind:"end",status:"away",reason:"Fim do expediente"};
+  if(minute>=17*60+55)return {key:p.date+":end",date:p.date,kind:"end",status:"away",reason:"Fim do expediente"};
   const daily=(config&&config.days&&config.days[p.date])||{};
   const lunchTime=String(((daily.lunch||{})[name])||"");
   if((lunchTime==="12"&&minute>=12*60&&minute<13*60)||(lunchTime==="13"&&minute>=13*60&&minute<14*60))
@@ -868,9 +868,42 @@ async function deleteRoute(name:string,id:string){
 async function profileRoute(req:Request,name:string) {
   if(req.method==="GET") return response({profiles:await profileMap()});
   const p:any=await readBody(req);
-  const saved=await uploadFile("profile-images",String(p.dataUrl||""),2*1024*1024,new Set(["image/png","image/jpeg","image/webp","image/gif"]));
-  await db.from("upstatus_profiles").upsert({user_name:name,avatar_url:saved.url,updated_at:new Date().toISOString()},{onConflict:"user_name"});
-  return response({ok:true,avatarUrl:saved.url});
+  let avatarUrl="";
+  if(typeof p.avatarUrl==="string"){
+    try{
+      const url=new URL(p.avatarUrl);
+      const prefix=PROJECT_URL+"/storage/v1/object/public/profile-images/";
+      const objectKey=decodeURIComponent(url.pathname.slice("/storage/v1/object/public/profile-images/".length));
+      if(url.origin!==new URL(PROJECT_URL).origin||!url.href.startsWith(prefix)||!/^\d{13}-[0-9a-f]{12}\.(png|jpg|webp|gif)$/i.test(objectKey)||url.search||url.hash){
+        return response({error:"Endereço da foto inválido."},400);
+      }
+      avatarUrl=url.href;
+    }catch{return response({error:"Endereço da foto inválido."},400);}
+  }else{
+    const saved=await uploadFile("profile-images",String(p.dataUrl||""),2*1024*1024,new Set(["image/png","image/jpeg","image/webp","image/gif"]));
+    avatarUrl=saved.url;
+  }
+  const {error}=await db.from("upstatus_profiles").upsert({user_name:name,avatar_url:avatarUrl,updated_at:new Date().toISOString()},{onConflict:"user_name"});
+  if(error)throw error;
+  return response({ok:true,avatarUrl});
+}
+async function profileUploadUrlRoute(req:Request) {
+  const p:any=await readBody(req);
+  const mime=String(p.mime||"").toLowerCase();
+  const size=Number(p.size);
+  const allowed=new Set(["image/png","image/jpeg","image/webp","image/gif"]);
+  if(!allowed.has(mime))return response({error:"Tipo de arquivo não suportado."},400);
+  if(!Number.isSafeInteger(size)||size<=0)return response({error:"Tamanho de arquivo inválido."},400);
+  if(size>20*1024*1024)return response({error:"A foto deve ter no máximo 20 MB."},413);
+  const extension=ext(mime);
+  if(!extension)return response({error:"Tipo de arquivo não suportado."},400);
+  const bucket="profile-images";
+  const path=Date.now()+"-"+randomBytes(6).toString("hex")+"."+extension;
+  const {data,error}=await db.storage.from(bucket).createSignedUploadUrl(path);
+  if(error)throw error;
+  const uploadUrl=new URL(data.signedUrl,PROJECT_URL).toString();
+  const publicUrl=db.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+  return response({ok:true,uploadUrl,signedUrl:uploadUrl,token:data.token,publicUrl,path,bucket,mime});
 }
 async function mediaRoute(req:Request,kind:"image"|"audio"|"document") {
   const p:any=await readBody(req);
@@ -984,6 +1017,7 @@ Deno.serve(async(req)=>{
     if(path==="/api/repository")return await repositoryRoute(req,name);
     if(path.startsWith("/api/repository/"))return await repositoryRoute(req,name,decodeURIComponent(path.slice("/api/repository/".length)));
     if(path==="/api/profiles")return await profileRoute(req,name);
+    if(path==="/api/profile/avatar-upload-url"&&req.method==="POST")return await profileUploadUrlRoute(req);
     if(path==="/api/profile/avatar"&&req.method==="POST")return await profileRoute(req,name);
     if(path==="/api/chat/upload-url"&&req.method==="POST")return await chatUploadUrlRoute(req);
     if(path==="/api/chat/image"&&req.method==="POST")return await mediaRoute(req,"image");
