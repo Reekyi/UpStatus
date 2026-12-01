@@ -410,7 +410,9 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
         document.dispatchEvent(new CustomEvent('UPSTATUS_SALE_DESELECT_CHAT_RESULT',{detail:result}));
       });
       function upStatusNormalizeIdentity(value){
-        try{return String(value==null?'':value).normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().trim().replace(/[^a-z0-9]+/g,' ').trim();}catch(e){return String(value==null?'':value).toLowerCase().trim();}
+        var normalized=String(value==null?'':value).toLowerCase().trim();
+        try{normalized=normalized.normalize('NFD').replace(/[\u0300-\u036f]/g,'');}catch(e){}
+        return normalized.replace(/[^a-z0-9]+/g,' ').trim();
       }
       function upStatusIdentityMatches(value,expected){
         var normalized=upStatusNormalizeIdentity(value);if(!normalized)return false;
@@ -433,7 +435,7 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
           var fields=['username','userName','name','accountName'];
           for(var i=0;i<fields.length;i++){var field=fields[i],value=String(state[field]||'').trim();if(value&&upStatusIdentityMatches(value,expected))return {store:store,error:'',identity:{source:'state.'+field,value:value}};}
           return {store:null,error:'A conta ativa do Sale Smartly não corresponde ao membro UpStatus selecionado. O Sale Smartly ainda não expôs um identificador verificável.'};
-        }catch(e){return {store:null,error:'Não foi possível acessar a Store nativa de usuário do Sale Smartly.'};}
+        }catch(e){return {store:null,error:'Falha ao identificar a conta ativa do Sale Smartly: '+String(e&&e.message||e||'erro desconhecido').slice(0,120)};}
       }
       async function resolveSaleSmartlyCurrentUserStore(memberName,timeoutMs){
         var limit=Math.max(0,Math.min(6000,Number(timeoutMs)||3500)),deadline=Date.now()+limit;
