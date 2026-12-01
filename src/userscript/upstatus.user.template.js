@@ -3540,13 +3540,13 @@ function chatAvatarPresence(name){
         }
         setTimeout(poll,2500);
       }).catch(function(){
-        if(Date.now()-t>=25000){
+        if(Date.now()-t>=180000){
           if(remoteResultWaiters[id]===finish)delete remoteResultWaiters[id];
           settled=true;
           msg.style.color='#ff9aaa';msg.textContent='Tempo esgotado. Não foi possível confirmar a alteração.';if(confirm)confirm.disabled=false;
           return;
         }
-        setTimeout(poll,1500);
+        setTimeout(poll,2500);
       });
     }
     poll();
