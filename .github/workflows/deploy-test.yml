@@ -25,5 +25,5 @@ jobs:
           version: latest
       - name: Verify isolated Staging target
         run: test "$SUPABASE_PROJECT_ID" = "akbgmmpnnpwcwgcfrltw"
-      - name: Deploy Beta 3.5.5-beta.1 Staging only
-        run: supabase functions deploy upstatus-355-beta1 --project-ref "$SUPABASE_PROJECT_ID" --use-api --no-verify-jwt
+      - name: Deploy Beta 3.5.5-beta.2 Staging only
+        run: supabase functions deploy upstatus-355-beta2 --project-ref "$SUPABASE_PROJECT_ID" --use-api --no-verify-jwt
