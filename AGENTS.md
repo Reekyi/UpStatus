@@ -44,3 +44,12 @@ The release protocol is authoritative for detailed workflow and guardrails.
 - No database migration/deletion, storage policy change, extra polling, new Realtime subscription or explicit high-volume logs are part of this promotion.
 - Supabase monthly Free usage cannot be verified in connected tools; 2026-11-27 Log Ingestion 53% is historical only. Production DB measured 22,279,859 bytes; RLS remains enabled on relevant profile/library/member tables.
 - Deployment is not complete until the official function runtime and served installer both confirm 3.5.5. Append actual deployment version/hash only after confirmation.
+
+## 3.5.5 stable deployment confirmed (2026-12-01)
+- Official release: 3.5.5, Production project mvjqunhjxkbfcrxkjtgf, official function upstatus deployment v10 ACTIVE, verify_jwt=false.
+- Runtime source hash: 1e04a009f0a90a96df902cefa6fd7c63ac3fc4d77e16a4edd7363d4fcb9ae85f.
+- Runtime health endpoint and /api/update-info both returned 3.5.5. The served userscript is generated from master release.json and includes the official upseller namespace and updater route.
+- Source stable promotion PR #201 merged as bab6d536758975935346f34357fa4080887a7bd4. Master post-merge validation run #2502 succeeded.
+- Supabase Staging remains ACTIVE_HEALTHY and unchanged. Production beta function upstatus-355-beta2 remains ACTIVE separately for reference/rollback; do not use as official updater.
+- No schema migration, table modification, data deletion, Storage policy change or new Realtime subscription was performed during promotion.
+- Quota telemetry is not available through the connected tools. Historical Log Ingestion 53% on 2026-11-27 is not a current measurement.
