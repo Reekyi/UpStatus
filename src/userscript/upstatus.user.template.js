@@ -1139,7 +1139,7 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
   }
   function openUpdate(url){
     var target=String(url||UPDATE_URL).trim();
-    if(!/^https:\/\/(?:mvjqunhjxkbfcrxkjtgf|akbgmmpnnpwcwgcfrltw)\.supabase\.co\/functions\/v1\/(?:upstatus|upstatus-test|upstatus-351-test|upstatus-353-beta2|upstatus-354-beta1|upstatus-354-beta2|upstatus-354-beta3|upstatus-354-beta5|upstatus-354-beta6|upstatus-354-beta7|upstatus-355-beta1)|upstatus-355-beta2\/upstatus\.user\.js$/.test(target))target=UPDATE_URL;
+    if(!/^https:\/\/(?:mvjqunhjxkbfcrxkjtgf|akbgmmpnnpwcwgcfrltw)\.supabase\.co\/functions\/v1\/(?:upstatus|upstatus-test|upstatus-351-test|upstatus-353-beta2|upstatus-354-beta1|upstatus-354-beta2|upstatus-354-beta3|upstatus-354-beta5|upstatus-354-beta6|upstatus-354-beta7|upstatus-355-beta1|upstatus-355-beta2)\/upstatus\.user\.js$/.test(target))target=UPDATE_URL;
     try{
       if(typeof GM_openInTab==='function'){
         var updateTab=GM_openInTab(target,{active:true,insert:true,setParent:true});
@@ -4251,8 +4251,9 @@ function chatAvatarPresence(name){
   function upStatusSaleLibraryWarmCache(force){
     if(!token||!member||upStatusSaleLibrary.cacheWarming)return;
     upStatusSaleLibraryRestoreCache();
-    if(!force&&upStatusSaleLibrary.items.length&&Date.now()-upStatusSaleLibrary.cacheAt<60000)return;
+    if(!force&&upStatusSaleLibrary.cacheLoaded&&upStatusSaleLibrary.cacheAt&&Date.now()-upStatusSaleLibrary.cacheAt<60000)return;
     upStatusSaleLibrary.cacheWarming=true;
+    upStatusSaleLibrary.loading=true;
     api("GET","/api/repository?view=all&offset=0&limit=50")
       .then(function(result){
         upStatusSaleLibrary.items=result.items||[];
@@ -4264,7 +4265,7 @@ function chatAvatarPresence(name){
         if(upStatusSaleLibrary.overlay)upStatusSaleLibraryRender();
       })
       .catch(function(){})
-      .finally(function(){upStatusSaleLibrary.cacheWarming=false;});
+      .finally(function(){upStatusSaleLibrary.cacheWarming=false;upStatusSaleLibrary.loading=false;});
   }
   function upStatusSaleLibraryOpen(){
     if(!token||!member){message("Entre no UpStatus para abrir a biblioteca.",true);return;}
@@ -4429,7 +4430,7 @@ function chatAvatarPresence(name){
     if(reset){
       upStatusSaleLibraryRestoreCache();
       if(upStatusSaleLibrary.items.length)upStatusSaleLibraryRender();
-      if(!force&&upStatusSaleLibrary.items.length&&Date.now()-upStatusSaleLibrary.cacheAt<30000)return;
+      if(!force&&upStatusSaleLibrary.cacheLoaded&&upStatusSaleLibrary.cacheAt&&Date.now()-upStatusSaleLibrary.cacheAt<30000)return;
     }else if(!upStatusSaleLibrary.hasMore)return;
     upStatusSaleLibrary.loading=true;
     var list=upStatusSaleLibrary.overlay.querySelector("[data-list]");
