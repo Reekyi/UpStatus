@@ -1,4 +1,14 @@
 
+## 3.5.6-beta.1 — background presence and remote queue recovery (deployed beta, 2026-12-01)
+
+### Runtime deployment
+- Dedicated Production function `upstatus-356-beta1` deployed as v1 ACTIVE (`verify_jwt=false`) in `mvjqunhjxkbfcrxkjtgf`; source hash `820fc148ffbf123ba9bbd254f4e54ab67e0dfcb7cf59dfe949b7d9cb7f55f2ac`.
+- `/health` and `/api/update-info` returned `3.5.6-beta.1`; `/api/members` returned only Guilherme, Lohan and Ricardo; unauthenticated `/api/me` returned `authenticated:false`.
+- Served installer metadata confirmed `@version 3.5.6-beta.1`, namespace `upseller-test`, and updater URL on the dedicated `upstatus-356-beta1` route. Deployed `index.ts` and its embedded userscript were compared byte-for-byte with the rendered output from the candidate branch templates; exact match.
+- Official Production `upstatus` v10 remained ACTIVE with unchanged hash `1e04a009f0a90a96df902cefa6fd7c63ac3fc4d77e16a4edd7363d4fcb9ae85f`; its health/update-info still return 3.5.5. Existing `upstatus-355-beta2` v1 remains ACTIVE with unchanged hash `b5920c5fe99aef4bc52c39de75fbd5942603e19de7877626504b45c2af81839a`.
+- GitHub PR #202 head `9aa3129108ad96d927b7038778a060c6f92c28bc`; PR validation run `46735940260` and push validation run `46735925029` succeeded.
+- Manual Sale Smartly browser test has not yet occurred. Keep PR Draft and do not promote stable until Ricardo confirms the real cross-user queue transitions.
+
 ## 3.5.6-beta.1 — background presence and remote queue recovery (candidate, 2026-12-01)
 - Branch: `beta/3.5.6-beta.1-background-session-guard`; runtime target: isolated `upstatus-356-beta1` in existing Production project `mvjqunhjxkbfcrxkjtgf`. Do not modify official `upstatus` v10 or `upstatus-355-beta2`.
 - The prior 5-second full `/api/status` refresh (12 calls/minute) is split into a 10-second UI refresh plus an authenticated 10-second Worker heartbeat (six calls/minute each; up to 12 combined `/api/status` calls/minute, no increase in aggregate request ceiling). The heartbeat returns only `{ok,seenAt}` and updates the current user's existing `client_seen_at`; both team connected-state payloads use the shared 90-second presence threshold.

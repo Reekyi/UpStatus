@@ -65,3 +65,11 @@ The release protocol is authoritative for detailed workflow and guardrails.
 - No schema/migration, deletion, Storage write, new Realtime topic/subscription, extra project, or new logging. Heartbeat updates only the authenticated user's existing `client_seen_at`.
 - A Worker may also be frozen when Chrome freezes a page or device sleeps. This does not spoof Sale Smartly presence and cannot guarantee its proprietary websocket remains connected; manual browser test is required.
 - Supabase monthly Free usage is unavailable; 2026-11-27 Log Ingestion 53% is historical. Beta only, not promoted.
+
+### Runtime deployment verified — 3.5.6-beta.1 (2026-12-01)
+- Dedicated Production function `upstatus-356-beta1` deployment v1 is ACTIVE (`verify_jwt=false`), source hash `820fc148ffbf123ba9bbd254f4e54ab67e0dfcb7cf59dfe949b7d9cb7f55f2ac`. No existing function with this slug was replaced.
+- Candidate `/health` and `/api/update-info` return `3.5.6-beta.1`; `/api/members` lists only Guilherme, Lohan and Ricardo; unauthenticated `/api/me` returns `authenticated:false`.
+- Served installer metadata verified: `@version 3.5.6-beta.1`, namespace `upseller-test`, updater points to `upstatus-356-beta1`. Deployed function source and its embedded userscript were compared against the rendered source from the branch templates and matched exactly.
+- Post-deploy stable checks: official `upstatus` v10 hash remains `1e04a009f0a90a96df902cefa6fd7c63ac3fc4d77e16a4edd7363d4fcb9ae85f`; official `/health` and `/api/update-info` still return 3.5.5. Existing `upstatus-355-beta2` v1 hash remains `b5920c5fe99aef4bc52c39de75fbd5942603e19de7877626504b45c2af81839a`.
+- Latest branch head at deployment: `9aa3129108ad96d927b7038778a060c6f92c28bc`; PR #202 validation run `46735940260` and push validation run `46735925029` both succeeded.
+- Manual browser acceptance by Ricardo, Lohan and Guilherme remains pending. Do not merge or promote to stable until Ricardo explicitly approves after testing.

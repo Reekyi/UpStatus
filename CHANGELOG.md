@@ -1,3 +1,11 @@
+## 3.5.6-beta.1 (2026-12-01, deployed beta candidate)
+
+- Adds a Web Worker heartbeat for authenticated UpStatus presence and resume recovery for queued remote status commands when Sale Smartly is backgrounded.
+- Uses a consistent 90-second connected-presence tolerance, preserves stable `client_version` telemetry on beta status confirmations, and allows 180 seconds for remote command acknowledgements, including transient network failures.
+- Splits the previous up-to-12 `/api/status` requests/minute/client ceiling into six 10-second UI refreshes plus six 10-second Worker heartbeats. The existing 5-second `/api/remote-status` command poll is unchanged.
+- Deployed as Production function `upstatus-356-beta1` v1 ACTIVE, source hash `820fc148ffbf123ba9bbd254f4e54ab67e0dfcb7cf59dfe949b7d9cb7f55f2ac`; runtime health/update-info and isolated installer metadata verified. Official stable function remains `upstatus` v10, 3.5.5, unchanged.
+- Candidate remains beta/Draft pending real browser acceptance by Ricardo, Lohan and Guilherme. Browser freeze/device sleep can suspend the Worker and Sale Smartly's native websocket; presence is not spoofed.
+
 ## 3.5.5 (2026-12-01, official stable release)
 
 - Promotes the manually accepted 3.5.5-beta.2 candidate to the official stable channel.

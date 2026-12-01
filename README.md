@@ -6,8 +6,8 @@ For every new AI-assisted task, first read [`AGENTS.md`](AGENTS.md), then [`docs
 
 ## Current release checkpoint
 
-- Official stable remains **3.5.5**. New in-progress candidate: **3.5.6-beta.1**, branch `beta/3.5.6-beta.1-background-session-guard`; intended runtime is isolated `upstatus-356-beta1` in the existing Production project. Keep stable `upstatus` v10 untouched.
-- Candidate adds a Worker-based authenticated UpStatus heartbeat and resume recovery to improve remote queue delivery from background tabs. It cannot guarantee Sale Smartly's own websocket/presence if Chrome freezes the page or the device sleeps; manual testing is required before promotion.
+- Official stable remains **3.5.5**. New in-progress candidate: **3.5.6-beta.1**, branch `beta/3.5.6-beta.1-background-session-guard`; runtime is deployed as isolated `upstatus-356-beta1` v1 ACTIVE in the existing Production project (hash `820fc148ffbf123ba9bbd254f4e54ab67e0dfcb7cf59dfe949b7d9cb7f55f2ac`). Keep stable `upstatus` v10 untouched.
+- Candidate adds a Worker-based authenticated UpStatus heartbeat and resume recovery to improve remote queue delivery from background tabs. It cannot guarantee Sale Smartly's own websocket/presence if Chrome freezes the page or the device sleeps; runtime health and installer metadata are verified; manual browser testing is still required before promotion.
 - The aggregate `/api/status` request ceiling remains the previous maximum of 12/minute/client (six 10-second UI refreshes plus six 10-second Worker heartbeats); the pre-existing 5-second remote-command poll is unchanged. Beta status confirmations preserve teammates' stable version telemetry.
 
 

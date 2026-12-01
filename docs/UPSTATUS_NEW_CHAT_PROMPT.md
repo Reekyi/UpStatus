@@ -7,17 +7,20 @@
 - Nenhuma migration, alteração de tabela/policy, exclusão de dados ou alteração de Storage ocorreu na promoção.
 - Métricas mensais Free ainda indisponíveis; Log Ingestion 53% em 27/11 é apenas dado histórico.
 - Próximo ciclo novo: 3.5.6-beta.1. Não reutilizar os números 3.5.5-beta.1 ou beta.2.
-## Candidata em preparação — 3.5.6-beta.1 (01/12/2026)
+## Beta implantada para aceitação manual — 3.5.6-beta.1 (01/12/2026)
 
-- Latest pre-hardening commit was `7826fba59d580a8538aac20d12c46259721827b2`; subsequent hardening commits `8d3d5dc9b977219f7cb005bcbd079590f3ee909f` and `e35805798c6dd4d5ae86154cd34fcfaa74cc73f2` fix shared presence threshold, beta version telemetry preservation, and full 180-second polling during request failures. Re-read live branch/PR head before assuming these are still latest.
-- CI passed on `7826...`; the two hardening commits were still being validated at the last inspection. Do not deploy until the current head's CI passes.
+- Latest verified branch head: `9aa3129108ad96d927b7038778a060c6f92c28bc`. PR #202 validation run `46735940260` and push validation run `46735925029` both completed successfully. Always re-read current refs before continuing.
+- Runtime is already deployed: Production function `upstatus-356-beta1` v1 ACTIVE, source hash `820fc148ffbf123ba9bbd254f4e54ab67e0dfcb7cf59dfe949b7d9cb7f55f2ac`. `/health` and `/api/update-info` confirm 3.5.6-beta.1; `/api/members` lists only Ricardo, Lohan and Guilherme; unauthenticated `/api/me` is correctly false. Served installer metadata confirms version, `upseller-test` namespace and isolated updater URL. Deployed source and embedded userscript were compared with rendered candidate templates and matched exactly.
+- Official `upstatus` v10 remains unchanged (hash `1e04a009f0a90a96df902cefa6fd7c63ac3fc4d77e16a4edd7363d4fcb9ae85f`); `/health` and `/api/update-info` still return 3.5.5. `upstatus-355-beta2` remains unchanged (hash `b5920c5fe99aef4bc52c39de75fbd5942603e19de7877626504b45c2af81839a`).
+- The manual Sale Smartly browser acceptance test is still pending; keep PR #202 Draft and do not merge/promote until Ricardo explicitly approves.
 - Correct request accounting: `/api/status` up to 12/min/client overall (six 10-second UI refreshes + six 10-second Worker heartbeats), same ceiling as previous 5-second full refresh. Existing `/api/remote-status` poll is separate and remains 5 seconds.
 
 - Branch `beta/3.5.6-beta.1-background-session-guard` criada a partir do master 3.5.5.
-- Runtime planejado: função isolada `upstatus-356-beta1` no Production `mvjqunhjxkbfcrxkjtgf`, compartilhando DB/Realtime existentes apenas para teste. Não modificar `upstatus` estável v10, `upstatus-355-beta2` ou Staging.
+- Runtime implantado e verificado: função isolada `upstatus-356-beta1` v1 ACTIVE no Production `mvjqunhjxkbfcrxkjtgf`, hash `820fc148ffbf123ba9bbd254f4e54ab67e0dfcb7cf59dfe949b7d9cb7f55f2ac`. Compartilha DB/Realtime existentes apenas para teste. Não modificar `upstatus` estável v10, `upstatus-355-beta2` ou Staging.
 - Objetivo: melhorar heartbeat autenticado do UpStatus em abas secundárias, recuperação de Realtime e execução adiada de comandos remotos, além de aprimorar a identificação sem remover a trava de segurança.
 - Limitação: Worker também pode congelar com aba/navegador/computador; não garante o websocket nativo do Sale Smartly e não falsifica presença.
 - Métricas Free atuais indisponíveis; snapshot 27/11/2026 Log Ingestion 53% é histórico, não leitura atual.
+- Health/update-info e metadados do instalador beta foram verificados. O código implantado e o userscript embutido correspondem exatamente ao resultado renderizado dos templates da branch. Teste manual de navegação/filas entre Ricardo, Lohan e Guilherme continua pendente.
 
 ## Estado atual em 01/12/2026 — promoção 3.5.5 aprovada
 
