@@ -67,7 +67,7 @@ assert(!testUser.includes("/functions/v1/upstatus/upstatus.user.js"),"test users
 assert(prodUser.includes("var key='upstatus_screen_share_beta8_';"),"production storage prefix mismatch");
 assert(testUser.includes("var key='upstatus_355_beta1_';"),"Beta 3.5.4-beta.7 local storage prefix mismatch");
 assert(prodUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-live-3-1-1-beta10';"),"production realtime topic compatibility check");
-assert(testUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-live-3-1-1-beta10';"),"3.5.4-beta.6 must share the live-team Realtime topic");
+assert(testUser.includes("var UP_REALTIME_TOPIC='upstatus-staging-3-5-5-beta1';"),"3.5.5-beta.1 must use its isolated Staging Realtime topic");
 assert(prodUser.includes("var UP_REALTIME_URL='https://mvjqunhjxkbfcrxkjtgf.supabase.co';"),"Production Realtime must point to the active Supabase project");
 assert(testUser.includes("var UP_REALTIME_URL='https://akbgmmpnnpwcwgcfrltw.supabase.co';"),"3.5.5-beta.1 Realtime must target Staging");
 assert(!prodUser.includes("dlfvkawaiqduhlazsszm.supabase.co")&&!testUser.includes("dlfvkawaiqduhlazsszm.supabase.co"),"Obsolete Supabase host must not remain in generated clients");
@@ -75,9 +75,9 @@ assert(testUser.includes("var UP_REALTIME_KEY='sb_publishable_YZKmAyA19mkOfByJ5Y
 assert(prodUser.includes("var UP_REALTIME_KEY='sb_publishable_4_dLUWGGqyPP0prupYq8Jw_DTLJ2FlQ';"),"Production build must retain the active project publishable key");
 
 assert(prodUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-3-1-1-beta9-2-ringtone-stop-v1';"),"production ringtone channel mismatch");
-assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-3-1-1-beta9-2-ringtone-stop-v1';"),"3.5.4-beta.6 must share live-team ringtone coordination");
+assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-staging-3-5-5-beta1-ringtone';"),"3.5.5-beta.1 must use its isolated Staging ringtone channel");
 assert(prodUser.includes("var upRingtoneStorageKey='upstatus_screen_share_beta8_ringtone_stop_bus';"),"production ringtone storage mismatch");
-assert(testUser.includes("var upRingtoneStorageKey='upstatus_screen_share_beta8_ringtone_stop_bus';"),"3.5.4-beta.6 must share live-team ringtone storage coordination");
+assert(testUser.includes("var upRingtoneStorageKey='upstatus_staging_355_beta1_ringtone_bus';"),"3.5.5-beta.1 must use its isolated Staging ringtone storage key");
 assert(prodFn.includes('const VERSION = "'+stableVersion+'";'),"production backend must remain on official 3.5.4");
 assert(testFn.includes('const VERSION = "'+testVersion+'";'),"test backend version mismatch");
 assert(prodFn.includes('const marker="/upstatus";'),"production path marker mismatch");
