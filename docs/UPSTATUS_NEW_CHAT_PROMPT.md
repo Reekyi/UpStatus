@@ -13,14 +13,15 @@
 
 ## Estado atual verificado em 01/12/2026
 
-- Versão oficial: 3.5.4; Production `upstatus` v9 ACTIVE. Ainda não existe versão oficial 3.5.5.
-- Candidate: `3.5.5-beta.1`, branch `beta/3.5.5-beta.1-profile-upload-chat-button-endday`, deployed as Staging function `upstatus-355-beta1` v1 ACTIVE (`verify_jwt=false`), source hash `eea6996254ae87ab91a1096836708fa95ec58ccbe6c6e1b2d13e023f522adccd`. Não implantar em Production.
-- Escopo: corrigir o contrato de upload de foto de perfil, alinhar o botão do repositório no cabeçalho nativo do Sale Smartly e antecipar Ausente para 17:55 (America/Sao_Paulo).
-- Production e Staging ACTIVE_HEALTHY. Staging possui os buckets existentes e atualmente zero registros em `upstatus_profiles`; testar foto apenas com conta de Staging.
-- Quota mensal do Supabase Free não pode ser consultada pelas ferramentas conectadas. A leitura histórica de Log Ingestion em 27/11 foi 53%, não atual. DB sizes medidos em 01/12: Production 27,449,011 bytes; Staging 13,653,683 bytes.
-- Runtime `/health`, `/api/update-info` e cabeçalho do instalador confirmaram `3.5.5-beta.1` em Staging. GitHub Actions PR validation #2487 passou; PR #199 permanece Draft. Teste manual por Ricardo ainda pendente.
-- Production `upstatus` v9 continua ACTIVE, hash `8683116e...`, sem alteração. A beta ainda não é versão oficial e não pode ser promovida sem aprovação explícita.
-
+- Versão oficial: 3.5.4; Production `upstatus` v9 ACTIVE, source hash `8683116eb3f13d64fbd9506b0c8bc63c32d38729da36c75902ae7fb99d3bd609`.
+- Candidate atual: `3.5.5-beta.2`, branch `beta/3.5.5-beta.2-instant-library-toolbar-and-staging-sync`, PR #200 Draft. A validação GitHub Actions #2491 passou no commit `85346dabfaf7963331401e2f044e99d2f3ab29c4`.
+- Runtime Beta2 planejado: novo slug `upstatus-355-beta2` no projeto Production `mvjqunhjxkbfcrxkjtgf`, separado da função estável `upstatus`. Deploy Beta2 e smoke checks ainda precisam ser confirmados.
+- Beta2 corrige o alinhamento dinâmico do botão nativo do repositório, abre a biblioteca do cache local antes de refresh em rede e usa filtros locais. A sincronização de cache reaproveita o refresh existente e não cria outro polling loop.
+- Interoperabilidade autorizada: a Beta2 usa os dados, Storage e canal Realtime existentes da Production através do slug separado. A função oficial `upstatus` e o instalador oficial não podem ser modificados.
+- Proteção de versão: requisições Beta atualizam `client_seen_at`, mas não gravam prereleases em `users.client_version`; a Beta mostra a própria versão localmente e preserva o número oficial dos colegas.
+- Beta2 mantém os fixes de foto de perfil e ausência 17:55 da Beta1. Beta1 Staging (`upstatus-355-beta1`, projeto `akbgmmpnnpwcwgcfrltw`) está supersedida porque não via o status/repositório real da equipe; PR #199 continua como registro draft.
+- Produção e Staging ACTIVE_HEALTHY. Database Production: 28,219,059 bytes na última leitura (01/12); query de logs de 24h retornou 187,924 edge_logs, 61,075 function_edge_logs e 4,121 function_logs. Quota mensal Free/Log Ingestion não está disponível via conector. O último snapshot histórico informado pelo usuário, 27/11, era 53%, não atual.
+- Nenhuma migration, exclusão de dados, alteração de policy/bucket, loop de polling novo ou subscription Realtime adicional foi introduzido. Teste manual e aprovação para release estável permanecem pendentes.
 ## Estado anterior verificado em 30/11/2026
 
 
