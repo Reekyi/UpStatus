@@ -3705,7 +3705,7 @@ function chatAvatarPresence(name){
     var now=agendaSaoPauloParts(new Date()),minute=now.hour*60+now.minute+now.second/60;
     var dayIndex={Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6}[now.weekday];
     var isWeekday=dayIndex>=1&&dayIndex<=5;
-    var boundaries=[10*60,11*60,12*60,13*60,14*60,15*60,16*60,17*60,18*60];
+    var boundaries=[10*60,11*60,12*60,13*60,14*60,15*60,16*60,17*60,17*60+55];
     var next=isWeekday?boundaries.find(function(value){return value>minute;}):null;
     var deltaMinutes;
     if(next!==null&&next!==undefined)deltaMinutes=next-minute;
@@ -4106,7 +4106,7 @@ function chatAvatarPresence(name){
       button.type="button";button.className="upstatus-sale-library-trigger";
       button.title="Biblioteca de mensagens e links";button.setAttribute("aria-label",button.title);
       button.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5v-17Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M5 4.5v17M9 7h7M9 10.5h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
-      button.style.cssText="position:relative;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;min-width:34px;padding:0;border:0;border-radius:5px;background:#1767c8;color:#fff;box-shadow:0 2px 7px rgba(0,0,0,.18);cursor:pointer;z-index:1;line-height:1;box-sizing:border-box;flex:0 0 34px;margin:0 6px 0 0;";
+      button.style.cssText='position:relative;display:flex;align-items:center;justify-content:center;width:34px;height:34px;min-width:34px;padding:0;border:0;border-radius:4px;background:#2563eb;color:#fff;box-shadow:0 2px 7px rgba(0,0,0,.28);cursor:pointer;z-index:1;line-height:1;box-sizing:border-box;flex:0 0 34px;margin:0 6px 0 0;';
       button.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();upStatusSaleLibraryOpen();});
       upStatusSaleLibrary.button=button;
     }
