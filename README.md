@@ -6,13 +6,13 @@ For every new AI-assisted task, first read [`AGENTS.md`](AGENTS.md), then [`docs
 
 ## Current release checkpoint
 
-- Stable manifest version is 3.5.5 with an empty prerelease suffix. Production function target is `upstatus` in `mvjqunhjxkbfcrxkjtgf`.
+- Stable manifest version is 3.5.5 with an empty prerelease suffix. Production function `upstatus` is ACTIVE at deployment v10; `/health` and `/api/update-info` both confirm 3.5.5.
 
 - Stable manifest version is 3.5.5 with an empty prerelease suffix. Production function target is `upstatus` in `mvjqunhjxkbfcrxkjtgf`.
 
 
 - Current official release: **3.5.5** (promoted after Ricardo's manual acceptance of Beta 3.5.5-beta.2 on 2026-12-01).
-- Accepted source candidate: `3.5.5-beta.2`, branch `beta/3.5.5-beta.2-instant-library-toolbar-and-staging-sync`, PR #200. The dedicated `upstatus-355-beta2` runtime remains available for comparison.
+- Accepted source candidate: `3.5.5-beta.2`; stable promotion PR #201 merged as `bab6d536758975935346f34357fa4080887a7bd4`. The dedicated `upstatus-355-beta2` runtime remains available for comparison.
 - Official installer: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`. Stable behavior includes live-team data, protected client-version telemetry, native toolbar alignment, cache-first repository opening, profile-photo upload fix and 17:55 weekday cutoff.
 - Preserves Beta1's profile upload and 17:55 corrections. Beta1 Staging branch/runtime is superseded because it was data-isolated and could not interoperate with stable teammates.
 
