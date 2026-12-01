@@ -1,3 +1,11 @@
+## 3.5.6 stable promotion checkpoint (2026-12-01)
+- Ricardo explicitly confirmed manual testing and approval of Beta 3.5.6-beta.1 after verifying remote status synchronization between Ricardo, Lohan and Guilherme while a Sale Smartly tab remained in the background.
+- Production release manifest is updated to 3.5.6 with empty preRelease and the official installer URL on `upstatus`.
+- The dedicated beta function `upstatus-356-beta1` remains ACTIVE in Production as the comparison/rollback reference. Do not delete or overwrite it.
+- New repository-admin permission is independent of the existing `implementation_admin` role. It is tied to the canonical persistent database identity `public.users.id=2` verified for Ricardo in Production and a trusted server-only DB flag `can_manage_all_repositories`. Lohan and Guilherme remain without that flag. Frontend UI is informational only; Edge Function authorization is enforced on GET/PATCH/DELETE.
+- Existing custom session authentication remains the identity authority: random token is hashed and looked up in `public.upstatus_sessions`; its server-resolved account row is checked for canonical ID and permission. No Supabase Auth migration or client-editable metadata is used.
+- This permission requires a Production schema migration adding `users.can_manage_all_repositories` default false and enabling it only for verified Ricardo id 2. Apply only after the final migration file is committed and run the authorization/health checks.
+- Stable rollout is not complete until live `/health`, `/api/update-info`, installer metadata, update route, and per-account write tests are verified. No quota telemetry is available; historical log ingestion is not live usage data.
 
 ## 3.5.6-beta.1 — background presence and remote queue recovery (deployed beta, 2026-12-01)
 
