@@ -1,3 +1,13 @@
+
+## 3.5.5 stable deployment — verified (2026-12-01)
+- PR #201 merged as commit bab6d536758975935346f34357fa4080887a7bd4. Master post-merge validation run #2502 passed on that merge commit.
+- Production function upstatus deployment v10 is ACTIVE, verify_jwt=false, source hash 1e04a009f0a90a96df902cefa6fd7c63ac3fc4d77e16a4edd7363d4fcb9ae85f.
+- Runtime /health returned {"ok":true,"service":"UpStatus","version":"3.5.5"} and /api/update-info returned version 3.5.5 with /upstatus.user.js.
+- The stable release manifest confirms 3.5.5, empty preRelease and the official installer URL on the upstatus slug. The installer is generated from the 3.5.5 stable manifest and stable namespace/updater configuration.
+- The isolated beta2 function remains ACTIVE separately as the comparison/rollback reference. Staging remains untouched.
+- No schema migration, data deletion, table changes or Storage policy change was applied during deployment.
+- Database measured earlier by a read-only query: 22,279,859 bytes. Current monthly Free quota telemetry could not be retrieved; the historical 2026-11-27 Log Ingestion value of 53% is not a live value.
+- Rollback: redeploy the preceding stable deployment/source for function upstatus and restore the previous stable release.json/installer artifact (3.5.4) from Git history. Keep the beta2 function and its installer separate; do not roll back by promoting a beta slug.
 ## 3.5.5 stable promotion — accepted Beta 3.5.5-beta.2 (2026-12-01)
 
 - Ricardo explicitly approved stable promotion after manually testing Beta 3.5.5-beta.2 and confirming it works as expected.
