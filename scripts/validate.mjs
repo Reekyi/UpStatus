@@ -19,7 +19,7 @@ assert(baseVersion==="3.5.4"&&preRelease===""&&stableVersion==="3.5.4","Stable r
 assert(release.scriptUrl==="https://"+liveProject+".supabase.co/functions/v1/upstatus/upstatus.user.js","Stable manifest must point to the official production installer");
 
 const betaRelease=JSON.parse(fs.readFileSync(path.join(ROOT,"release-beta.json"),"utf8"));
-assert(betaRelease.scriptUrl==="https://"+stagingProject+".supabase.co/functions/v1/"+betaFunction+"/upstatus.user.js","Beta 7 must use a new isolated Production-project function for live team data, never the official upstatus function");
+assert(betaRelease.scriptUrl==="https://"+stagingProject+".supabase.co/functions/v1/"+betaFunction+"/upstatus.user.js","Beta 3.5.5 must use the isolated Staging project, never the official Production upstatus function");
 
 const productionWorkflow=fs.readFileSync(path.join(ROOT,".github/workflows/deploy-production.yml"),"utf8");
 assert(productionWorkflow.includes("r.version !== '3.5.4'")&&!productionWorkflow.includes("r.version !== '3.5.3'"),"Production workflow guard must allow only the approved stable 3.5.4 release");
@@ -28,10 +28,10 @@ const prodFn=fs.readFileSync(path.join(ROOT,"supabase/functions/upstatus/index.t
 const testFn=fs.readFileSync(path.join(ROOT,"supabase/functions/upstatus-355-beta1/index.ts"),"utf8");
 const prodUser=fs.readFileSync(path.join(ROOT,"dist/upstatus.user.js"),"utf8");
 const testUser=fs.readFileSync(path.join(ROOT,"dist/upstatus-355-beta1.user.js"),"utf8");
-assert(testUser.includes("var CLOUD_SERVER='https://"+stagingProject+".supabase.co/functions/v1/"+betaFunction+"';"),"Beta 7 API must use its own isolated live-data function, not official upstatus");
-assert(testUser.includes("https://"+stagingProject+".supabase.co/functions/v1/"+betaFunction+"/upstatus.user.js"),"Beta 7 updater URL must remain on its dedicated function");
-assert(testUser.includes("@namespace    upseller-test")&&testUser.includes("upstatus_355_beta1_"),"Beta 7 must keep an isolated userscript namespace and local-storage prefix");
-assert(!testUser.includes("functions/v1/upstatus/upstatus.user.js"),"Beta 7 must never route API or updates through the official stable function");
+assert(testUser.includes("var CLOUD_SERVER='https://"+stagingProject+".supabase.co/functions/v1/"+betaFunction+"';"),"Beta 3.5.5 API must use its isolated Staging function");
+assert(testUser.includes("https://"+stagingProject+".supabase.co/functions/v1/"+betaFunction+"/upstatus.user.js"),"Beta 3.5.5 updater URL must remain on its dedicated Staging function");
+assert(testUser.includes("@namespace    upseller-test")&&testUser.includes("upstatus_355_beta1_"),"Beta 3.5.5 must keep an isolated Staging namespace and local-storage prefix");
+assert(!testUser.includes("functions/v1/upstatus/upstatus.user.js"),"Beta 3.5.5 must never route API or updates through the official stable function");
 function assert(ok,msg){if(!ok)throw new Error("VALIDATION FAILED: "+msg);}
 function headerValue(text,name){const m=text.match(new RegExp("^// @"+name+"\\s+(.+)$","m"));return m?m[1].trim():"";}
 function decodeHex(code){const m=code.match(/const USERSCRIPT_HEX = "([0-9a-f]+)";/i);assert(m,"USERSCRIPT_HEX missing");return Buffer.from(m[1],"hex").toString("utf8");}
@@ -50,14 +50,14 @@ assert(prodUser.includes("var CLOUD_SERVER='https://mvjqunhjxkbfcrxkjtgf.supabas
 assert(headerValue(prodUser,"namespace")==="upseller","production namespace mismatch");
 assert(headerValue(testUser,"namespace")==="upseller-test","test namespace mismatch");
 assert(headerValue(prodUser,"updateURL").includes("/upstatus/upstatus.user.js"),"production updateURL mismatch");
-assert(headerValue(testUser,"updateURL").includes("/upstatus-355-beta1/upstatus.user.js"),"Beta 7 updateURL must point at its own isolated function");
+assert(headerValue(testUser,"updateURL").includes("/upstatus-355-beta1/upstatus.user.js"),"Beta 3.5.5 updateURL must point at its Staging beta function");
 assert(headerValue(prodUser,"run-at")==="document-end"&&headerValue(testUser,"run-at")==="document-end","userscript must wait until the page DOM is ready");
 for(const artifact of [prodUser,testUser]){
   assert(artifact.includes("function requestUpdateText(url){"),"updater must use the Tampermonkey request helper");
   assert(artifact.includes("GM_xmlhttpRequest({"),"updater must use GM_xmlhttpRequest to avoid page fetch/CORS failures");
   assert(artifact.includes("timeout:20000"),"updater requests must have a bounded timeout");
   assert(artifact.includes("function openUpdate(url)"),"updater must open the URL verified from the release manifest");
-  assert(artifact.includes("mvjqunhjxkbfcrxkjtgf")&&artifact.includes("upstatus-354-beta3")&&artifact.includes("upstatus-354-beta6")&&artifact.includes("upstatus-355-beta1")&&artifact.includes("upstatus-353-beta2"),"updater must retain previous isolated beta routes and allow the new Beta 7 route on the live Supabase project");
+  assert(artifact.includes("mvjqunhjxkbfcrxkjtgf")&&artifact.includes("akbgmmpnnpwcwgcfrltw")&&artifact.includes("upstatus-354-beta3")&&artifact.includes("upstatus-354-beta6")&&artifact.includes("upstatus-354-beta7")&&artifact.includes("upstatus-353-beta2")&&artifact.includes("upstatus-355-beta1"),"updater must retain previous beta routes and recognize the new isolated Staging beta route");
   assert(artifact.includes("showUpdatePrompt(served,url)"),"update prompt must preserve the verified script URL");
   assert(artifact.includes("function(){openUpdate(url)}"),"manual update button must use the verified script URL");
   assert(!artifact.includes("fetch('https://raw.githubusercontent.com/Reekyi/UpStatus/master/release.json"),"updater must not use page-context fetch for its manifest");
@@ -68,11 +68,11 @@ assert(prodUser.includes("var key='upstatus_screen_share_beta8_';"),"production 
 assert(testUser.includes("var key='upstatus_355_beta1_';"),"Beta 3.5.4-beta.7 local storage prefix mismatch");
 assert(prodUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-live-3-1-1-beta10';"),"production realtime topic compatibility check");
 assert(testUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-live-3-1-1-beta10';"),"3.5.4-beta.6 must share the live-team Realtime topic");
-assert(prodUser.includes("var UP_REALTIME_URL='https://akbgmmpnnpwcwgcfrltw.supabase.co';"),"Production Realtime must point to the active Supabase project");
-assert(testUser.includes("var UP_REALTIME_URL='https://mvjqunhjxkbfcrxkjtgf.supabase.co';"),"3.5.5-beta.1 Realtime must share the live Production project");
+assert(prodUser.includes("var UP_REALTIME_URL='https://mvjqunhjxkbfcrxkjtgf.supabase.co';"),"Production Realtime must point to the active Supabase project");
+assert(testUser.includes("var UP_REALTIME_URL='https://akbgmmpnnpwcwgcfrltw.supabase.co';"),"3.5.5-beta.1 Realtime must target Staging");
 assert(!prodUser.includes("dlfvkawaiqduhlazsszm.supabase.co")&&!testUser.includes("dlfvkawaiqduhlazsszm.supabase.co"),"Obsolete Supabase host must not remain in generated clients");
-assert(testUser.includes("var UP_REALTIME_KEY='sb_publishable_4_dLUWGGqyPP0prupYq8Jw_DTLJ2FlQ';"),"3.5.5-beta.1 Realtime must use the live project's publishable key");
-assert(prodUser.includes("var UP_REALTIME_KEY='sb_publishable_YZKmAyA19mkOfByJ5Y-Cmg_VbNnNkbA';"),"Production build must retain the active project's enabled publishable key");
+assert(testUser.includes("var UP_REALTIME_KEY='sb_publishable_YZKmAyA19mkOfByJ5Y-Cmg_VbNnNkbA';"),"3.5.5-beta.1 Realtime must use the Staging publishable key");
+assert(prodUser.includes("var UP_REALTIME_KEY='sb_publishable_4_dLUWGGqyPP0prupYq8Jw_DTLJ2FlQ';"),"Production build must retain the active project publishable key");
 
 assert(prodUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-3-1-1-beta9-2-ringtone-stop-v1';"),"production ringtone channel mismatch");
 assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-3-1-1-beta9-2-ringtone-stop-v1';"),"3.5.4-beta.6 must share live-team ringtone coordination");
@@ -81,7 +81,7 @@ assert(testUser.includes("var upRingtoneStorageKey='upstatus_screen_share_beta8_
 assert(prodFn.includes('const VERSION = "'+stableVersion+'";'),"production backend must remain on official 3.5.4");
 assert(testFn.includes('const VERSION = "'+testVersion+'";'),"test backend version mismatch");
 assert(prodFn.includes('const marker="/upstatus";'),"production path marker mismatch");
-assert(testFn.includes('const marker="/upstatus-355-beta1";'),"3.5.4-beta.7 backend path marker mismatch");
+assert(testFn.includes('const marker="/upstatus-355-beta1";'),"3.5.5-beta.1 backend path marker mismatch");
 assert(decodeHex(prodFn)===prodUser,"production embedded userscript does not match build output");
 assert(decodeHex(testFn)===testUser,"test embedded userscript does not match build output");
 checkSyntax(prodUser,"dist/upstatus.user.js");
@@ -249,13 +249,13 @@ assert(testFn.includes('if(path==="/api/agenda")')&&testFn.includes('if(path==="
 assert(testFn.includes("canEditTeam:true")&&testFn.includes('canEditAllLunch:name==="Ricardo"'),"All members may edit training/Aulão; only Ricardo can edit another member lunch");
 assert(testFn.includes('target!==name&&name!=="Ricardo"'),"Server must restrict lunch edits to own member unless the caller is Ricardo");
 assert(!testFn.includes('name!=="Ricardo")return response({error:"Somente Ricardo pode definir os treinamentos."')&&!testFn.includes('name!=="Ricardo")return response({error:"Somente Ricardo pode definir o responsável pelo aulão."'),"Training and Aulão assignment must be editable by every team member");
-assert(testFn.includes('timeZone:"America/Sao_Paulo"')&&testFn.includes('minute>=18*60'),"Schedule must use Sao Paulo time and the 18:00 end-of-day rule");
+assert(testFn.includes('timeZone:"America/Sao_Paulo"')&&testFn.includes('minute>=17*60+55'),"Schedule must use Sao Paulo time and the 17:55 end-of-day rule");
 assert(testFn.includes('minute>=12*60&&minute<13*60')&&testFn.includes('minute>=13*60&&minute<14*60'),"Lunch schedule must support noon and 13:00 options");
 assert(testFn.includes('minute>=15*60&&minute<17*60'),"Weekly workshop must pause 15:00-17:00");
 assert(testUser.includes("data-agenda-lunch")&&testUser.includes("data-agenda-training")&&testUser.includes("data-agenda-aulao"),"Agenda UI must render lunch, daily training and weekly workshop controls");
 assert(testUser.includes("var own=n===member,editable=own||canEditAllLunch")&&testUser.includes("member:target,time:select.value"),"Members can edit their own lunch and Ricardo can edit all lunch rows");
 assert(testUser.includes("(canEdit?'':'disabled')")&&testUser.includes("var a=agendaData,canEdit=!!a.canEditTeam,canEditAllLunch=!!a.canEditAllLunch;"),"Training and Aulão controls must be enabled for every authenticated team member");
-assert(testUser.includes("var boundaries=[10*60,11*60,12*60,13*60,14*60,15*60,16*60,17*60,18*60]"),"Local scheduler must reconcile at schedule boundaries");
+assert(testUser.includes("var boundaries=[10*60,11*60,12*60,13*60,14*60,15*60,16*60,17*60,17*60+55]"),"Local scheduler must reconcile at schedule boundaries including 17:55");
 assert(testUser.includes("function openAgenda()")&&testUser.includes("up-settings-agenda"),"Agenda must open from the settings menu");
 assert(testUser.includes("up-agenda-week-chip")&&testUser.includes("up-agenda-section-aulao")&&testUser.includes("A escolha permanece salva até o fim desta semana."),"Agenda must make the weekly Aulão persistence visible to team members");
 assert(testUser.includes("up-agenda-title-mark")&&testUser.includes("up-agenda-section-head")&&testUser.includes("up-agenda-section-tag"),"Agenda must use the polished title, section icon and cadence-badge layout");
@@ -318,8 +318,12 @@ const aulaoEnd=agendaCurrentEventTest("Guilherme",agendaConfig,agendaAt(testDate
 assert(aulaoEnd===null,"Weekly Aulão event must end at 17h so the native queue can be restored");
 const noAutoStart=agendaCurrentEventTest("Ricardo",agendaConfig,agendaAt(testDate,"Mon",9,30));
 assert(noAutoStart===null,"Agenda must not automatically activate a member at the start of the day");
-const endOfDay=agendaCurrentEventTest("Guilherme",agendaConfig,agendaAt(testDate,"Mon",18,0));
-assert(endOfDay&&endOfDay.status==="away"&&endOfDay.reason==="Fim do expediente","Weekday end-of-day must set Away at 18h");
+const beforeEnd=agendaCurrentEventTest("Guilherme",agendaConfig,agendaAt(testDate,"Mon",17,54));
+assert(beforeEnd===null,"Weekday end-of-day must not activate before 17:55");
+const endOfDay=agendaCurrentEventTest("Guilherme",agendaConfig,agendaAt(testDate,"Mon",17,55));
+assert(endOfDay&&endOfDay.status==="away"&&endOfDay.reason==="Fim do expediente","Weekday end-of-day must set Away at 17:55");
+const afterEnd=agendaCurrentEventTest("Guilherme",agendaConfig,agendaAt(testDate,"Mon",18,0));
+assert(afterEnd&&afterEnd.status==="away"&&afterEnd.reason==="Fim do expediente","Weekday end-of-day must remain Away at 18:00");
 const weekend=agendaCurrentEventTest("Ricardo",agendaConfig,agendaAt("2026-12-05","Sat",13,30));
 assert(weekend===null,"Weekends must not trigger weekday agenda rules");
 const agendaWeekStartTest=new Function(weekStartCode+"\nreturn agendaWeekStart;")();
@@ -369,6 +373,6 @@ assert(testUser.includes("function upStatusSaveTeamChatLinks(text)")&&testUser.i
 assert(testUser.includes("function upStatusSaveAutoLinks(links,visibility)")&&testUser.includes("Promise.all(unique.map")&&testFn.includes("Array.isArray(p.links)?p.links.slice(0,5)"),"Each sent message must batch up to five auto-saved links into one bounded backend call with an explicit chat-origin visibility");
 assert(testUser.includes("upstatus-beta2-agenda-viewport-layout")&&testUser.includes("position:fixed!important")&&testUser.includes("min-height:0!important"),"Beta Accepted 3.5.3 agenda layout must fit the viewport without minimum-height overflow");
 assert(testUser.includes("flex-direction:row!important"),"Beta Accepted agenda title header must stay horizontal");
-assert(testFn.includes("async function statusRoute")&&testFn.includes('select("name,status,reason,updated_at,sync,client_version,client_seen_at")')&&testFn.includes("async function profileMap")&&testFn.includes('select("user_name,avatar_url")'),"Beta 7 backend must retain the live status and profile-avatar routes");
-assert(testUser.includes("api('GET','/api/status')")&&testUser.includes("api('GET','/api/profiles')")&&testUser.includes("function hydrateAvatar(img,name)"),"Beta 7 client must continue loading team status and profile avatars");
-console.log("Validation OK: PROD "+stableVersion+" / TEST "+testVersion+" (3.5.4 stable; 3.5.5-beta.1 accepted live-data reference)");
+assert(testFn.includes("async function statusRoute")&&testFn.includes('select("name,status,reason,updated_at,sync,client_version,client_seen_at")')&&testFn.includes("async function profileMap")&&testFn.includes('select("user_name,avatar_url")'),"Beta backend must retain status and profile-avatar routes");
+assert(testUser.includes("api('GET','/api/status')")&&testUser.includes("api('GET','/api/profiles')")&&testUser.includes("function hydrateAvatar(img,name)"),"Beta client must continue loading team status and profile avatars");
+console.log("Validation OK: PROD "+stableVersion+" / TEST "+testVersion+" (3.5.4 stable; 3.5.5-beta.1 isolated in Staging)");
