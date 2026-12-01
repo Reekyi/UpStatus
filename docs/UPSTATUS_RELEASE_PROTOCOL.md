@@ -1,3 +1,15 @@
+## 3.5.5 stable promotion — accepted Beta 3.5.5-beta.2 (2026-12-01)
+
+- Ricardo explicitly approved stable promotion after manually testing Beta 3.5.5-beta.2 and confirming it works as expected.
+- Source candidate: branch beta/3.5.5-beta.2-instant-library-toolbar-and-staging-sync, PR #200. The final PR head validation completed successfully on commit 8c563ee92e57f90ad643f5097d4cbf41fdffd9ad (GitHub Actions run ID 46666172589).
+- Stable promotion is prepared from that tested source on branch release/3.5.5-stable-promotion. Stable manifest release.json uses version 3.5.5, empty preRelease, and the official Production installer URL on upstatus.
+- Production workflow guard and validation assertions are updated to require stable 3.5.5, not 3.5.4. The beta comparison manifest/function remain on the separate upstatus-355-beta2 route.
+- Stable runtime target: Production project mvjqunhjxkbfcrxkjtgf, official function upstatus; Staging remains untouched. Do not deploy Beta2 to Staging or use its beta slug as the stable installer.
+- Feature set: dynamically matched Sale Smartly repository shortcut; cache-first personal repository with background refresh and local filters; live team status, avatars and shared library; teammate stable-version telemetry protected; signed profile-photo uploads; weekday Away at 17:55 Sao Paulo time.
+- No new migration/schema change, data deletion, bucket policy change, additional Realtime subscription, additional polling interval, or explicit high-volume logging is planned.
+- Supabase projects were ACTIVE_HEALTHY. Production database size was 22,279,859 bytes at the latest read-only measurement. RLS is enabled on upstatus_profiles, upstatus_saved_items and users. Warning-level project checks returned no findings. Current monthly Free-plan usage could not be read; historical 2026-11-27 Log Ingestion 53% is not a current value. Confirm usage independently before future usage-heavy work.
+- Runtime deployment/hash and post-deploy health/installer checks must be appended here only after observed. Do not mark deployment complete based solely on PR merge or workflow dispatch.
+
 ## 3.5.5-beta.2 development — native toolbar sizing, instant repository cache and live-team data (2026-12-01)
 
 - Branch: `beta/3.5.5-beta.2-instant-library-toolbar-and-staging-sync`, based on the Beta1 candidate; PR #200 is Draft.
