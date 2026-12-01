@@ -1139,7 +1139,7 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
   }
   function openUpdate(url){
     var target=String(url||UPDATE_URL).trim();
-    if(!/^https:\/\/(?:mvjqunhjxkbfcrxkjtgf|akbgmmpnnpwcwgcfrltw)\.supabase\.co\/functions\/v1\/(?:upstatus|upstatus-test|upstatus-351-test|upstatus-353-beta2|upstatus-354-beta1|upstatus-354-beta2|upstatus-354-beta3|upstatus-354-beta5|upstatus-354-beta6|upstatus-354-beta7)\/upstatus\.user\.js$/.test(target))target=UPDATE_URL;
+    if(!/^https:\/\/(?:mvjqunhjxkbfcrxkjtgf|akbgmmpnnpwcwgcfrltw)\.supabase\.co\/functions\/v1\/(?:upstatus|upstatus-test|upstatus-351-test|upstatus-353-beta2|upstatus-354-beta1|upstatus-354-beta2|upstatus-354-beta3|upstatus-354-beta5|upstatus-354-beta6|upstatus-354-beta7|upstatus-355-beta1|upstatus-355-beta2)\/upstatus\.user\.js$/.test(target))target=UPDATE_URL;
     try{
       if(typeof GM_openInTab==='function'){
         var updateTab=GM_openInTab(target,{active:true,insert:true,setParent:true});
@@ -1217,7 +1217,7 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
       try{parsed=new URL(String(url||''));}
       catch(_){reject(new Error('Endereço de atualização inválido.'));return;}
       var host=String(parsed.hostname||'').toLowerCase();
-      if(parsed.protocol!=='https:'||(host!=='raw.githubusercontent.com'&&host!=='mvjqunhjxkbfcrxkjtgf.supabase.co')){
+      if(parsed.protocol!=='https:'||(host!=='raw.githubusercontent.com'&&host!=='mvjqunhjxkbfcrxkjtgf.supabase.co'&&host!=='akbgmmpnnpwcwgcfrltw.supabase.co')){
         reject(new Error('Origem não autorizada para atualização.'));
         return;
       }
@@ -3120,7 +3120,7 @@ function chatAvatarPresence(name){
   }
   function fileToDataUrl(file){return new Promise(function(resolve,reject){if(!file){reject(new Error('Nenhum arquivo selecionado.'));return;}var info=resolveFileMime(file,true);if(!info.ok){reject(new Error('Use imagens, vídeos ou documentos PDF, DOC/DOCX, XLS/XLSX, CSV, PPT/PPTX, TXT e RTF.'));return;}var max=20*1024*1024;if(file.size>max){reject(new Error('O arquivo deve ter no máximo 20 MB.'));return;}var reader=new FileReader();reader.onload=function(){var data=reader.result;if(!(data instanceof ArrayBuffer)){resolve(String(data));return;}var bytes=new Uint8Array(data),bin='';for(var i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));resolve('data:'+info.mime+';base64,'+btoa(bin));};reader.onerror=function(){reject(new Error('Não foi possível ler o arquivo.'));};reader.readAsArrayBuffer(file);});}
   function fileToDataUrlForProfile(file,type,ext){var info=resolveFileMime(file,false),mime=info.ok?info.mime:fileMimeFromExt(ext);if(!/^image\//i.test(mime)){return Promise.reject(new Error('Use PNG, JPG, WEBP ou GIF.'));}return new Promise(function(resolve,reject){var reader=new FileReader();reader.onload=function(){try{var bytes=new Uint8Array(reader.result),bin='';for(var i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));resolve('data:'+mime+';base64,'+btoa(bin));}catch(e){reject(new Error('Não foi possível preparar a foto.'));}};reader.onerror=function(){reject(new Error('Não foi possível ler a foto.'));};reader.readAsArrayBuffer(file);});}
-  function uploadFileDirect(file,route){return new Promise(function(resolve,reject){if(!file){reject(new Error('Nenhum arquivo selecionado.'));return;}var info=resolveFileMime(file,true);if(!info.ok){reject(new Error('Tipo de arquivo não suportado.'));return;}if(file.size>20*1024*1024){reject(new Error('O arquivo deve ter no máximo 20 MB.'));return;}api('POST',route,{mime:info.mime,size:file.size,name:String(file.name||'arquivo')}).then(function(ticket){if(!ticket||(!ticket.uploadUrl&&!ticket.signedUrl)||!ticket.token||!ticket.publicUrl||!ticket.path)throw new Error('Resposta de autorização incompleta: '+Object.keys(ticket||{}).join(', '));var url;try{url=new URL(ticket.uploadUrl||ticket.signedUrl);}catch(e){url=new URL('https://mvjqunhjxkbfcrxkjtgf.supabase.co/storage/v1/object/upload/sign/'+ticket.bucket+'/'+ticket.path);}if(ticket.token&&!url.searchParams.has('token'))url.searchParams.set('token',ticket.token);if(!url.searchParams.has('token'))throw new Error('A URL assinada veio sem token.');return fetch(url.toString(),{method:'PUT',headers:{'Content-Type':info.mime,'x-upsert':'false','cache-control':'max-age=3600'},body:file}).then(function(resp){if(!resp.ok)return resp.text().then(function(t){throw new Error('Falha no Storage ('+resp.status+'): '+String(t||'').slice(0,180));});return ticket;});}).then(resolve).catch(reject);});}
+  function uploadFileDirect(file,route){return new Promise(function(resolve,reject){if(!file){reject(new Error('Nenhum arquivo selecionado.'));return;}var info=resolveFileMime(file,true);if(!info.ok){reject(new Error('Tipo de arquivo não suportado.'));return;}if(file.size>20*1024*1024){reject(new Error('O arquivo deve ter no máximo 20 MB.'));return;}api('POST',route,{mime:info.mime,size:file.size,name:String(file.name||'arquivo')}).then(function(ticket){if(!ticket||(!ticket.uploadUrl&&!ticket.signedUrl)||!ticket.token||!ticket.publicUrl||!ticket.path)throw new Error('Resposta de autorização incompleta: '+Object.keys(ticket||{}).join(', '));var url;try{url=new URL(ticket.uploadUrl||ticket.signedUrl);}catch(e){url=new URL(UP_REALTIME_URL+'/storage/v1/object/upload/sign/'+ticket.bucket+'/'+ticket.path);}if(ticket.token&&!url.searchParams.has('token'))url.searchParams.set('token',ticket.token);if(!url.searchParams.has('token'))throw new Error('A URL assinada veio sem token.');return fetch(url.toString(),{method:'PUT',headers:{'Content-Type':info.mime,'x-upsert':'false','cache-control':'max-age=3600'},body:file}).then(function(resp){if(!resp.ok)return resp.text().then(function(t){throw new Error('Falha no Storage ('+resp.status+'): '+String(t||'').slice(0,180));});return ticket;});}).then(resolve).catch(reject);});}
   function sendChatMedia(file){
     if(!file)return;
     var tempId='local-upload-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),reply=chatReplyTo,info=resolveFileMime(file,true),isVideo=String(info.mime||'').indexOf('video/')===0,isDocument=/^(application\/|text\/)/i.test(info.mime||''),label=isDocument?'Enviando documento…':isVideo?'Enviando vídeo…':'Enviando imagem…';
@@ -3550,7 +3550,9 @@ function chatAvatarPresence(name){
         if(m.name===member){currentStatus=m.status;currentStatusReason=m.reason||'';if(!saleStatusCode)saleStatusCode=saleStatusToCode(m.status)||'';}
         var controls='';
         var callSummary='';
-        var version=m.version?'<span class="up-member-version">v'+esc(m.version)+'</span>':'<span class="up-member-version">v?</span>';
+        var betaUnlinked=m.name!==member&&!m.seenAt&&!m.version;
+        var visibleVersion=m.name===member?CURRENT_VERSION:m.version;
+        var version=visibleVersion?'<span class="up-member-version">v'+esc(visibleVersion)+'</span>':'<span class="up-member-version">v?</span>';
         var agendaFailure=agendaFailures[m.name],failureBadge='';
         if(agendaFailure){
           var failureStatus=agendaFailure.status==='online'?'Online':agendaFailure.status==='busy'?'Ocupado':agendaFailure.status==='away'?'Ausente':'status da fila';
@@ -3559,10 +3561,12 @@ function chatAvatarPresence(name){
           failureBadge='<span class="up-member-agenda-failure" role="img" aria-label="Falha na automação da agenda" title="'+esc(failureTitle)+'">!</span>';
         }
         var sub=[];
-        if(m.reason)sub.push(reasonIcon(m.reason)+' '+esc(reasonLabel(m.reason)));
-        if(m.updatedAt)sub.push('Desde '+fmtTime(m.updatedAt));
-        var presenceTitle=presence==='chat'?'No bate-papo':presence==='active'?'UpStatus Ativo':'Offline';
-        return '<div class="up-member"><div class="up-member-main"><span class="up-member-avatar-wrap"><img class="up-member-avatar presence-'+presence+'" data-member-avatar="'+esc(m.name)+'" data-presence-name="'+esc(m.name)+'" title="'+presenceTitle+'" alt=""></span><div class="up-member-info"><div class="up-member-top"><b>'+esc(m.name)+'</b>'+version+failureBadge+'</div><div class="up-member-sub">'+(sub.length?sub.join(' <span class="up-member-separator">•</span> '):'Sem atualização registrada')+'</div></div></div><div class="up-member-actions">'+(role==='implementation_admin'&&m.name!==member?'<button type="button" class="up-badge b-'+m.status+' up-member-status-button" data-target="'+esc(m.name)+'" title="Alterar status de '+esc(m.name)+'">'+labels[m.status]+'</button>':'<span class="up-badge b-'+m.status+'" title="Status da fila do Sale Smartly">'+labels[m.status]+'</span>')+'</div></div>';
+        if(betaUnlinked)sub.push('Ainda não entrou nesta beta');
+        else{if(m.reason)sub.push(reasonIcon(m.reason)+' '+esc(reasonLabel(m.reason)));if(m.updatedAt)sub.push('Desde '+fmtTime(m.updatedAt));}
+        var presenceTitle=presence==='chat'?'No bate-papo':presence==='active'?'UpStatus Ativo':betaUnlinked?'Ainda não conectado ao ambiente desta beta':'Offline';
+        var teamStatusLabel=betaUnlinked?'Fora da beta':labels[m.status];
+        var teamStatusTitle=betaUnlinked?'Este colega ainda usa a instalação oficial. Para compartilhar presença e versão nesta beta, precisa instalar a 3.5.5-beta.2 e configurar seu acesso de teste.':"Status da fila do Sale Smartly";
+        return '<div class="up-member"><div class="up-member-main"><span class="up-member-avatar-wrap"><img class="up-member-avatar presence-'+presence+'" data-member-avatar="'+esc(m.name)+'" data-presence-name="'+esc(m.name)+'" title="'+presenceTitle+'" alt=""></span><div class="up-member-info"><div class="up-member-top"><b>'+esc(m.name)+'</b>'+version+failureBadge+'</div><div class="up-member-sub">'+(sub.length?sub.join(' <span class="up-member-separator">•</span> '):'Sem atualização registrada')+'</div></div></div><div class="up-member-actions">'+(role==='implementation_admin'&&m.name!==member&&!betaUnlinked?'<button type="button" class="up-badge b-'+m.status+' up-member-status-button" data-target="'+esc(m.name)+'" title="Alterar status de '+esc(m.name)+'">'+labels[m.status]+'</button>':'<span class="up-badge b-'+m.status+'" title="'+esc(teamStatusTitle)+'">'+esc(teamStatusLabel)+'</span>')+'</div></div>';
       }).join('');
       team.querySelectorAll('.up-member-avatar').forEach(function(a){
         hydrateAvatar(a,a.getAttribute('data-member-avatar')||'');
@@ -3574,6 +3578,7 @@ function chatAvatarPresence(name){
       team.querySelectorAll('.up-member-status-button').forEach(function(btn){btn.onclick=function(e){e.preventDefault();e.stopPropagation();var target=btn.getAttribute('data-target'),wrap=btn.parentNode,old=wrap.querySelector('.up-team-status-menu');if(old){old.remove();return;}team.querySelectorAll('.up-team-status-menu').forEach(function(x){x.remove();});var current=(window.__upstatusTeam||{})[target]||{},menu=document.createElement('div');menu.className='up-team-status-menu';menu.innerHTML='<button type="button" data-status="online">Online</button><button type="button" data-status="busy">Ocupado</button><button type="button" data-status="away">Ausente</button>';wrap.style.position='relative';wrap.appendChild(menu);var outsideClose=function(ev){if(!menu.isConnected){document.removeEventListener('click',outsideClose,true);return;}if(menu.contains(ev.target)||(ev.target&&ev.target.closest&&ev.target.closest('.up-member-status-button')))return;menu.remove();document.removeEventListener('click',outsideClose,true);};document.addEventListener('click',outsideClose,true);menu.querySelectorAll('[data-status]').forEach(function(opt){opt.classList.toggle('active',opt.getAttribute('data-status')===current.status);opt.onclick=function(ev){ev.preventDefault();ev.stopPropagation();var status=opt.getAttribute('data-status');if(status==='busy'){menu.innerHTML='<div class="up-team-reason"><div class="up-team-reason-title">Motivo de ocupado</div>'+reasons.map(function(r){return '<button type="button" data-reason="'+esc(r.value)+'">'+iconSvg(r.icon)+'<span>'+esc(r.label)+'</span></button>';}).join('')+'</div>';menu.querySelectorAll('[data-reason]').forEach(function(rb){rb.onclick=function(re){re.preventDefault();re.stopPropagation();sendRemoteStatus(target,'busy',rb.getAttribute('data-reason'),menu);};});return;}sendRemoteStatus(target,status,status==='away'?'Ausente':'',menu);};});};});
       function sendRemoteStatus(target,status,reason,menu){if(role!=='implementation_admin'||!target||target===member)return;if(status==='busy'&&!reason){return;}menu.innerHTML='<span class="up-team-status-wait">Enviando…</span>';api('POST','/api/remote-status',{target:target,status:status,reason:status==='busy'?reason:status==='away'?'Ausente':''}).then(function(r){if(!r.commandId)throw new Error('O servidor não confirmou o comando.');menu.innerHTML='<span class="up-team-status-wait">Aguardando confirmação…</span>';if(r.command)sendRealtimeEvent('remote_command',{command:r.command});waitRemoteResult(r.commandId,target,menu,menu.querySelector('button'));}).catch(function(err){menu.innerHTML='<span class="up-team-status-wait">'+esc(err.message||'Falha ao alterar status')+'</span>';});}
       setBubbleStatus(currentStatus);
+      upStatusSaleLibraryWarmCache(false);
     }).catch(function(e){message(e.message,true)}).finally(function(){refreshing=false});
     loadChat();
   }
@@ -3705,7 +3710,7 @@ function chatAvatarPresence(name){
     var now=agendaSaoPauloParts(new Date()),minute=now.hour*60+now.minute+now.second/60;
     var dayIndex={Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6}[now.weekday];
     var isWeekday=dayIndex>=1&&dayIndex<=5;
-    var boundaries=[10*60,11*60,12*60,13*60,14*60,15*60,16*60,17*60,18*60];
+    var boundaries=[10*60,11*60,12*60,13*60,14*60,15*60,16*60,17*60,17*60+55];
     var next=isWeekday?boundaries.find(function(value){return value>minute;}):null;
     var deltaMinutes;
     if(next!==null&&next!==undefined)deltaMinutes=next-minute;
@@ -4088,9 +4093,44 @@ function chatAvatarPresence(name){
   }
 
   // Biblioteca de mensagens e links da conversa nativa do Sale Smartly.
-  var upStatusSaleLibrary={button:null,overlay:null,themeObserver:null,view:"all",items:[],editing:null,loading:false,offset:0,hasMore:false,search:""};
+  var upStatusSaleLibrary={button:null,overlay:null,themeObserver:null,view:"all",items:[],editing:null,loading:false,offset:0,hasMore:false,search:"",cacheAt:0,cacheLoaded:false,cacheWarming:false};
   function upStatusSaleLibraryEl(tag,cls,text){
     var el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;
+  }
+  function upStatusSaleLibrarySyncTriggerStyle(reference){
+    var button=upStatusSaleLibrary.button;
+    if(!button||!reference)return;
+    var source=getComputedStyle(reference),rect=reference.getBoundingClientRect();
+    var width=Math.max(20,Math.round(rect.width||reference.offsetWidth||34));
+    var height=Math.max(20,Math.round(rect.height||reference.offsetHeight||34));
+    button.style.position='relative';
+    button.style.left='auto';
+    button.style.top='auto';
+    button.style.width=width+'px';
+    button.style.height=height+'px';
+    button.style.minWidth=width+'px';
+    button.style.maxWidth=width+'px';
+    button.style.minHeight=height+'px';
+    button.style.maxHeight=height+'px';
+    button.style.padding=source.padding;
+    button.style.border=source.border;
+    button.style.borderRadius=source.borderRadius;
+    button.style.background='#2563eb';
+    button.style.color=source.color||'#fff';
+    button.style.boxShadow=source.boxShadow;
+    button.style.fontSize=source.fontSize;
+    button.style.lineHeight=source.lineHeight;
+    button.style.margin=source.margin;
+    button.style.display=source.display==='inline'?'inline-flex':source.display;
+    button.style.alignItems=source.alignItems==='normal'?'center':source.alignItems;
+    button.style.justifyContent=source.justifyContent==='normal'?'center':source.justifyContent;
+    button.style.verticalAlign=source.verticalAlign;
+    button.style.flex=source.flex==='0 1 auto'?'0 0 auto':source.flex;
+    button.style.alignSelf=source.alignSelf;
+    button.style.zIndex=source.zIndex;
+    button.style.cursor='pointer';
+    button.style.boxSizing=source.boxSizing;
+    button.style.outline='none';
   }
   function upStatusSaleLibraryInstallButton(){
     var panel=upStatusSaleChatPanel();
@@ -4105,8 +4145,8 @@ function chatAvatarPresence(name){
       var button=document.createElement("button");
       button.type="button";button.className="upstatus-sale-library-trigger";
       button.title="Biblioteca de mensagens e links";button.setAttribute("aria-label",button.title);
-      button.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5v-17Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M5 4.5v17M9 7h7M9 10.5h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
-      button.style.cssText="position:relative;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;min-width:34px;padding:0;border:0;border-radius:5px;background:#1767c8;color:#fff;box-shadow:0 2px 7px rgba(0,0,0,.18);cursor:pointer;z-index:1;line-height:1;box-sizing:border-box;flex:0 0 34px;margin:0 6px 0 0;";
+      button.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5v-17Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M5 4.5v17M9 7h7M9 10.5h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+      button.style.cssText='position:relative;display:flex;align-items:center;justify-content:center;width:34px;height:34px;min-width:34px;padding:0;border:0;border-radius:4px;background:#2563eb;color:#fff;box-shadow:0 2px 7px rgba(0,0,0,.28);cursor:pointer;z-index:1;line-height:1;box-sizing:border-box;flex:0 0 34px;margin:0 6px 0 0;';
       button.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();upStatusSaleLibraryOpen();});
       upStatusSaleLibrary.button=button;
     }
@@ -4123,6 +4163,7 @@ function chatAvatarPresence(name){
         reference.parentElement.insertBefore(upStatusSaleLibrary.button,reference);
       }
     }else if(upStatusSaleLibrary.button.parentElement!==header)header.appendChild(upStatusSaleLibrary.button);
+    upStatusSaleLibrarySyncTriggerStyle(reference||upStatusSaleChatClose.button);
   }
   function upStatusSaleLibraryClose(){
     document.removeEventListener("keydown",upStatusSaleLibraryEscape,true);
@@ -4179,9 +4220,57 @@ function chatAvatarPresence(name){
       '#upstatus-sale-library[data-theme="dark"] .usl-link-preview{background:#111d2c;border-color:#344962;color:#a9c7ef}';
     (document.head||document.documentElement).appendChild(style);
   }
+  function upStatusSaleLibraryCacheKey(){
+    return key+'sale_library_cache_'+String(member||'').toLowerCase();
+  }
+  function upStatusSaleLibraryRestoreCache(){
+    if(upStatusSaleLibrary.cacheLoaded)return upStatusSaleLibrary.items.length>0;
+    upStatusSaleLibrary.cacheLoaded=true;
+    try{
+      var raw=GM_getValue(upStatusSaleLibraryCacheKey(),'');
+      var snapshot=typeof raw==='string'?JSON.parse(raw):raw;
+      if(snapshot&&Array.isArray(snapshot.items)){
+        upStatusSaleLibrary.items=snapshot.items.slice(0,100);
+        upStatusSaleLibrary.offset=Math.max(0,Number(snapshot.offset)||upStatusSaleLibrary.items.length);
+        upStatusSaleLibrary.hasMore=!!snapshot.hasMore;
+        upStatusSaleLibrary.cacheAt=Math.max(0,Number(snapshot.savedAt)||0);
+        return true;
+      }
+    }catch(e){}
+    return false;
+  }
+  function upStatusSaleLibrarySaveCache(){
+    try{
+      GM_setValue(upStatusSaleLibraryCacheKey(),JSON.stringify({
+        savedAt:Date.now(),
+        items:upStatusSaleLibrary.items.slice(0,100),
+        offset:upStatusSaleLibrary.offset,
+        hasMore:upStatusSaleLibrary.hasMore
+      }));
+    }catch(e){}
+  }
+  function upStatusSaleLibraryWarmCache(force){
+    if(!token||!member||upStatusSaleLibrary.cacheWarming)return;
+    upStatusSaleLibraryRestoreCache();
+    if(!force&&upStatusSaleLibrary.cacheLoaded&&upStatusSaleLibrary.cacheAt&&Date.now()-upStatusSaleLibrary.cacheAt<60000)return;
+    upStatusSaleLibrary.cacheWarming=true;
+    upStatusSaleLibrary.loading=true;
+    api("GET","/api/repository?view=all&offset=0&limit=50")
+      .then(function(result){
+        upStatusSaleLibrary.items=result.items||[];
+        upStatusSaleLibrary.offset=upStatusSaleLibrary.items.length;
+        upStatusSaleLibrary.hasMore=!!result.hasMore;
+        upStatusSaleLibrary.cacheAt=Date.now();
+        upStatusSaleLibrary.cacheLoaded=true;
+        upStatusSaleLibrarySaveCache();
+        if(upStatusSaleLibrary.overlay)upStatusSaleLibraryRender();
+      })
+      .catch(function(){})
+      .finally(function(){upStatusSaleLibrary.cacheWarming=false;upStatusSaleLibrary.loading=false;});
+  }
   function upStatusSaleLibraryOpen(){
     if(!token||!member){message("Entre no UpStatus para abrir a biblioteca.",true);return;}
-    if(upStatusSaleLibrary.overlay){upStatusSaleLibrary.overlay.style.display="flex";upStatusSaleLibraryWatchTheme();upStatusSaleLibraryLoad(true);return;}
+    if(upStatusSaleLibrary.overlay){upStatusSaleLibrary.overlay.style.display="flex";upStatusSaleLibraryWatchTheme();upStatusSaleLibraryLoad(true);loadProfiles(false).then(function(){upStatusSaleLibraryRender();}).catch(function(){});return;}
     upStatusSaleLibraryStyle();
     var overlay=upStatusSaleLibraryEl("div","");overlay.id="upstatus-sale-library";
     var modal=upStatusSaleLibraryEl("section","usl-modal");modal.setAttribute("role","dialog");modal.setAttribute("aria-modal","true");modal.setAttribute("aria-label","Biblioteca de mensagens e links");
@@ -4194,7 +4283,7 @@ function chatAvatarPresence(name){
     var tabs=upStatusSaleLibraryEl("div","usl-tabs");
     [["all","Todos"],["personal","Pessoal"],["links","Links"]].forEach(function(pair){
       var tab=upStatusSaleLibraryEl("button","usl-tab",pair[1]);tab.type="button";tab.dataset.view=pair[0];
-      tab.addEventListener("click",function(){upStatusSaleLibrary.view=pair[0];tabs.querySelectorAll(".usl-tab").forEach(function(x){x.classList.toggle("active",x===tab);});upStatusSaleLibraryLoad(true);});
+      tab.addEventListener("click",function(){upStatusSaleLibrary.view=pair[0];tabs.querySelectorAll(".usl-tab").forEach(function(x){x.classList.toggle("active",x===tab);});upStatusSaleLibraryRender();});
       tabs.appendChild(tab);
     });modal.appendChild(tabs);
     var toolbar=upStatusSaleLibraryEl("div","usl-toolbar");
@@ -4209,7 +4298,10 @@ function chatAvatarPresence(name){
     document.addEventListener("keydown",upStatusSaleLibraryEscape,true);
     document.body.appendChild(overlay);upStatusSaleLibrary.overlay=overlay;upStatusSaleLibrary.view="all";upStatusSaleLibraryWatchTheme();
     tabs.querySelector('[data-view="all"]').classList.add("active");
-    loadProfiles(true).then(function(){upStatusSaleLibraryLoad(true);}).catch(function(){upStatusSaleLibraryLoad(true);});
+    upStatusSaleLibraryRestoreCache();
+    upStatusSaleLibraryRender();
+    upStatusSaleLibraryLoad(true);
+    loadProfiles(false).then(function(){upStatusSaleLibraryRender();}).catch(function(){});
   }
   function upStatusSaleLibraryInstallShortcut(){
     if(document.documentElement.dataset.upstatusRepositoryShortcut==='1')return;
@@ -4255,7 +4347,7 @@ function chatAvatarPresence(name){
       if(!String(payload.content||"").trim()){content.focus();return;}
       save.disabled=true;
       var request=editing?api("PATCH","/api/repository/"+encodeURIComponent(item.id),payload):api("POST","/api/repository",payload);
-      request.then(function(){editor.hidden=true;upStatusSaleLibrary.editing=null;upStatusSaleLibraryLoad(true);})
+      request.then(function(){editor.hidden=true;upStatusSaleLibrary.editing=null;upStatusSaleLibraryLoad(true,true);})
         .catch(function(e){message("Não foi possível salvar: "+e.message,true);})
         .finally(function(){save.disabled=false;});
     });
@@ -4267,6 +4359,8 @@ function chatAvatarPresence(name){
     var overlay=upStatusSaleLibrary.overlay;if(!overlay)return;
     var list=overlay.querySelector("[data-list]");list.replaceChildren();
     var items=upStatusSaleLibrary.items.filter(function(item){
+      if(upStatusSaleLibrary.view==="personal"&&(item.visibility!=="private"||item.createdBy!==member))return false;
+      if(upStatusSaleLibrary.view==="links"&&item.kind!=="link")return false;
       var q=upStatusSaleLibrary.search;if(!q)return true;
       return (item.title+" "+item.content+" "+item.url).toLowerCase().includes(q);
     });
@@ -4311,7 +4405,7 @@ function chatAvatarPresence(name){
         var edit=upStatusSaleLibraryEl("button","usl-small","Editar");edit.type="button";edit.addEventListener("click",function(){upStatusSaleLibraryEditor(item.kind,item);});actions.appendChild(edit);
         var remove=upStatusSaleLibraryEl("button","usl-small danger","Excluir");remove.type="button";remove.addEventListener("click",function(){
           if(!window.confirm("Excluir este item da biblioteca?"))return;
-          api("DELETE","/api/repository/"+encodeURIComponent(item.id)).then(function(){upStatusSaleLibraryLoad(true);}).catch(function(e){message("Não foi possível excluir: "+e.message,true);});
+          api("DELETE","/api/repository/"+encodeURIComponent(item.id)).then(function(){upStatusSaleLibraryLoad(true,true);}).catch(function(e){message("Não foi possível excluir: "+e.message,true);});
         });actions.appendChild(remove);
       }
       card.appendChild(actions);list.appendChild(card);
@@ -4331,20 +4425,31 @@ function chatAvatarPresence(name){
     var field=document.createElement("textarea");field.value=value;field.style.cssText="position:fixed;left:-9999px;top:0";document.body.appendChild(field);field.select();
     try{document.execCommand("copy");message("Copiado para a área de transferência.");}catch(e){message("Não foi possível copiar automaticamente. Selecione o conteúdo manualmente.",true);}field.remove();
   }
-  function upStatusSaleLibraryLoad(reset){
-    if(!upStatusSaleLibrary.overlay||upStatusSaleLibrary.loading)return;
-    if(reset){upStatusSaleLibrary.offset=0;upStatusSaleLibrary.items=[];}
+  function upStatusSaleLibraryLoad(reset,force){
+    if(!upStatusSaleLibrary.overlay)return;
+    if(upStatusSaleLibrary.loading)return;
+    if(reset){
+      upStatusSaleLibraryRestoreCache();
+      if(upStatusSaleLibrary.items.length)upStatusSaleLibraryRender();
+      if(!force&&upStatusSaleLibrary.cacheLoaded&&upStatusSaleLibrary.cacheAt&&Date.now()-upStatusSaleLibrary.cacheAt<30000)return;
+    }else if(!upStatusSaleLibrary.hasMore)return;
     upStatusSaleLibrary.loading=true;
     var list=upStatusSaleLibrary.overlay.querySelector("[data-list]");
     if(list&&!upStatusSaleLibrary.items.length)list.textContent="Carregando…";
-    api("GET","/api/repository?view="+encodeURIComponent(upStatusSaleLibrary.view)+"&offset="+upStatusSaleLibrary.offset+"&limit=50")
+    var requestOffset=reset?0:upStatusSaleLibrary.offset;
+    api("GET","/api/repository?view=all&offset="+requestOffset+"&limit=50")
       .then(function(result){
-        upStatusSaleLibrary.items=upStatusSaleLibrary.items.concat(result.items||[]);
-        upStatusSaleLibrary.offset+=Number(result.items&&result.items.length||0);
+        var incoming=result.items||[];
+        upStatusSaleLibrary.items=reset?incoming:upStatusSaleLibrary.items.concat(incoming);
+        upStatusSaleLibrary.offset=requestOffset+incoming.length;
         upStatusSaleLibrary.hasMore=!!result.hasMore;
+        upStatusSaleLibrary.cacheAt=Date.now();
+        upStatusSaleLibrary.cacheLoaded=true;
+        upStatusSaleLibrarySaveCache();
         upStatusSaleLibraryRender();
-      }).catch(function(e){if(list)list.textContent="Não foi possível carregar a biblioteca: "+e.message;})
-      .finally(function(){upStatusSaleLibrary.loading=false;});
+      }).catch(function(e){
+        if(list&&!upStatusSaleLibrary.items.length)list.textContent="Não foi possível carregar a biblioteca: "+e.message;
+      }).finally(function(){upStatusSaleLibrary.loading=false;});
   }
   function upStatusSaleLibraryComposerText(composer){
     if(!composer)return "";

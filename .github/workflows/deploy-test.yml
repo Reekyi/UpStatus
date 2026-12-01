@@ -23,7 +23,7 @@ jobs:
         uses: supabase/setup-cli@3c2f5e2ae34c34e428e8e206e2c4d21fa2d20fbf
         with:
           version: latest
-      - name: Verify isolated live-integration target
+      - name: Verify isolated Production beta-function target
         run: test "$SUPABASE_PROJECT_ID" = "mvjqunhjxkbfcrxkjtgf"
-      - name: Deploy Beta 2 TEST only
-        run: supabase functions deploy upstatus-351-test --project-ref "$SUPABASE_PROJECT_ID" --use-api
+      - name: Deploy isolated Beta 3.5.5-beta.2 function only (not official upstatus)
+        run: supabase functions deploy upstatus-355-beta2 --project-ref "$SUPABASE_PROJECT_ID" --use-api --no-verify-jwt

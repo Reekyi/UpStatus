@@ -14,3 +14,23 @@ Before making changes or answering a project-specific question:
 Current verified release checkpoint (2026-11-30): official stable 3.5.4 is deployed in Production as upstatus v9 ACTIVE, verify_jwt=false, source hash 8683116eb3f13d64fbd9506b0c8bc63c32d38729da36c75902ae7fb99d3bd609. Official installer: https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js. Live /health and /api/update-info return 3.5.4; /api/members returns only Ricardo, Lohan and Guilherme; unauthenticated /api/me correctly returns authenticated:false; served userscript header confirms @version 3.5.4, namespace upseller and the official updater URL. PR #198 merged into master as 588de5dfb9317500877a656355452abbef0fa7d0; GitHub Actions master validation run #2479 passed. Beta 3.5.4-beta.7 remains deployed only as a separate comparison/reference function upstatus-354-beta7 v2 ACTIVE, hash 9a786e332aa8980ec4edba4bd9535856c82daa6d7462bd55ccbb4bfdb91eff8a, namespace upseller-test; it is not the official installation/update channel. Beta 6 upstatus-354-beta6 v1 remains in Staging, unchanged. The next independent beta cycle after stable 3.5.4 is 3.5.5-beta.1. No schema migration was run during stable promotion; the existing upstatus_saved_items table is present in both databases with RLS. Current Supabase quota telemetry could not be read; the last historical Log Ingestion snapshot remains 53% on 2026-11-27.
 
 The release protocol is authoritative for detailed workflow and guardrails.
+
+## 3.5.5 candidate checkpoint
+- Candidate: `3.5.5-beta.1`, branch `beta/3.5.5-beta.1-profile-upload-chat-button-endday`; target only the new `upstatus-355-beta1` function in existing Staging.
+- Scope: profile signed-upload endpoint contract, native Sale Smartly repository toolbar geometry, weekday end-of-day at 17:55 Sao Paulo time.
+- Do not modify Production `upstatus`, its official installer, Production data/buckets, or existing Production beta functions in this cycle.
+- Monthly Supabase Free quota telemetry is not available through the connector; historical readings must not be treated as current.
+
+## 3.5.5-beta.1 deployment checkpoint
+- Candidate function `upstatus-355-beta1` is deployed as Staging deployment v1 ACTIVE (`verify_jwt=false`), source hash `eea6996254ae87ab91a1096836708fa95ec58ccbe6c6e1b2d13e023f522adccd`.
+- Runtime health/update-info and served installer metadata confirm 3.5.5-beta.1. GitHub Actions PR validation #2487 passed; PR #199 remains Draft.
+- Ricardo's manual browser acceptance is pending. Production stable `upstatus` v9 and its source hash remain unchanged.
+
+## 3.5.5-beta.2 candidate checkpoint (2026-12-01)
+- Current candidate: `3.5.5-beta.2`, branch `beta/3.5.5-beta.2-instant-library-toolbar-and-staging-sync`, PR #200 Draft. Validate run #2491 passed for commit `85346dabfaf7963331401e2f044e99d2f3ab29c4`.
+- Ricardo's request to reconnect the beta with stable teammates is treated as explicit authorization for a dedicated live-data beta function in Production. Runtime slug: `upstatus-355-beta2`, Production project `mvjqunhjxkbfcrxkjtgf` only. Do not deploy/modify the official `upstatus` slug or installer.
+- Beta prerelease heartbeats may update `client_seen_at` but must not overwrite stable `client_version`. Beta displays its own version locally.
+- Beta2 scope: dynamically match native Sale Smartly toolbar control geometry, instant local cached repository and background refresh, live team users/status/avatars/repository, keep profile-photo signed upload fix and 17:55 end-of-day.
+- Beta1 (`upstatus-355-beta1` in Staging, PR #199) is superseded because it isolated the team data. Keep it for audit/rollback; do not repurpose its beta version.
+- No migration, deletion, bucket policy/settings change, additional polling loop, new Realtime subscription, or explicit logging. Monthly Free-plan quota telemetry remains unavailable; historical 2026-11-27 Log Ingestion 53% is not current.
+- Beta2 `upstatus-355-beta2` v1 is deployed and ACTIVE in the Production project only under its isolated slug. Runtime health/update-info/members/me and installer metadata were verified. Official stable `upstatus` remains v9 with unchanged source hash. Manual browser acceptance remains pending; stable promotion requires Ricardo's explicit approval.

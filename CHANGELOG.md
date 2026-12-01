@@ -1,3 +1,37 @@
+## 3.5.5-beta.2 (2026-12-01, live-team integration candidate)
+
+### Corrections from Ricardo's beta review
+- Sale Smartly repository shortcut now copies the actual computed width, height, minimum size, border, radius, padding, shadow, display and flex geometry of the adjacent return-arrow control instead of relying on hardcoded dimensions.
+- Repository opens from a per-user Tampermonkey snapshot immediately, renders before profile hydration/network refresh, filters Personal/Links locally, and refreshes the shared snapshot in the background. Snapshot storage is capped at 100 entries per user; no extra polling loop is added.
+- Beta uses the live Production database, Storage and existing Realtime channel through a dedicated `upstatus-355-beta2` Edge Function, restoring team status, avatars, repository items and teammate versions without modifying the official `upstatus` function.
+- Beta `client_version` values are not written into the shared stable version field; the Beta client displays its own prerelease version locally while stable teammates retain their official reported version.
+- Preserves the signed profile-photo upload correction and weekday Away transition at 17:55 Sao Paulo time from Beta1.
+
+### Isolation and release status
+- Candidate branch: `beta/3.5.5-beta.2-instant-library-toolbar-and-staging-sync`; PR #200 is Draft; GitHub Actions validation #2491 passed.
+- Candidate runtime target: new function `upstatus-355-beta2` in Production project `mvjqunhjxkbfcrxkjtgf`. The official `upstatus` stable function v9 and its installer are not modified.
+- No schema migration, table change, data deletion, bucket policy change, additional polling loop, extra Realtime subscription, or new explicit per-request logs.
+- Beta1 is superseded because its Staging-only data silo prevented interoperability with stable team clients. Its existing Staging function/PR are retained for audit/rollback; it is not the current candidate.
+- Deployment: `upstatus-355-beta2` v1 is ACTIVE in Production project `mvjqunhjxkbfcrxkjtgf`, `verify_jwt=false`, source hash `b5920c5fe99aef4bc52c39de75fbd5942603e19de7877626504b45c2af81839a`.
+- Runtime smoke checks: `/health` and `/api/update-info` both returned `3.5.5-beta.2`; `/api/members` returned Ricardo, Lohan and Guilherme; unauthenticated `/api/me` correctly returned `authenticated:false`; installer metadata confirmed `@version 3.5.5-beta.2`, namespace `upseller-test`, and updater URL on the dedicated beta slug.
+- Production stable `upstatus` remains v9 ACTIVE with unchanged source hash `8683116eb3f13d64fbd9506b0c8bc63c32d38729da36c75902ae7fb99d3bd609`. No migration, table mutation or changes to stable installer were made.
+- GitHub Actions PR validation #2491 passed on commit `85346dabfaf7963331401e2f044e99d2f3ab29c4`; subsequent documentation-only commits also passed validation #2494 on `4dc0c68f80031c1f37b3d33efa08b1b8f7303a8a`. PR #200 remains Draft; manual browser acceptance is pending.
+- Beta remains a prerelease candidate, not an official release. Stable promotion requires Ricardo's explicit approval.
+
+## 3.5.5-beta.1 (2026-12-01, SUPERSEDED: Staging isolation)
+
+### Corrections
+- Fix profile-photo saving by adding the missing signed-upload endpoint for `profile-images` and aligning the final profile persistence contract.
+- Match the native Sale Smartly chat repository shortcut to the adjacent back-arrow control: 34 × 34 px, 4 px radius and matching shadow.
+- Move weekday Away/end-of-day from 18:00 to 17:55 in `America/Sao_Paulo` time.
+
+### Isolation
+- Beta uses the new `upstatus-355-beta1` function in existing Staging, with isolated userscript namespace, local storage prefix, Realtime topic and ringtone coordination.
+- Production stable `upstatus` and its installer remain untouched. No migration, schema change, data deletion, bucket setting change, new polling loop or additional Realtime subscription.
+- Staging deployment v1 of `upstatus-355-beta1` is ACTIVE (`verify_jwt=false`), source hash `eea6996254ae87ab91a1096836708fa95ec58ccbe6c6e1b2d13e023f522adccd`.
+- Runtime `/health` and `/api/update-info` both confirmed `3.5.5-beta.1`; served installer metadata confirmed namespace `upseller-test` and the Staging URL. GitHub Actions PR validation #2487 / run `46657372769` passed on commit `68cd99068ddf16d270b77cf68d28348ba5c31d17`; PR #199 remains Draft.
+- Beta1 was superseded by Beta2 because its isolated Staging database could not show live teammate status/version or the shared Production repository. It was not promoted and is not an official release.
+
 ## 3.5.4 (2026-11-30, official stable release)
 
 ### Biblioteca de textos e links
