@@ -1139,7 +1139,7 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
   }
   function openUpdate(url){
     var target=String(url||UPDATE_URL).trim();
-    if(!/^https:\/\/(?:mvjqunhjxkbfcrxkjtgf|akbgmmpnnpwcwgcfrltw)\.supabase\.co\/functions\/v1\/(?:upstatus|upstatus-test|upstatus-351-test|upstatus-353-beta2|upstatus-354-beta1|upstatus-354-beta2|upstatus-354-beta3|upstatus-354-beta5|upstatus-354-beta6|upstatus-354-beta7|upstatus-355-beta1)\/upstatus\.user\.js$/.test(target))target=UPDATE_URL;
+    if(!/^https:\/\/(?:mvjqunhjxkbfcrxkjtgf|akbgmmpnnpwcwgcfrltw)\.supabase\.co\/functions\/v1\/(?:upstatus|upstatus-test|upstatus-351-test|upstatus-353-beta2|upstatus-354-beta1|upstatus-354-beta2|upstatus-354-beta3|upstatus-354-beta5|upstatus-354-beta6|upstatus-354-beta7|upstatus-355-beta1)|upstatus-355-beta2\/upstatus\.user\.js$/.test(target))target=UPDATE_URL;
     try{
       if(typeof GM_openInTab==='function'){
         var updateTab=GM_openInTab(target,{active:true,insert:true,setParent:true});
@@ -3550,7 +3550,7 @@ function chatAvatarPresence(name){
         if(m.name===member){currentStatus=m.status;currentStatusReason=m.reason||'';if(!saleStatusCode)saleStatusCode=saleStatusToCode(m.status)||'';}
         var controls='';
         var callSummary='';
-        var betaUnlinked=m.name!==member&&!m.client_seen_at&&!m.version;
+        var betaUnlinked=m.name!==member&&!m.seenAt&&!m.version;
         var version=m.version?'<span class="up-member-version">v'+esc(m.version)+'</span>':'<span class="up-member-version" title="A versão do Sale Smartly não é consultada no ambiente beta isolado.">v?</span>';
         var agendaFailure=agendaFailures[m.name],failureBadge='';
         if(agendaFailure){
@@ -3560,12 +3560,12 @@ function chatAvatarPresence(name){
           failureBadge='<span class="up-member-agenda-failure" role="img" aria-label="Falha na automação da agenda" title="'+esc(failureTitle)+'">!</span>';
         }
         var sub=[];
-        if(m.reason)sub.push(reasonIcon(m.reason)+' '+esc(reasonLabel(m.reason)));
-        if(m.updatedAt)sub.push('Desde '+fmtTime(m.updatedAt));
+        if(betaUnlinked)sub.push('Ainda não entrou nesta beta');
+        else{if(m.reason)sub.push(reasonIcon(m.reason)+' '+esc(reasonLabel(m.reason)));if(m.updatedAt)sub.push('Desde '+fmtTime(m.updatedAt));}
         var presenceTitle=presence==='chat'?'No bate-papo':presence==='active'?'UpStatus Ativo':betaUnlinked?'Ainda não conectado ao ambiente desta beta':'Offline';
         var teamStatusLabel=betaUnlinked?'Fora da beta':labels[m.status];
         var teamStatusTitle=betaUnlinked?'Este colega ainda usa a instalação oficial. Para compartilhar presença e versão nesta beta, precisa instalar a 3.5.5-beta.2 e configurar seu acesso de teste.':"Status da fila do Sale Smartly";
-        return '<div class="up-member"><div class="up-member-main"><span class="up-member-avatar-wrap"><img class="up-member-avatar presence-'+presence+'" data-member-avatar="'+esc(m.name)+'" data-presence-name="'+esc(m.name)+'" title="'+presenceTitle+'" alt=""></span><div class="up-member-info"><div class="up-member-top"><b>'+esc(m.name)+'</b>'+version+failureBadge+'</div><div class="up-member-sub">'+(sub.length?sub.join(' <span class="up-member-separator">•</span> '):'Sem atualização registrada')+'</div></div></div><div class="up-member-actions">'+(role==='implementation_admin'&&m.name!==member?'<button type="button" class="up-badge b-'+m.status+' up-member-status-button" data-target="'+esc(m.name)+'" title="Alterar status de '+esc(m.name)+'">'+labels[m.status]+'</button>':'<span class="up-badge b-'+m.status+'" title="'+esc(teamStatusTitle)+'">'+esc(teamStatusLabel)+'</span>')+'</div></div>';
+        return '<div class="up-member"><div class="up-member-main"><span class="up-member-avatar-wrap"><img class="up-member-avatar presence-'+presence+'" data-member-avatar="'+esc(m.name)+'" data-presence-name="'+esc(m.name)+'" title="'+presenceTitle+'" alt=""></span><div class="up-member-info"><div class="up-member-top"><b>'+esc(m.name)+'</b>'+version+failureBadge+'</div><div class="up-member-sub">'+(sub.length?sub.join(' <span class="up-member-separator">•</span> '):'Sem atualização registrada')+'</div></div></div><div class="up-member-actions">'+(role==='implementation_admin'&&m.name!==member&&!betaUnlinked?'<button type="button" class="up-badge b-'+m.status+' up-member-status-button" data-target="'+esc(m.name)+'" title="Alterar status de '+esc(m.name)+'">'+labels[m.status]+'</button>':'<span class="up-badge b-'+m.status+'" title="'+esc(teamStatusTitle)+'">'+esc(teamStatusLabel)+'</span>')+'</div></div>';
       }).join('');
       team.querySelectorAll('.up-member-avatar').forEach(function(a){
         hydrateAvatar(a,a.getAttribute('data-member-avatar')||'');
