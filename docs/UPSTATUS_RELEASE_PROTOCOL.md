@@ -1,3 +1,23 @@
+## 3.5.5-beta.2 development — native toolbar sizing, instant repository cache and live-team data (2026-12-01)
+
+- Branch: `beta/3.5.5-beta.2-instant-library-toolbar-and-staging-sync`, based on the Beta1 candidate; PR #200 is Draft.
+- Candidate version: `3.5.5-beta.2`. GitHub Actions validation #2491 passed for commit `85346dabfaf7963331401e2f044e99d2f3ab29c4`.
+- Runtime target: dedicated Edge Function `upstatus-355-beta2` in existing Production project `mvjqunhjxkbfcrxkjtgf`. This is the explicitly authorized live-team interoperability exception in AGENTS.md. Do not modify or deploy to the official stable `upstatus` function or stable installer.
+- Toolbar correction: repository/book trigger reads computed style and actual bounding rectangle from the adjacent Back/return arrow after insertion, including width/height/min/max, padding, border, radius, shadow, display, flex and alignment. This supersedes the prior Beta1 hardcoded 34px styling. Icon was normalized to 16px.
+- Repository performance: per-user cache stored under Beta's isolated Tampermonkey key. The overlay renders the cache immediately; profile hydration is background only. All-items are fetched once and Personal/Links tabs filter the cached result locally. `upStatusSaleLibraryWarmCache` uses the existing five-second team refresh trigger but enforces a 60-second cache window and does not introduce a new interval/polling loop. Snapshot is capped at 100 cached entries; users can load additional pages. Mutations force refresh.
+- Live-team integration: Beta's separate function uses the Production project/database, existing Production Realtime URL/key/topic, and Production Storage. Existing stable teammates' users/status/repository records remain available. The official `upstatus` slug v9 and stable installer are not modified.
+- Version protection: `statusRoute` still refreshes `client_seen_at`, but writes `users.client_version` only when `X-UpStatus-Version` is a stable version without a prerelease suffix. The Beta UI renders `CURRENT_VERSION` locally for the active user, so stable teammates retain the official client version in shared data.
+- Preserved Beta1 fixes: signed upload URL route for profile-images with project-local URL validation; profile avatar final write; weekday Away transition at 17:55 America/Sao_Paulo on both client/backend.
+- No migration, schema change, deletion, bucket setting/policy change, new explicit log calls, extra Realtime subscription, or new polling interval. Beta is a single userscript client using the existing status refresh cadence and existing live-team Realtime channel. Current monthly Free-plan quota telemetry is unavailable; do not infer that historical snapshots are current.
+- Beta1 (`beta/3.5.5-beta.1-profile-upload-chat-button-endday`, PR #199, function `upstatus-355-beta1` in Staging) is superseded/rejected for release because its isolated Staging data silo caused the exact missing-live-status/version issue Ricardo reported. Keep its history/runtime for audit/rollback; do not reuse Beta1 as a release number.
+- As of this checkpoint, Beta2 Production deployment and manual browser acceptance have not yet been confirmed. Promotion to stable requires Ricardo's explicit approval.
+
+## 3.5.5-beta.1 development — superseded by Beta2
+
+- Staging-only deployment `upstatus-355-beta1` v1 remains ACTIVE in project `akbgmmpnnpwcwgcfrltw`, source hash `eea6996254ae87ab91a1096836708fa95ec58ccbe6c6e1b2d13e023f522adccd`.
+- Beta1's profile photo route and 17:55 fixes are carried into Beta2. Its isolated Staging user data and repository rows were not migrated or changed.
+- Beta1 was not promoted, and PR #199 remains a draft audit record. Do not use the Beta1 installer as the current test target.
+
 ## 3.5.5-beta.1 development — profile upload, Sales Smartly chat button and 17:55 cutoff (2026-12-01)
 
 - Branch: `beta/3.5.5-beta.1-profile-upload-chat-button-endday`, created from the 3.5.4 stable baseline.
