@@ -20,3 +20,8 @@ The release protocol is authoritative for detailed workflow and guardrails.
 - Scope: profile signed-upload endpoint contract, native Sale Smartly repository toolbar geometry, weekday end-of-day at 17:55 Sao Paulo time.
 - Do not modify Production `upstatus`, its official installer, Production data/buckets, or existing Production beta functions in this cycle.
 - Monthly Supabase Free quota telemetry is not available through the connector; historical readings must not be treated as current.
+
+## 3.5.5-beta.1 deployment checkpoint
+- Candidate function `upstatus-355-beta1` is deployed as Staging deployment v1 ACTIVE (`verify_jwt=false`), source hash `eea6996254ae87ab91a1096836708fa95ec58ccbe6c6e1b2d13e023f522adccd`.
+- Runtime health/update-info and served installer metadata confirm 3.5.5-beta.1. GitHub Actions PR validation #2487 passed; PR #199 remains Draft.
+- Ricardo's manual browser acceptance is pending. Production stable `upstatus` v9 and its source hash remain unchanged.
