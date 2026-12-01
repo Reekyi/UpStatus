@@ -185,7 +185,7 @@ assert((testUser.match(/location\.reload\(\)/g)||[]).length===1,"Only the explic
 assert(!prodFn.match(/lucca|ycaro/i),"production backend contains removed guest identities");
 assert(!testFn.match(/lucca|ycaro/i),"TEST backend contains removed guest identities");
 assert(!prodUser.match(/lucca|ycaro|icaro|luca/i),"production userscript contains removed guest UI");
-assert(!testUser.replace("https://raw.githubusercontent.com/Reekyi/UpStatus/beta/3.5.5-beta.1-library-toggle-public-links-live-roster/release-beta.json","").match(/lucca|ycaro|icaro|luca/i),"Beta 7 userscript contains removed guest UI outside its beta manifest branch URL");
+assert(!testUser.replace("https://raw.githubusercontent.com/Reekyi/UpStatus/beta/3.5.5-beta.1-profile-upload-chat-button-endday/release-beta.json","").match(/lucca|ycaro|icaro|luca/i),"Beta 7 userscript contains removed guest UI outside its beta manifest branch URL");
 assert(testFn.includes('if(!["Ricardo","Lohan","Guilherme"].includes(name))return null;'),"TEST account lookup must allow only the three current members");
 assert(testFn.includes("needsSetup:!!a&&!a.password_hash"),"Removed accounts must not be offered password setup");
 assert(prodFn.includes("async function contextName(req:Request)")&&prodFn.includes("const ctx=await contextName(req);"),"production backend must resolve authenticated session context");
@@ -193,8 +193,8 @@ assert(testFn.includes("async function contextName(req:Request)")&&testFn.includ
 assert(testFn.includes("if(!name||![\"Ricardo\",\"Lohan\",\"Guilherme\"].includes(name))return null;"),"TEST session context must reject non-allowlisted accounts");
 assert(testFn.includes('.in("name",["Ricardo","Lohan","Guilherme"])'),"TEST status and health payloads must expose only the active team");
 assert(testFn.includes('filter((m:any)=>["Ricardo","Lohan","Guilherme","Sistema"].includes(String(m.user_name)))'),"TEST chat history must exclude removed identities");
-assert(testUser.includes("var CLOUD_SERVER='https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-355-beta1';"),"3.5.4-beta.7 API must use its dedicated live-data function, not the official upstatus function");
-assert(testUser.includes("raw.githubusercontent.com/Reekyi/UpStatus/beta/3.5.5-beta.1-library-toggle-public-links-live-roster/release-beta.json"),"3.5.5-beta.1 updater must read its own branch manifest");
+assert(testUser.includes("var CLOUD_SERVER='https://akbgmmpnnpwcwgcfrltw.supabase.co/functions/v1/upstatus-355-beta1';"),"3.5.4-beta.7 API must use its dedicated live-data function, not the official upstatus function");
+assert(testUser.includes("raw.githubusercontent.com/Reekyi/UpStatus/beta/3.5.5-beta.1-profile-upload-chat-button-endday/release-beta.json"),"3.5.5-beta.1 updater must read its own branch manifest");
 assert(testUser.includes('var remotePreRelease=String(manifest.preRelease||\'\').trim();'),"updater must compare full prerelease versions");
 
 for(const artifact of [prodUser,testUser]){
@@ -341,6 +341,10 @@ assert(testFn.includes('query.or("visibility.eq.public,created_by.eq."+name)')&&
 assert(testFn.includes('existing.created_by!==name')&&testFn.includes('visibility,created_by:name,source:"auto"'),"Only the creator may modify or delete an item; auto-link visibility is set by the trusted team-chat or customer-chat client path");
 assert(testFn.includes("normalizeRepositoryUrl")&&testFn.includes('!["http:","https:"]'),"Repository must accept only safe HTTP/HTTPS links and reject embedded credentials");
 assert(testUser.includes("upstatus-sale-library-trigger")&&testUser.includes("Biblioteca de mensagens e links")&&testUser.includes('[["all","Todos"],["personal","Pessoal"],["links","Links"]]'),"Sale Smartly customer chat must have Todos, Pessoal and Links repository tabs");
+assert(testFn.includes("async function profileUploadUrlRoute")&&testFn.includes("profile-images").includes("profile-images"),"Profile upload route must be present for profile-images");
+assert(testFn.includes("createSignedUploadUrl(path)")&&testFn.includes("Endereço da foto inválido.")&&testFn.includes("/storage/v1/object/public/profile-images/"),"Profile upload route must use signed URLs and validate same-project profile-images URLs");
+assert(testUser.includes("uploadFileDirect(file")&&testUser.includes("/api/profile/avatar-upload-url")&&testUser.includes("avatarUrl:upload.publicUrl"),"Profile UI must upload with a signed ticket and persist its returned URL");
+assert(testUser.includes("border-radius:4px;background:#2563eb;color:#fff;box-shadow:0 2px 7px rgba(0,0,0,.28)"),"Native Sale Smartly repository trigger must match the adjacent back-arrow control styling");
 assert(testUser.includes('class="up-chat-repository"')&&testUser.includes('title="Repositório de textos e links (Shift+X)"'),"UpStatus team chat must expose a separate text-repository button beside the media library");
 assert(testUser.includes("repositoryBtn=chat.querySelector('.up-chat-repository')")&&testUser.includes("upStatusSaleLibraryOpen();"),"Team-chat repository button must open the existing shared text/link repository UI");
 assert(testUser.includes("function upStatusSaleLibraryInstallShortcut()")&&testUser.includes("document.documentElement.dataset.upstatusRepositoryShortcut")&&testUser.includes("toLowerCase()!=='x'")&&testUser.includes("e.shiftKey")&&testUser.includes("upStatusSaleLibraryClose();")&&testUser.includes("upStatusSaleLibraryOpen();"),"Shift+X must toggle the repository open and closed");
