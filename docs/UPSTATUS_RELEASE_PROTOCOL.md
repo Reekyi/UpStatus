@@ -1,3 +1,13 @@
+## 3.6.1-beta.1 development and Staging release (2026-12-02)
+
+- Branch: `beta/3.6.1-beta.1-realtime-favicon-alert-2`; candidate `3.6.1-beta.1`; Staging function `upstatus-361-beta1` in project `akbgmmpnnpwcwgcfrltw` only.
+- Preserve Production stable 3.6.0, Production rollback function `upstatus-356-beta1`, and Staging comparison `upstatus-359-beta1`. Never deploy this beta to Production or overwrite the comparison function.
+- Reuse the existing Staging topic `upstatus-screen-share-staging-live-v1` and current Staging message trigger. Do not add a topic, subscription, trigger, table, migration, project, branch, polling loop or data cleanup.
+- Fix the existing unread favicon state (3.6.0 passed zero into its badge updater), render the captured original Sale Smartly icon over a red background with a white live counter capped at 99+, and use a low-frequency, soft pulse. Keep the same unread state in the main floating launcher, using a red halo behind its original icon.
+- A chat panel being open is not sufficient evidence of reading. Hidden document/tab state must prevent marking messages as read; clear the unread count only after the existing read endpoint succeeds while the chat is visible. Preserve existing @mention audio and chat Realtime behavior.
+- Manual acceptance by Ricardo, Lohan and Guilherme is required for live multi-client latency, unread/read consistency, reconnection, favicon rendering and launcher visibility. Do not claim those browser tests complete from a successful build or endpoint smoke test.
+- No Production code, schema, user data, Storage objects or Supabase-managed logs are to be changed during this beta.
+
 ## 3.6.0 official stable correction (2026-12-02; user-authorized rollout)
 
 ### Verified Production defect and exact correction
