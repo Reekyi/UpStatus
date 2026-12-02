@@ -1,3 +1,10 @@
+## 3.5.7 correction checkpoint (2026-12-02)
+- Remove native Sale Smartly customer-chat auto-save listeners.
+- Only links contained in a successfully persisted UpStatus internal team-chat text message may be added automatically.
+- Backend validates that the message ID belongs to the authenticated sender, requires text type, and verifies each submitted URL exists in that stored message before saving.
+- No database migration or extra Supabase resources are needed.
+- Keep stable 3.5.6 and existing beta functions available for rollback.
+
 ## 3.5.6 stable release (2026-12-01)
 - Ricardo manually accepted 3.5.6-beta.1 after verifying remote status synchronization between Ricardo, Lohan and Guilherme while Sale Smartly was in the background.
 - PR #202 was merged to master as `9d915000ea59def7d25d733de3def7b7d429f4a9`. Production release manifest is 3.5.6 with empty `preRelease` and official installer URL on the `upstatus` function.
