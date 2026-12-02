@@ -376,13 +376,24 @@ async function repositoryPromoteAutoLink(existing:any,name:string,title:string,v
 async function repositoryAutoLinkRoute(req:Request,name:string){
   if(req.method!=="POST")return response({error:"Método não permitido."},405);
   const p:any=await readBody(req);
+  const messageId=String(p.messageId||"").trim();
+  if(!messageId)return response({error:"A origem da mensagem não foi informada."},400);
+  const {data:sentMessage,error:messageError}=await db.from("messages")
+    .select("id,user_name,message,type").eq("id",messageId).eq("user_name",name).maybeSingle();
+  if(messageError)throw messageError;
+  if(!sentMessage||sentMessage.type!=="text")return response({error:"Somente mensagens enviadas no chat interno podem alimentar o repositório."},403);
+  const sentLinks=new Set<string>();
+  for(const match of String(sentMessage.message||"").matchAll(/https?:\/\/[^\s<>"']+/gi)){
+    const parsed=normalizeRepositoryUrl(match[0].replace(/[),.;!?\]}]+$/g,""));
+    if(parsed)sentLinks.add(parsed.key);
+  }
   const incoming:Array<any>=Array.isArray(p.links)?p.links.slice(0,5):[{url:p.url,title:p.title}];
-  const visibility=p.visibility==="public"?"public":"private";
+  const visibility="public";
   if(!incoming.length)return response({error:"Nenhum link válido foi enviado."},400);
   const saved:any[]=[];let invalidCount=0;
   for(const entry of incoming){
     const parsed=normalizeRepositoryUrl(entry&&entry.url);
-    if(!parsed){invalidCount++;continue;}
+    if(!parsed||!sentLinks.has(parsed.key)){invalidCount++;continue;}
     const title=repositoryCleanAutoLinkTitle(entry&&entry.title,parsed.url);
     const {data:existing,error:lookupError}=await db.from("upstatus_saved_items")
       .select("id,kind,title,content,url,visibility,created_by,source,created_at,updated_at")
