@@ -1,3 +1,12 @@
+## 3.6.1-beta.2 development and Staging release (2026-12-02)
+
+- Candidate branch: `beta/3.6.1-beta.1-realtime-favicon-alert-2`; candidate version `3.6.1-beta.2`; deploy only to Staging project `akbgmmpnnpwcwgcfrltw`, function `upstatus-361-beta1`.
+- Both Supabase projects are in `sa-east-1`. The old Production userscript forced Edge Function calls into `us-west-2`, creating cross-region network round trips for chat/status/database calls. Beta.2 configures both the production build and staging build to invoke their Edge Functions in `sa-east-1`.
+- Favicon counter now uses a 64x64 high-contrast canvas with large white numerals and the original Sale Smartly favicon as a subtle watermark; zero unread restores the original.
+- The Production regional fix is source-only in this candidate. Do not redeploy Production 3.6.0 until the candidate has passed tests and the stable release is explicitly approved.
+- Preserve the existing database trigger and Staging broadcast topic `upstatus-screen-share-staging-live-v1`. Do not add a trigger, topic, subscription, migration, table, polling loop or data cleanup.
+- Preserve the Staging 3.5.9 comparison and Production 3.5.6 rollback functions. Manual cross-user latency, counter visibility, tab visibility/read state, reconnect recovery and mention audio tests remain required.
+
 ## 3.6.1-beta.1 development and Staging release (2026-12-02)
 
 - Branch: `beta/3.6.1-beta.1-realtime-favicon-alert-2`; candidate `3.6.1-beta.1`; Staging function `upstatus-361-beta1` in project `akbgmmpnnpwcwgcfrltw` only.
