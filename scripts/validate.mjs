@@ -15,7 +15,7 @@ const stableVersion=preRelease?"3.5.0":baseVersion;
 const liveProject="mvjqunhjxkbfcrxkjtgf";
 const stagingProject="akbgmmpnnpwcwgcfrltw";
 const betaFunction="upstatus-361-beta1";
-assert(baseVersion==="3.6.1"&&preRelease===""&&stableVersion==="3.6.1","Stable release manifest must be 3.6.0 without a prerelease suffix");
+assert(baseVersion==="3.6.1"&&preRelease===""&&stableVersion==="3.6.1","Stable release manifest must be 3.6.1 without a prerelease suffix");
 assert(release.scriptUrl==="https://"+liveProject+".supabase.co/functions/v1/upstatus/upstatus.user.js","Stable manifest must point to the official production installer");
 
 const betaRelease=JSON.parse(fs.readFileSync(path.join(ROOT,"release-beta.json"),"utf8"));
@@ -31,21 +31,21 @@ const prodUser=fs.readFileSync(path.join(ROOT,"dist/upstatus.user.js"),"utf8");
 const testUser=fs.readFileSync(path.join(ROOT,"dist/upstatus-361-beta1.user.js"),"utf8");
 assert(testUser.includes("var CLOUD_SERVER='https://"+stagingProject+".supabase.co/functions/v1/"+betaFunction+"';"),"Beta 3.6.1-beta.3 API must use Staging only");
 assert(testUser.includes("https://"+stagingProject+".supabase.co/functions/v1/"+betaFunction+"/upstatus.user.js"),"Beta 3.6.1-beta.3 updater URL must remain on its dedicated Staging function");
-assert(testUser.includes("@namespace    upseller-test")&&testUser.includes("upstatus_361_beta1_"),"Beta 3.5.9 must use an isolated userscript namespace and local-storage prefix");
-assert(!testUser.includes("functions/v1/upstatus/upstatus.user.js"),"Beta 3.5.9 must never route API or updates through the official stable function");
+assert(testUser.includes("@namespace    upseller-test")&&testUser.includes("upstatus_361_beta1_"),"Beta 3.6.1-beta.3 must use an isolated userscript namespace and local-storage prefix");
+assert(!testUser.includes("functions/v1/upstatus/upstatus.user.js"),"Beta 3.6.1-beta.3 must never route API or updates through the official stable function");
 function assert(ok,msg){if(!ok)throw new Error("VALIDATION FAILED: "+msg);}
 function headerValue(text,name){const m=text.match(new RegExp("^// @"+name+"\\s+(.+)$","m"));return m?m[1].trim():"";}
 function decodeHex(code){const m=code.match(/const USERSCRIPT_HEX = "([0-9a-f]+)";/i);assert(m,"USERSCRIPT_HEX missing");return Buffer.from(m[1],"hex").toString("utf8");}
 function checkSyntax(text,label){new vm.Script(text,{filename:label});}
-assert(headerValue(prodUser,"version")===stableVersion,"production userscript must match the approved 3.6.0 stable release");
+assert(headerValue(prodUser,"version")===stableVersion,"production userscript must match the approved 3.6.1 stable release");
 const updaterStart=prodUser.indexOf("function versionParts(v){");
 const updaterEnd=prodUser.indexOf("var updatePromptShown",updaterStart);
 assert(updaterStart>=0&&updaterEnd>updaterStart,"Updater version comparison helper must exist in the stable artifact");
 const updaterHelpers=prodUser.slice(updaterStart,updaterEnd);
 const stableVersionCompare=new Function(updaterHelpers+";return compareVersions;")();
-assert(stableVersionCompare(stableVersion,"3.4.7")>0,"UpStatus 3.5.6 must be offered to installations starting at 3.4.7");
-assert(stableVersionCompare(stableVersion,"3.4.8")>0&&stableVersionCompare(stableVersion,"3.5.2")>0&&stableVersionCompare(stableVersion,"3.5.3")>0,"UpStatus 3.5.6 must remain newer than supported 3.4.7+ baselines and the previous stable 3.5.3");
-assert(stableVersionCompare(stableVersion,"3.5.9")>0&&stableVersionCompare(stableVersion,"3.5.8")>0,"The updater must offer 3.6.1 to existing 3.5.9 and 3.5.8 installations");
+assert(stableVersionCompare(stableVersion,"3.4.7")>0,"UpStatus 3.6.1 must be offered to installations starting at 3.4.7");
+assert(stableVersionCompare(stableVersion,"3.4.8")>0&&stableVersionCompare(stableVersion,"3.5.2")>0&&stableVersionCompare(stableVersion,"3.5.3")>0,"UpStatus 3.6.1 must remain newer than supported 3.4.7+ baselines and the previous stable 3.5.3");
+assert(stableVersionCompare(stableVersion,"3.6.0")>0&&stableVersionCompare(stableVersion,"3.5.9")>0&&stableVersionCompare(stableVersion,"3.5.8")>0,"The updater must offer 3.6.1 to existing 3.6.0, 3.5.9 and 3.5.8 installations");
 assert(headerValue(testUser,"version")===testVersion,"test userscript version mismatch");
 assert(prodUser.includes("var CLOUD_SERVER='https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus'"),"stable API requests must target the official upstatus function, not the screen-share function");
 assert(headerValue(prodUser,"namespace")==="upseller","production namespace mismatch");
