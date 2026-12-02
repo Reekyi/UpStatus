@@ -83,6 +83,7 @@ assert(prodFn.includes("const PRESENCE_TTL_MS = 35_000;"),"presence must expire 
 assert(prodFn.includes("Usuário inativo: computador desligado ou Sale Smartly fechado.")&&prodFn.includes("client_seen_at"),"server must reject remote queue changes for inactive members");
 assert(!prodFn.includes('await db.from("users").update(presenceUpdate).eq("name",name);\\n    const {data,error}=await db.from("users").select("name,status,reason,updated_at,sync,client_version,client_seen_at")'),"ordinary status polling must not renew presence");
 assert(prodUser.includes("UPSTATUS_PRESENCE_PROBE")&&prodUser.includes("UPSTATUS_PRESENCE_STATE"),"heartbeat must be gated by an identity-verified Sale Smartly session");
+assert(prodUser.includes("lastSaleStateAt")&&prodUser.includes("Date.now()-upStatusPresenceGuard.lastSaleStateAt>8000"),"heartbeat must stop if the page bridge stops acknowledging Sale Smartly session probes");
 assert(prodUser.includes("filter:grayscale(1) brightness(.42) saturate(.45)"),"offline avatars must be visually dimmed");
 assert(testFn.includes('const VERSION = "'+testVersion+'";'),"test backend version mismatch");
 assert(prodFn.includes('const marker="/upstatus";'),"production path marker mismatch");
