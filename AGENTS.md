@@ -1,3 +1,36 @@
+## 3.6.2-beta.1 outside-click settings close (2026-12-02)
+
+- Clicking outside the audio-device settings panel now closes it.
+- Clicks inside the panel remain interactive; clicks on either settings gear remain available to toggle the panel. Escape and the close button continue to work.
+- No call, microphone, output-device, self-monitoring or Production behavior changed.
+
+## 3.6.2-beta.1 post-call visibility fix (2026-12-02)
+
+- Added a specific hidden-state rule for the expanded audio-settings button. The generic call-action button display rule had higher CSS specificity and could override the `hidden` class after leaving from the minimized player.
+- The gear now remains hidden in the pre-call room after either the expanded or minimized Leave control is used.
+- No call lifecycle, media, signaling, audio-device or Production behavior changed.
+
+## 3.6.2-beta.1 call-control sizing follow-up (2026-12-02)
+
+- The expanded call settings button starts hidden and is shown only while the local user is actively in the voice room; it no longer appears beside the pre-call Enter button.
+- The minimized call settings button now uses the same 38×38px button box and 38px flex basis as the other minimized controls. Its gear glyph remains 17×17px.
+- No change to audio routing, microphone selection, local self-monitoring, signaling or Production.
+
+## 3.6.2-beta.1 visual follow-up (2026-12-02)
+
+- Replaced the unresolved `settings` icon alias, which fell back to the pencil/edit glyph, with the existing shared `gear` icon used by the main app settings button.
+- Set the expanded and minimized call-settings glyphs to 17×17px, matching the top-level settings icon in both themes.
+- No call behavior, signaling, media capture, database or Production changes.
+
+## Live candidate checkpoint (2026-12-02; UpStatus 3.6.2-beta.1)
+
+- Official stable remains **3.6.1**, Production project `mvjqunhjxkbfcrxkjtgf`, function `upstatus` v18 ACTIVE, hash `6a266dd71a263914bbdefefe74a116933c00af054f225c9102e1a16ca984c20c`.
+- Candidate branch `beta/3.6.2-beta.1-call-audio-devices`; version **3.6.2-beta.1**; Staging target `upstatus-362-beta1` in `akbgmmpnnpwcwgcfrltw`, separate updater/storage/ringtone identifiers.
+- Preserve existing Staging 3.6.1-beta.3 function `upstatus-361-beta1` v4, comparison `upstatus-359-beta1` and Production rollback `upstatus-356-beta1`.
+- Scope: audio-device selection and local mic monitor in expanded/minimized team-call controls. Active mic change uses WebRTC `replaceTrack`; loopback is local only; output selection uses `setSinkId` when supported.
+- No webcam capture, schema/migration, Realtime trigger/topic/subscription, Storage or polling change. Existing screen sharing and voice logic remain.
+- Candidate is Staging-only and PR Draft until CI, runtime smoke tests and manual acceptance by Ricardo, Lohan and Guilherme. Stable manifest and Production function stay unchanged.
+- Latest Supabase issue checks on both projects report complete without warning-level findings (2026-12-02), not live quota telemetry. Historical Production Log Ingestion snapshot was 1.52 GB/1 GB, not current usage.
 ## Live verified checkpoint (2026-12-02; UpStatus 3.6.1 stable promotion)
 
 - Ricardo explicitly approved promotion of the Staging candidate 3.6.1-beta.3 to the official stable **3.6.1** release.

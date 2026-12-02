@@ -1,3 +1,38 @@
+## 3.6.2-beta.1 outside-click settings close (2026-12-02)
+
+- Clicking outside the audio-device settings panel now closes it.
+- Clicks inside the panel remain interactive; clicks on either settings gear remain available to toggle the panel. Escape and the close button continue to work.
+- No call, microphone, output-device, self-monitoring or Production behavior changed.
+
+## 3.6.2-beta.1 post-call visibility fix (2026-12-02)
+
+- Added a specific hidden-state rule for the expanded audio-settings button. The generic call-action button display rule had higher CSS specificity and could override the `hidden` class after leaving from the minimized player.
+- The gear now remains hidden in the pre-call room after either the expanded or minimized Leave control is used.
+- No call lifecycle, media, signaling, audio-device or Production behavior changed.
+
+## 3.6.2-beta.1 call-control sizing follow-up (2026-12-02)
+
+- The expanded call settings button starts hidden and is shown only while the local user is actively in the voice room; it no longer appears beside the pre-call Enter button.
+- The minimized call settings button now uses the same 38×38px button box and 38px flex basis as the other minimized controls. Its gear glyph remains 17×17px.
+- No change to audio routing, microphone selection, local self-monitoring, signaling or Production.
+
+## 3.6.2-beta.1 visual follow-up (2026-12-02)
+
+- Replaced the unresolved `settings` icon alias, which fell back to the pencil/edit glyph, with the existing shared `gear` icon used by the main app settings button.
+- Set the expanded and minimized call-settings glyphs to 17×17px, matching the top-level settings icon in both themes.
+- No call behavior, signaling, media capture, database or Production changes.
+
+## 3.6.2-beta.1 development (2026-12-02; Staging-only)
+
+- Candidate branch: `beta/3.6.2-beta.1-call-audio-devices`; version `3.6.2-beta.1`; dedicated Staging function `upstatus-362-beta1` in project `akbgmmpnnpwcwgcfrltw`.
+- Based on official stable 3.6.1. Stable `release.json`, Production function `upstatus` and Production project are not modified or deployed.
+- Targets the existing team voice room (`voiceRoom`) and minimized controls (`voiceControlBubble`), not the separate legacy direct-call overlay.
+- Adds microphone/output selection, active mic replacement on existing peer connections, and a local microphone loopback test with a level meter. Loopback is never attached to team peers and stops when the test/panel closes.
+- No webcam/camera capture. Existing screen sharing is retained. Panel and icons support dark and light themes.
+- Output selection uses `HTMLMediaElement.setSinkId` if available; otherwise system default remains. Device names may be hidden before microphone permission.
+- No schema, migration, RLS, trigger, Realtime topic/subscription, Storage, user-data, polling or logging changes.
+- GitHub Actions, Staging deploy/smoke checks and manual browser tests remain required. Ricardo, Lohan and Guilherme should test devices, loopback with headphones, mute/speaker behavior, minimized controls, themes and reconnect.
+- Keep PR Draft until Ricardo approves. Never deploy this beta to Production or overwrite `upstatus-361-beta1`, `upstatus-359-beta1` or Production rollback.
 ## 3.6.1 official stable promotion (2026-12-02; Ricardo-approved)
 
 - Ricardo explicitly approved promotion of the tested Staging candidate 3.6.1-beta.3 to official stable 3.6.1.
