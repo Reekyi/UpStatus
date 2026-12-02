@@ -79,6 +79,11 @@ assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-3-1-1-b
 assert(testUser.includes("var upRingtoneStorageKey='upstatus_screen_share_beta8_ringtone_stop_bus';"),"3.5.6-beta.1 must share live-team ringtone storage coordination");
 assert(testUser.includes("var upRingtoneStorageKey='upstatus_screen_share_beta8_ringtone_stop_bus';"),"3.5.6-beta.1 must share live-team ringtone storage coordination");
 assert(prodFn.includes('const VERSION = "'+stableVersion+'";'),"production backend must serve official 3.5.8");
+assert(prodFn.includes("const PRESENCE_TTL_MS = 35_000;"),"presence must expire promptly after three missed heartbeat intervals");
+assert(prodFn.includes("Usuário inativo: computador desligado ou Sale Smartly fechado.")&&prodFn.includes("client_seen_at"),"server must reject remote queue changes for inactive members");
+assert(!prodFn.includes('await db.from("users").update(presenceUpdate).eq("name",name);\\n    const {data,error}=await db.from("users").select("name,status,reason,updated_at,sync,client_version,client_seen_at")'),"ordinary status polling must not renew presence");
+assert(prodUser.includes("UPSTATUS_PRESENCE_PROBE")&&prodUser.includes("UPSTATUS_PRESENCE_STATE"),"heartbeat must be gated by an identity-verified Sale Smartly session");
+assert(prodUser.includes("filter:grayscale(1) brightness(.42) saturate(.45)"),"offline avatars must be visually dimmed");
 assert(testFn.includes('const VERSION = "'+testVersion+'";'),"test backend version mismatch");
 assert(prodFn.includes('const marker="/upstatus";'),"production path marker mismatch");
 assert(testFn.includes('const marker="/upstatus-356-beta1";'),"3.5.6-beta.1 backend path marker mismatch");
