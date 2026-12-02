@@ -53,7 +53,8 @@ const oldMessages=[
   assert(h.mentionAlerts===1,"a new mention must still trigger the mention alert");
 }
 assert(source.includes("if(chatLoading){if(forceFull)chatForceFullQueued=true;return;}"),"full retry requests must queue behind an in-flight chat load");
-assert(source.includes("renderChat();setUnread(0);broadcastChatPresence(true);refresh();scrollChatToBottom(true);"),"reopening chat must render cached incoming messages immediately");
+assert(source.includes("renderChat();broadcastChatPresence(true);refresh();scrollChatToBottom(true);")&&source.includes("loadChat(true);pollChatTyping();markVisibleChatRead();return;"),"reopening chat must render cached messages immediately and wait for the visible read acknowledgement");
+assert(!source.includes("renderChat();setUnread(0);broadcastChatPresence(true);"),"reopening chat must not clear unread state before the read endpoint succeeds");
 assert(source.includes("if(!isTeamChatMessage(data)||!shouldShowDesktopNotification())return;"),"desktop notifications must be limited to hidden or unfocused tabs");
 assert(source.includes("document.visibilityState!=='visible'||!document.hasFocus()"),"desktop notification focus check must consider page visibility and browser focus");
 assert(source.includes("chatDot.textContent='';"),"unread indicator must not display a numeric counter");

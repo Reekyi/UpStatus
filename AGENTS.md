@@ -1,3 +1,16 @@
+## Live verified checkpoint (2026-12-02; UpStatus 3.6.1 stable promotion)
+
+- Ricardo explicitly approved promotion of the Staging candidate 3.6.1-beta.3 to the official stable **3.6.1** release.
+- Stable manifest on the release branch: version `3.6.1`, empty `preRelease`, installer `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
+- Production project: `mvjqunhjxkbfcrxkjtgf`, region `sa-east-1`, ACTIVE_HEALTHY. Official function `upstatus` was v17 before the 3.6.1 deployment.
+- Staging candidate stays isolated: `akbgmmpnnpwcwgcfrltw`, function `upstatus-361-beta1`, ACTIVE v4, version `3.6.1-beta.3`, source hash `328ce902b69ddea34b0bd9066303f0ae9f6112ffad799171fa271fceb6ed9c9a`.
+- Production and Staging both use `sa-east-1`. The new stable artifact routes Production Edge Function requests to the database region and subscribes to the existing Production chat topic `upstatus-live-6f5e7b31-3f8c-4d8f-ae5a-91c7b2d6e4f0`. Do not change the database trigger or create another topic.
+- Candidate changes: readable 64x64 favicon counter, retained source icon watermark, red unread halo, hidden-tab read guard, existing @mention audio, Realtime-first chat and disconnect-only recovery.
+- Production and Staging are separate Supabase databases and Storage environments. Their messages, users, profiles and repository entries do not synchronize.
+- Preserve Staging comparison `upstatus-359-beta1` v2, hash `91041bb9795d71f347d87fc290494440ca02014ca2c59dc379359b5359a203da`; preserve Production rollback `upstatus-356-beta1` v1, hash `820fc148ffbf123ba9bbd254f4e54ab67e0dfcb7cf59dfe949b7d9cb7f55f2ac`.
+- No schema migration, data cleanup, Storage migration, log deletion, new topic, trigger, project or polling loop is part of 3.6.1.
+- Last supplied quota snapshot for Production Log Ingestion was 1.52 GB / 1 GB (152%) on 2026-12-02. It is not a live meter. Never claim quota recovery without a current dashboard reading.
+
 # UpStatus agent instructions
 
 **Entry point for every AI-assisted UpStatus task.** Before making changes:
@@ -10,7 +23,7 @@
 7. Never delete Supabase-managed logs to try to reverse Log Ingestion: deleting retained history does not reverse bytes already ingested. Reduce future log generation instead. Never delete user data or historical application records without explicit authorization.
 8. Never claim a blank chat automatically loaded repository context. The user must paste the new-chat prompt.
 
-## Live verified checkpoint (2026-12-02; 3.6.0 rollout in progress)
+## Historical checkpoint: 3.6.0 rollout (2026-12-02)
 
 - Current Production stable before this release: **3.5.9**, empty `preRelease`; official installer remains `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
 - Production project: `upstatus-normal`, ref `mvjqunhjxkbfcrxkjtgf`, region `sa-east-1`, ACTIVE_HEALTHY.

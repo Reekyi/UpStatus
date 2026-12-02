@@ -70,7 +70,7 @@
   })();
 
   var key='__UPSTATUS_STORAGE_PREFIX__';
-  var faviconState={link:null,originalHref:'',originalData:'',blinkTimer:null,on:false};
+  var faviconState={link:null,originalHref:'',originalData:'',blinkTimer:null,on:false,count:0,pulse:false};
   var CLOUD_SERVER='__UPSTATUS_CLOUD_SERVER__';
   var server=CLOUD_SERVER;
   var UP_REALTIME_URL='__UPSTATUS_REALTIME_URL__';
@@ -211,18 +211,52 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
   var chatPresence={};
   function setupFaviconBadge(){
     try{
-      var links=[].slice.call(document.querySelectorAll('link[rel~="icon"]'));var link=links[0]||null;
+      var links=[].slice.call(document.querySelectorAll('link[rel~="icon"]'));
+      var link=links[0]||null;
       if(!link&&document.head){link=document.createElement('link');link.rel='icon';document.head.appendChild(link);}
-      if(link&&!faviconState.link){faviconState.link=link;faviconState.originalHref=link.href||'';
-        try{fetch(faviconState.originalHref,{credentials:'same-origin'}).then(function(r){return r.blob()}).then(function(blob){return new Promise(function(resolve){var fr=new FileReader();fr.onload=function(){resolve(fr.result)};fr.readAsDataURL(blob);});}).then(function(data){faviconState.originalData=String(data||'');}).catch(function(){});}catch(e){}
-      }
+      if(!link||faviconState.link)return;
+      faviconState.link=link;
+      faviconState.originalHref=link.href||location.origin+'/favicon.ico';
+      try{
+        fetch(faviconState.originalHref,{credentials:'same-origin',cache:'force-cache'})
+          .then(function(r){if(!r.ok)throw new Error('Favicon original indisponível');return r.blob();})
+          .then(function(blob){return new Promise(function(resolve,reject){var fr=new FileReader();fr.onload=function(){resolve(fr.result);};fr.onerror=reject;fr.readAsDataURL(blob);});})
+          .then(function(data){faviconState.originalData=String(data||'');if(faviconState.count>0)setFaviconBadge(true);})
+          .catch(function(){});
+      }catch(e){}
     }catch(e){}
   }
-  function faviconBadgeHref(){var src=faviconState.originalData||faviconState.originalHref||location.origin+'/favicon.ico';var svg='<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><image href="'+String(src).replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'" width="32" height="32" preserveAspectRatio="xMidYMid meet"/><circle cx="25" cy="7" r="6" fill="#ff334f" stroke="white" stroke-width="2"/></svg>';return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);}
+  function faviconBadgeHref(){
+    var src=faviconState.originalData||faviconState.originalHref||location.origin+'/favicon.ico';
+    src=String(src).replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+    var label=faviconState.count>99?'99+':String(Math.max(0,faviconState.count));
+    var fontSize=label.length>=3?48:label.length===2?54:58;
+    var textWidth=label.length>=3?60:label.length===2?56:42;
+    var red=faviconState.pulse?'#f02f49':'#d91f3b';
+    var svg='<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">'+
+      '<rect x="1" y="1" width="62" height="62" rx="15" fill="'+red+'"/>'+
+      '<image href="'+src+'" x="7" y="7" width="50" height="50" opacity=".12" preserveAspectRatio="xMidYMid meet"/>'+
+      '<text x="32" y="48" text-anchor="middle" font-family="Arial Narrow, Arial, sans-serif" font-size="'+fontSize+'" font-weight="900" textLength="'+textWidth+'" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#94152e" stroke-width="1.1" paint-order="stroke" stroke-linejoin="round">'+label+'</text>'+
+      '</svg>';
+    return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+  }
   function setFaviconBadge(show){try{if(faviconState.link)faviconState.link.href=show?faviconBadgeHref():faviconState.originalHref;}catch(e){}}
-  function updateFaviconNotification(count){var show=Number(count)>0;if(!show){if(faviconState.blinkTimer){clearInterval(faviconState.blinkTimer);faviconState.blinkTimer=null;}faviconState.on=false;setFaviconBadge(false);return;}if(faviconState.blinkTimer)return;faviconState.on=true;setFaviconBadge(true);faviconState.blinkTimer=setInterval(function(){faviconState.on=!faviconState.on;setFaviconBadge(faviconState.on);},700);}
+  function updateFaviconNotification(count){
+    faviconState.count=Math.max(0,Math.floor(Number(count)||0));
+    if(!faviconState.count){
+      if(faviconState.blinkTimer){clearInterval(faviconState.blinkTimer);faviconState.blinkTimer=null;}
+      faviconState.on=false;faviconState.pulse=false;setFaviconBadge(false);return;
+    }
+    faviconState.on=true;
+    if(!faviconState.blinkTimer){
+      faviconState.pulse=false;
+      faviconState.blinkTimer=setInterval(function(){faviconState.pulse=!faviconState.pulse;setFaviconBadge(true);},1100);
+    }
+    setFaviconBadge(true);
+  }
   function initFaviconWatcher(){setupFaviconBadge();}
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initFaviconWatcher,{once:true});else initFaviconWatcher();
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initFaviconWatcher,{once:true});
+  else initFaviconWatcher();
 
   // Backend cloud: substitui qualquer endereço antigo salvo no Tampermonkey.
   GM_setValue(key+'server',CLOUD_SERVER);
@@ -640,8 +674,9 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
         method:method,
         url:(function(){
           var u=server+route;
-          if(/^https:\/\/[^/]+\.supabase\.co\/functions\/v1\/upstatus$/i.test(server)){
-            u+=(u.indexOf('?')>=0?'&':'?')+'forceFunctionRegion=us-west-2';
+          var functionRegion='__UPSTATUS_FUNCTION_REGION__';
+          if(/^https:\/\/[^/]+\.supabase\.co\/functions\/v1\/upstatus(?:-[a-z0-9-]+)?$/i.test(server)){
+            u+=(u.indexOf('?')>=0?'&':'?')+'forceFunctionRegion='+encodeURIComponent(functionRegion);
           }
           return u;
         })(),
@@ -1170,13 +1205,17 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
 
   function setUnread(n){
     chatUnread=Number(n)||0;
-    updateFaviconNotification(0);
+    var unreadNow=Math.max(0,Math.floor(chatUnread));
+    updateFaviconNotification(unreadNow);
+    if(bubble){
+      bubble.classList.toggle('has-unread-notification',unreadNow>0);
+      bubble.title=unreadNow>0?('UpStatus: '+(unreadNow>99?'99+':unreadNow)+' mensagem(ns) não lida(s)'):'Abrir UpStatus';
+    }
     var chatDot=card.querySelector('.up-chat-btn .up-chat-notify-dot');
     if(chatDot){chatDot.classList.toggle('show',chatUnread>0);chatDot.textContent='';chatDot.title=chatUnread>0?'Há mensagens novas no chat':'Sem mensagens novas';}
     var bubbleDot=bubble.querySelector('.up-notify-dot');
     if(bubbleDot){bubbleDot.classList.remove('show');bubbleDot.textContent='';bubbleDot.title='';}
     if(quickChatBubble){
-      var unreadNow=Math.max(0,Math.floor(chatUnread));
       quickChatBubble.classList.toggle('has-unread',unreadNow>0);
       quickChatBubble.setAttribute('aria-label',unreadNow>0?('Abrir Chat da equipe, '+unreadNow+' mensagem(ns) não lida(s)'):'Abrir Chat da equipe');
       quickChatBubble.title=unreadNow>0?(unreadNow+' mensagem(ns) não lida(s)'):'Abrir Chat da equipe';
@@ -1198,7 +1237,7 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
   }
   function openUpdate(url){
     var target=String(url||UPDATE_URL).trim();
-    if(!/^https:\/\/(?:mvjqunhjxkbfcrxkjtgf|akbgmmpnnpwcwgcfrltw)\.supabase\.co\/functions\/v1\/(?:upstatus|upstatus-test|upstatus-351-test|upstatus-353-beta2|upstatus-354-beta1|upstatus-354-beta2|upstatus-354-beta3|upstatus-354-beta5|upstatus-354-beta6|upstatus-354-beta7|upstatus-355-beta1|upstatus-355-beta2|upstatus-356-beta1|upstatus-359-beta1)\/upstatus\.user\.js$/.test(target))target=UPDATE_URL;
+    if(!/^https:\/\/(?:mvjqunhjxkbfcrxkjtgf|akbgmmpnnpwcwgcfrltw)\.supabase\.co\/functions\/v1\/(?:upstatus|upstatus-test|upstatus-351-test|upstatus-353-beta2|upstatus-354-beta1|upstatus-354-beta2|upstatus-354-beta3|upstatus-354-beta5|upstatus-354-beta6|upstatus-354-beta7|upstatus-355-beta1|upstatus-355-beta2|upstatus-356-beta1|upstatus-359-beta1|upstatus-361-beta1)\/upstatus\.user\.js$/.test(target))target=UPDATE_URL;
     try{
       if(typeof GM_openInTab==='function'){
         var updateTab=GM_openInTab(target,{active:true,insert:true,setParent:true});
@@ -1607,7 +1646,7 @@ function renderChatText(text){
   document.addEventListener('visibilitychange',function(){
     if(document.visibilityState==='visible'&&!chat.classList.contains('hidden')){
       closePendingChatExternalNotifications();
-      setUnread(0);
+      markVisibleChatRead();
     }
   });
   function shouldShowExternalNotification(){
@@ -1768,7 +1807,7 @@ function renderChatText(text){
     
     chatCache=limitChatCache(chatCache);
     if(idx<0)processChatNotifications([m]);
-    if(!chat.classList.contains('hidden')){var listBeforeRender=chat.querySelector('.up-chat-list'),wasNearBottom=!!listBeforeRender&&(listBeforeRender.scrollHeight-listBeforeRender.scrollTop-listBeforeRender.clientHeight)<90;renderChat();if(idx<0&&m.user!==member&&!wasNearBottom)showChatNewBelow();else if(wasNearBottom){setChatNewMessageIndicator(false);scrollChatToBottom(true);}markVisibleChatRead();}
+    if(!chat.classList.contains('hidden')&&!document.hidden&&document.visibilityState!=='hidden'){var listBeforeRender=chat.querySelector('.up-chat-list'),wasNearBottom=!!listBeforeRender&&(listBeforeRender.scrollHeight-listBeforeRender.scrollTop-listBeforeRender.clientHeight)<90;renderChat();if(idx<0&&m.user!==member&&!wasNearBottom)showChatNewBelow();else if(wasNearBottom){setChatNewMessageIndicator(false);scrollChatToBottom(true);}markVisibleChatRead();}
     else if(idx<0&&m.user!==member&&m.type!=='system')setUnread(chatUnread+1);
     var newest=chatCache[chatCache.length-1];if(newest&&newest.createdAt)chatFastSince=newest.createdAt;
   }
@@ -2600,7 +2639,17 @@ function renderChatText(text){
   function restoreChatDraft(input){if(!input||!member)return;try{var draft=String(GM_getValue(chatDraftKey(),'')||'');if(draft&&!String(input.value||'')){input.value=draft;input.setSelectionRange(input.value.length,input.value.length);}}catch(e){}}
   function clearChatDraft(){if(!member)return;try{GM_setValue(chatDraftKey(),'');}catch(e){}}
   function handleTypingInput(){var input=chat.querySelector('.up-chat-input');if(!input)return;saveChatDraft(input);if(String(input.value||'').trim()){startTypingHeartbeat();if(typingStopTimer)clearTimeout(typingStopTimer);typingStopTimer=setTimeout(function(){stopTypingHeartbeat();},4500);}else stopTypingHeartbeat();}
-  function markVisibleChatRead(){if(!token||chat.classList.contains('hidden'))return;var ids=chatCache.filter(function(m){return m.user!==member;}).map(function(m){return m.id;});setUnread(0);if(!ids.length)return;var k=ids.join(',');if(k===readSentKey)return;api('POST','/api/chat/read',{messageIds:ids}).then(function(){readSentKey=k;setUnread(0);if(realtimeActive&&realtimeChannel){try{realtimeChannel.send({type:'broadcast',event:'chat_read',payload:{reader:member,messageIds:ids}});}catch(e){}}}).catch(function(){});}
+  function markVisibleChatRead(){
+    if(!token||chat.classList.contains('hidden')||document.hidden||document.visibilityState==='hidden')return;
+    var ids=chatCache.filter(function(m){return m.user!==member&&m.type!=='system';}).map(function(m){return m.id;});
+    if(!ids.length){setUnread(0);return;}
+    var k=ids.join(',');
+    if(k===readSentKey){setUnread(0);return;}
+    api('POST','/api/chat/read',{messageIds:ids}).then(function(){
+      readSentKey=k;setUnread(0);
+      if(realtimeActive&&realtimeChannel){try{realtimeChannel.send({type:'broadcast',event:'chat_read',payload:{reader:member,messageIds:ids}});}catch(e){}}
+    }).catch(function(){});
+  }
 
 
   function positionReadTooltip(e){if(!readTooltip)return;var x=e&&Number.isFinite(e.clientX)?e.clientX:0,y=e&&Number.isFinite(e.clientY)?e.clientY:0;readTooltip.style.left=Math.max(8,Math.min(window.innerWidth-220,x+12))+'px';readTooltip.style.top=Math.max(8,Math.min(window.innerHeight-70,y+14))+'px';}
@@ -2913,13 +2962,12 @@ function chatAvatarPresence(name){
       chatDomInitialized=true;chatReplyTo=null;chatContextMessageId=null;chatPendingInitialScroll=true;chatOpenScrollUntil=Date.now()+2400;chatForceScrollBottom=true;
       var staleOpeningLoader=chat.querySelector('.up-chat-opening-loader');if(staleOpeningLoader)staleOpeningLoader.remove();
       chat.classList.remove('hidden');card.classList.add('hidden');agenda.classList.add('hidden');agendaViewWasOpen=false;history.classList.add('hidden');
-      renderChat();setUnread(0);broadcastChatPresence(true);refresh();scrollChatToBottom(true);
+      renderChat();broadcastChatPresence(true);refresh();scrollChatToBottom(true);
       loadChat(true);pollChatTyping();markVisibleChatRead();return;
     }
     chatDomInitialized=false;chatDomMember=member;
     chatForceScrollBottom=true;chatPendingInitialScroll=true;chatOpenScrollUntil=Date.now()+2400;
     chatReplyTo=null;chatContextMessageId=null;
-    setUnread(0);
     chat.classList.remove('hidden');card.classList.add('hidden');agenda.classList.add('hidden');agendaViewWasOpen=false;history.classList.add('hidden');broadcastChatPresence(true);refresh();
     chat.setAttribute('data-upstatus-chat-member',member);
     chat.innerHTML='<div class="up-history-head"><div class="up-chat-title-wrap"><button type="button" class="up-chat-profile-btn" title="Alterar foto de perfil"><img alt="Minha foto"></button><div><div class="up-history-title">Chat da equipe</div><div class="up-chat-header-info"><span class="chat-online-dot">●</span> 0 online · 0 no bate-papo</div></div></div><div style="display:flex;gap:6px;align-items:center">'+(member==='Ricardo'?'<button class="up-chat-clear" type="button" title="Limpar chat">'+iconSvg('trash')+'</button>':'')+'<button class="up-chat-library" type="button" title="Biblioteca de imagens" aria-label="Biblioteca de imagens">'+iconSvg('folder')+'</button><button class="up-chat-repository" type="button" title="Repositório de textos e links (Shift+X)" aria-label="Abrir repositório de textos e links"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v17H7.5A2.5 2.5 0 0 0 5 21.5v-17Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M5 4.5v17M9 7h7M9 10.5h7M9 14h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>'+'<button class="up-chat-back" type="button" aria-label="Voltar" title="Voltar">←</button></div></div><div class="up-chat-list">Carregando…</div><div class="up-chat-typing hidden"></div><div class="up-chat-context-menu"></div><div class="up-chat-compose"><div class="up-chat-reply-bar hidden"><div class="up-chat-reply-copy"></div><button type="button" class="up-chat-reply-close">×</button></div><div class="up-mention-menu hidden"></div><div class="up-chat-emoji-menu hidden"></div><div class="up-chat-recording-label">Gravando áudio <span class="up-chat-recording-time">0:00</span></div><div class="up-chat-input-wrap"><button type="button" class="up-chat-emoji-btn" title="Emojis" aria-label="Emojis">'+iconSvg('emoji')+'</button><button type="button" class="up-chat-attach" title="Enviar foto, GIF ou vídeo" aria-label="Enviar foto, GIF ou vídeo">'+iconSvg('clip')+'</button><textarea class="up-chat-input" maxlength="1000" placeholder="Digite uma mensagem"></textarea><button type="button" class="up-chat-record" title="Gravar áudio (até 30 segundos)" aria-label="Gravar áudio">'+iconSvg('mic')+'</button><button type="button" class="up-chat-send" title="Enviar mensagem" aria-label="Enviar mensagem">'+iconSvg('send')+'</button></div><div class="up-chat-tools"><button type="button" class="up-chat-scroll-latest" aria-label="Ir para a última mensagem" title="Ir para a última mensagem"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14m-6-6 6 6 6-6"/></svg></button><input class="up-chat-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,.pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,.rtf" hidden></div></div><div class="up-chat-lightbox hidden"><img alt="Imagem ampliada"></div>';
@@ -5637,4 +5685,19 @@ document.addEventListener('click',function(ev){if(ev.target&&ev.target.closest&&
     '@media(max-width:480px){#upstatus-root #upstatus-agenda{right:12px!important;bottom:80px!important;width:calc(100vw - 24px)!important;max-width:calc(100vw - 24px)!important;height:calc(100dvh - 104px)!important;max-height:calc(100dvh - 104px)!important;padding:12px!important;gap:9px!important}}'+
     '@media(max-height:600px){#upstatus-root #upstatus-agenda{bottom:72px!important;height:calc(100dvh - 88px)!important;max-height:calc(100dvh - 88px)!important;padding:10px!important;gap:8px!important}}';
   (document.head||document.documentElement).appendChild(style);
+})();
+
+(function upStatus361UnreadHalo(){
+  if(document.getElementById('upstatus-361-unread-halo'))return;
+  function install(){
+    if(document.getElementById('upstatus-361-unread-halo'))return;
+    var style=document.createElement('style');style.id='upstatus-361-unread-halo';
+    style.textContent=
+      '#upstatus-bubble{isolation:isolate!important}'+
+      '#upstatus-bubble.has-unread-notification::before{content:"";position:absolute;inset:-10px;border-radius:50%;pointer-events:none;z-index:-1;background:radial-gradient(circle,rgba(244,43,65,.46) 0%,rgba(244,43,65,.24) 42%,rgba(244,43,65,0) 74%);filter:blur(3px);opacity:.72;transform:scale(.94);animation:upStatus361UnreadGlow 2.4s ease-in-out infinite}'+
+      '@keyframes upStatus361UnreadGlow{0%,100%{opacity:.48;transform:scale(.94)}50%{opacity:.92;transform:scale(1.08)}}'+
+      '@media(prefers-reduced-motion:reduce){#upstatus-bubble.has-unread-notification::before{animation:none;opacity:.66}}';
+    (document.head||document.documentElement).appendChild(style);
+  }
+  if(document.head)install();else document.addEventListener('DOMContentLoaded',install,{once:true});
 })();

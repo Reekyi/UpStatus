@@ -1,5 +1,16 @@
 # UpStatus
 
+## Versão oficial atual: 3.6.1 (2026-12-02)
+
+- Production: projeto `mvjqunhjxkbfcrxkjtgf`, função oficial `upstatus`, região `sa-east-1`.
+- Instalador oficial: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
+- O release estável 3.6.1 promove o código aprovado na beta 3.6.1-beta.3, renderizado para o ambiente Production. Usa namespace `upseller`, o prefixo de armazenamento estável e o tópico Realtime já existente da Production.
+- O chat é Realtime-first, com recuperação após reconexão e fallback de 15 segundos somente durante desconexão. Chamadas da Edge Function são fixadas em `sa-east-1`, mesma região do banco.
+- O favicon mostra o contador de não lidas em tamanho maior, preserva a marca original e restaura o ícone quando o contador zera. O botão flutuante mantém o halo vermelho; áudio de @menção e proteção de leitura em aba oculta foram preservados.
+- Staging permanece isolado no projeto `akbgmmpnnpwcwgcfrltw`, função `upstatus-361-beta1`, versão `3.6.1-beta.3`. Não compartilha mensagens, usuários, perfis, repositórios ou Storage com Production.
+- Rollback preservado: função Production `upstatus-356-beta1`, versão `3.5.6-beta.1`. Comparação Staging preservada: `upstatus-359-beta1`, versão `3.5.9-beta.1`.
+- A promoção não exige migração, alteração de schema, novo trigger/tópico, cópia de dados, exclusão de dados ou criação de recursos Supabase.
+
 ## AI agent / new-chat onboarding
 
 For every new AI-assisted task, first read `AGENTS.md`, then `docs/UPSTATUS_RELEASE_PROTOCOL.md`. When starting a fresh ChatGPT conversation, paste `docs/UPSTATUS_NEW_CHAT_PROMPT.md` as the first message. Repository files are not automatically loaded into a blank conversation.

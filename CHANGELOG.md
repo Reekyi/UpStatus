@@ -1,5 +1,37 @@
 ## 2026-12-02
 
+### 3.6.1 (versão oficial)
+
+- Promove a implementação validada na beta 3.6.1-beta.3 para a instalação oficial, mantendo o mesmo código funcional no artefato estável.
+- Mantém o chat da equipe orientado por Supabase Realtime: entrega por evento enquanto conectado, recuperação após reconexão e fallback de segurança somente quando o Realtime está indisponível.
+- Corrige o roteamento regional do cliente oficial para executar as Edge Function calls em `sa-east-1`, junto ao banco de dados, removendo o desvio anterior para `us-west-2`.
+- Amplia o contador de mensagens não lidas no favicon para ficar legível na aba de 16px; preserva o favicon original como marca-d'água e o restaura quando não há mensagens pendentes.
+- Mantém o halo vermelho de notificação no botão flutuante, o som de @menção e a proteção que impede marcar mensagens como lidas com a aba oculta.
+- Nenhuma migração, alteração de tabela, trigger ou tópico Realtime, exclusão de dados ou sincronização entre Production e Staging faz parte desta versão.
+
+
+### 3.6.1-beta.3 (Staging candidate)
+
+- Increases favicon counter size again after a 16px rendering check: `99+` uses 48 SVG units, two-digit counts use 54, and one digit uses 58. The text stretches to the available width with a dark outline for contrast. The original favicon remains as a faint watermark and returns in full at zero unread.
+- Keeps beta.2's database-co-located regional routing: both Production and Staging builds invoke their UpStatus Edge Functions in `sa-east-1`.
+- No Production deployment, database change, trigger/topic/subscription change, or data synchronization is included.
+
+### 3.6.1-beta.2 (Staging candidate)
+
+- Reworks the favicon alert for actual 16px browser tabs: the unread count now fills the 64px source SVG, uses stronger contrast and larger type, and keeps the original Sale Smartly favicon as a subtle watermark. The original favicon is restored when unread reaches zero.
+- Fixes a Production-only regional routing mistake. The previous userscript explicitly sent every official `upstatus` Edge Function request to `us-west-2` (Oregon), while the Production database is in `sa-east-1` (São Paulo). Both the Production and Staging UpStatus functions are now configured to execute in `sa-east-1`, matching their database region.
+- Preserves the Realtime-first chat, existing Staging broadcast topic, mention audio, hidden-tab read guard, and all current auth/privacy behavior.
+- This is a Staging candidate only. Production 3.6.0 has not been redeployed; the regional fix will take effect there only after an approved stable release is deployed.
+
+### 3.6.1-beta.1 (Staging candidate)
+
+- Keeps the existing database-triggered `db_change` Realtime broadcast as the primary message-delivery path; no new database trigger, Realtime topic, extra subscription, migration or polling loop.
+- Corrects unread favicon state so the original Sale Smartly favicon remains visible over a red alert background with a white live counter (capped at `99+`) and a gentle pulse. Zero unread messages restores the captured original favicon.
+- Synchronizes the main floating UpStatus button with the same unread state using a soft red halo behind the original button, without recoloring its icon or border.
+- Prevents hidden browser tabs from automatically acknowledging chat messages as read. Read state is cleared after the existing read endpoint succeeds while the team chat is actually visible.
+- Preserves the existing `@mention` audio alert, message deduplication, chronological ordering, optimistic send reconciliation, 15-second disconnected-only recovery, and all existing auth/privacy behavior.
+- Beta namespace/storage/update route are isolated from Production and the existing 3.5.9-beta.1 Staging comparison. Stable 3.6.0 remains unchanged; no Production deploy is part of this candidate.
+
 ### 3.6.0 (official release)
 
 - Restores instant team-chat delivery by subscribing the Production userscript to the exact Realtime broadcast topic used by the existing `public.messages` trigger.

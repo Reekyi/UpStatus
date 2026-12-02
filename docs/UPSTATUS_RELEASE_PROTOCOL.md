@@ -1,3 +1,44 @@
+## 3.6.1 official stable promotion (2026-12-02; Ricardo-approved)
+
+- Ricardo explicitly approved promotion of the tested Staging candidate 3.6.1-beta.3 to official stable 3.6.1.
+- Stable manifest: `release.json` must have version `3.6.1`, empty `preRelease`, and the official Production installer URL on `upstatus`.
+- The stable Production artifact is built from the same source templates as the accepted beta but rendered with Production project keys, stable namespace/storage prefix, Production function slug, Production Realtime topic and server-side Production repository-admin identity. Never deploy the Staging beta artifact itself to Production.
+- Production and Staging both run in `sa-east-1`; API calls in both generated clients are pinned to that database region. The old Production-only Oregon override is removed.
+- Favicon unread count uses the beta.3 64x64 canvas and enlarged 48/54/58 text sizes. The original Sale Smartly favicon remains as a subtle watermark and returns at zero unread. The floating button retains its red unread halo.
+- Preserve the Realtime-first chat, @mention sound, hidden-tab read guard, message de-duplication, reconnect catch-up, and the 15-second recovery fallback only while Realtime is disconnected.
+- Do not alter Production or Staging tables, RLS, triggers, topics, subscriptions, Storage, user data or historical messages. Do not synchronize Production data into Staging.
+- Keep Staging `upstatus-361-beta1` (3.6.1-beta.3), Staging comparison `upstatus-359-beta1` (3.5.9-beta.1), and Production rollback `upstatus-356-beta1` (3.5.6-beta.1) untouched.
+- After deployment, record the official function deployment version/source hash and verify `/health`, `/api/update-info`, served userscript metadata, Production region routing, Realtime topic, namespace and installer URL. Do not describe the cross-user browser tests as complete unless they were actually run by the team.
+- Last supplied Production Log Ingestion snapshot was 1.52 GB / 1 GB (152%) on 2026-12-02. Historical usage is not current telemetry; do not delete logs or data and do not claim the quota recovered without a fresh dashboard reading.
+
+## 3.6.1-beta.3 development and Staging release (2026-12-02)
+
+- Branch: `beta/3.6.1-beta.1-realtime-favicon-alert-2`; candidate `3.6.1-beta.3`; Staging project `akbgmmpnnpwcwgcfrltw`, function `upstatus-361-beta1` only.
+- Both Supabase projects are in `sa-east-1`. Beta.2's regional change removes the Production-only `us-west-2` override and routes both builds to the database region. Production 3.6.0 has not been redeployed.
+- Beta.3 increases favicon count text to 48/54/58 SVG units for 3/2/1 characters, fills the 64x64 source canvas, and retains the original favicon as a subtle watermark.
+- Preserve the current Realtime-first chat, existing Staging topic and mention sound; do not add triggers, topics, subscriptions, polling, migrations or tables.
+- Production and Staging database/chat/repository/Storage data are intentionally independent. Do not point beta writes at Production to make them appear unified.
+- Manual multi-user latency, favicon, read acknowledgement, hidden-tab, reconnect and @mention tests remain required before any stable promotion.
+
+## 3.6.1-beta.2 development and Staging release (2026-12-02)
+
+- Candidate branch: `beta/3.6.1-beta.1-realtime-favicon-alert-2`; candidate version `3.6.1-beta.2`; deploy only to Staging project `akbgmmpnnpwcwgcfrltw`, function `upstatus-361-beta1`.
+- Both Supabase projects are in `sa-east-1`. The old Production userscript forced Edge Function calls into `us-west-2`, creating cross-region network round trips for chat/status/database calls. Beta.2 configures both the production build and staging build to invoke their Edge Functions in `sa-east-1`.
+- Favicon counter now uses a 64x64 high-contrast canvas with large white numerals and the original Sale Smartly favicon as a subtle watermark; zero unread restores the original.
+- The Production regional fix is source-only in this candidate. Do not redeploy Production 3.6.0 until the candidate has passed tests and the stable release is explicitly approved.
+- Preserve the existing database trigger and Staging broadcast topic `upstatus-screen-share-staging-live-v1`. Do not add a trigger, topic, subscription, migration, table, polling loop or data cleanup.
+- Preserve the Staging 3.5.9 comparison and Production 3.5.6 rollback functions. Manual cross-user latency, counter visibility, tab visibility/read state, reconnect recovery and mention audio tests remain required.
+
+## 3.6.1-beta.1 development and Staging release (2026-12-02)
+
+- Branch: `beta/3.6.1-beta.1-realtime-favicon-alert-2`; candidate `3.6.1-beta.1`; Staging function `upstatus-361-beta1` in project `akbgmmpnnpwcwgcfrltw` only.
+- Preserve Production stable 3.6.0, Production rollback function `upstatus-356-beta1`, and Staging comparison `upstatus-359-beta1`. Never deploy this beta to Production or overwrite the comparison function.
+- Reuse the existing Staging topic `upstatus-screen-share-staging-live-v1` and current Staging message trigger. Do not add a topic, subscription, trigger, table, migration, project, branch, polling loop or data cleanup.
+- Fix the existing unread favicon state (3.6.0 passed zero into its badge updater), render the captured original Sale Smartly icon over a red background with a white live counter capped at 99+, and use a low-frequency, soft pulse. Keep the same unread state in the main floating launcher, using a red halo behind its original icon.
+- A chat panel being open is not sufficient evidence of reading. Hidden document/tab state must prevent marking messages as read; clear the unread count only after the existing read endpoint succeeds while the chat is visible. Preserve existing @mention audio and chat Realtime behavior.
+- Manual acceptance by Ricardo, Lohan and Guilherme is required for live multi-client latency, unread/read consistency, reconnection, favicon rendering and launcher visibility. Do not claim those browser tests complete from a successful build or endpoint smoke test.
+- No Production code, schema, user data, Storage objects or Supabase-managed logs are to be changed during this beta.
+
 ## 3.6.0 official stable correction (2026-12-02; user-authorized rollout)
 
 ### Verified Production defect and exact correction
