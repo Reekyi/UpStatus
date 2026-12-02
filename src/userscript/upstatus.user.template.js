@@ -3268,7 +3268,7 @@ function chatAvatarPresence(name){
       var idx=chatCache.findIndex(function(m){return String(m.id)===String(tempId);});
       if(idx>=0)chatCache[idx]=created;else if(!chatCache.some(function(m){return String(m.id)===String(created.id);}))chatCache.push(created);
       chatCache.sort(function(a,b){return Date.parse(a.createdAt)-Date.parse(b.createdAt);});renderChat();
-      try{sendRealtimeEvent('chat_fast',{message:r.message});}catch(e){}
+      // The messages table trigger already broadcasts the committed attachment via db_change.
     }).catch(function(e){chatCache=chatCache.filter(function(m){return String(m.id)!==String(tempId);});try{renderChat();}catch(_){}showChatError(e&&e.message||'Não foi possível enviar o anexo.');});
   }
 
