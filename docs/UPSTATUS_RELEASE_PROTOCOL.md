@@ -1,3 +1,38 @@
+## 3.5.9-beta.1 candidate checkpoint (2026-12-02; validation/deployment pending)
+
+### Verified stable baseline and isolation
+- Stable manifest remains `3.5.8` with empty `preRelease`. Official Production function `upstatus` is v14 ACTIVE, backend version `3.5.8`, source hash `2b22830a565aa120b1da806b067360df3b48e9dc8ca84421bd81028fb0705373`. Do not modify it during beta.
+- Latest observed `master` commit: `3b86f4ac199a0da5c08e6ec4644cb3ef49207d69`.
+- Accepted rollback function `upstatus-356-beta1` remains v1 ACTIVE, `3.5.6-beta.1`, hash `820fc148ffbf123ba9bbd254f4e54ab67e0dfcb7cf59dfe949b7d9cb7f55f2ac`. Never repurpose or delete it.
+- Candidate branch: `beta/3.5.9-beta.1-realtime-first-chat-log-budget`; candidate version `3.5.9-beta.1`; dedicated function target `upstatus-359-beta1`. This beta intentionally uses the existing Production project/database, Storage and current team Realtime topic so Ricardo, Lohan and Guilherme can interoperate. It has a separate userscript namespace, local cache prefix and function/update URL. Official stable `upstatus` and `release.json` must remain untouched.
+- Staging `akbgmmpnnpwcwgcfrltw` remains separate and was not changed for this candidate. No new Supabase project or Supabase database branch.
+
+### Production quota snapshot and evidence
+- User-provided dashboard for the current billing cycle, 2026-12-02: Log Ingestion **1.52 GB / 1 GB (152%)**; Egress 2.57 / 5 GB; Database 45 / 500 MB; MAU 0 / 50,000; Storage 0 / 1 GB; Log Query 1.62 / 100 GB.
+- Read-only log queries across the preceding 24 hours returned approximately 291,700 records: edge_logs 212,806; function_edge_logs 74,223; function_logs 4,114; Postgres 305; PgBouncer 182; Realtime 55; Storage 37; PostgREST 9. Counts are event counts, not the GB meter.
+- High-volume REST routes: `GET upstatus_typing` 30,049; `GET upstatus_profiles` 29,774; `GET messages` 29,750; `GET chat_reads` 29,734; `HEAD messages` 29,595; `GET upstatus_state` 20,225; `PATCH users` 18,467; `GET users` 17,190.
+- High-volume function-edge routes included approximately 31,749 `/api/chat?fast=1` requests across the observed query groups and 16,137 `/api/remote-status` requests. No warning/critical issues appeared in the available project health checks.
+- The previous 3-second chat loop called the fast chat endpoint even while Realtime was connected. Each fast request queried messages, profiles, typing state, chat read state and unread count, producing the repeated route counts above. The independent 5-second `/api/remote-status` loop also ran while the Realtime channel was healthy.
+- Production already has trigger `upstatus_messages_broadcast` on `public.messages`, invoking `upstatus_broadcast_messages()` after INSERT/UPDATE/DELETE. That function uses `realtime.send(..., 'db_change', 'upstatus-live-6f5e7b31-3f8c-4d8f-ae5a-91c7b2d6e4f0', false)`. Reuse this existing event and topic; do not create another trigger, topic or channel.
+
+### Candidate implementation
+- Treat the existing committed-row `db_change` Realtime broadcast as the primary chat delivery mechanism. The recipient applies it directly in memory; no 3-second poll while connected.
+- On Realtime `SUBSCRIBED`, clear the fallback timer, fetch full chat history to recover missed events, and check the persisted remote command queue exactly once.
+- While Realtime is disconnected only, run chat and remote-command recovery at a 15-second safety interval. Retry the existing Realtime connection. On tab visibility/focus, perform catch-up and retry if disconnected.
+- Broadcast typing state on the same existing channel. Retain database typing writes for older-client compatibility and throttle the DB reconciliation GET to 10 seconds while Realtime is connected (2.5 seconds while disconnected); do not add a new topic or subscription.
+- Remove the redundant client `chat_fast` post-insert broadcast because the database trigger already publishes the committed row. Keep compatibility with existing clients listening to `db_change`.
+- Bound browser cache to the latest 1,000 persisted messages while preserving optimistic sends and pending uploads. Preserve server-side chat history and all attachments.
+- Reconcile the sender's optimistic message by persisted ID if the DB Realtime event arrives before the HTTP response, preventing duplicate display.
+- Preserve existing status/heartbeat cadence, identity checks, unread/read receipt behavior, attachment paths, call and screen-share signaling, repository permissions and all other features.
+
+### Safety, quota and release gates
+- No SQL migration, schema/table change, application-data cleanup, Storage cleanup, Supabase log deletion, extra Realtime topic/subscription or paid upgrade is part of this beta.
+- Deleting old logs cannot reverse Log Ingestion already metered in the current cycle. The dashboard reports a current billing cycle; verify the actual cycle boundary rather than assuming the calendar month's first day. The only relevant code-level correction here is reducing future requests/log records. Never claim the existing 1.52 GB meter was cleared by this beta.
+- After deployment and normal use, compare fresh 24-hour source/route counts with this baseline and recheck the dashboard. Do not claim Log Ingestion is back under 1 GB until the live meter confirms it. Recheck Egress as well.
+- Before deploying, require successful branch CI validation. Deploy only the isolated `upstatus-359-beta1` function in the existing Production project; do not overwrite stable `upstatus`. Verify runtime `/health`, `/api/update-info`, installer version/namespace/updater URL, function hash and served bundle equality.
+- Manual acceptance by Ricardo, Lohan and Guilherme is required: send messages in both directions, verify near-instant display, test chat open/closed, unread counts, read receipts, attachments, typing, long-session cache, Realtime disconnect/reconnect recovery, remote status commands, and existing presence behavior.
+- Keep branch Draft and beta unapproved until Ricardo explicitly confirms. Only then may a separate stable promotion be prepared.
+
 ## 3.5.7 correction checkpoint (2026-12-02)
 - Remove native Sale Smartly customer-chat auto-save listeners.
 - Only links contained in a successfully persisted UpStatus internal team-chat text message may be added automatically.
