@@ -11,7 +11,7 @@ if(!/^\d+\.\d+\.\d+$/.test(baseVersion))throw new Error("release.json: version m
 const PROD_VERSION=baseVersion;
 const testRelease=JSON.parse(fs.readFileSync(path.join(ROOT,"release-beta.json"),"utf8"));
 const TEST_VERSION=String(testRelease.version||"").trim()+"-"+String(testRelease.preRelease||"").trim();
-if(TEST_VERSION!=="3.6.1-beta.2")throw new Error("release-beta.json must identify candidate 3.6.1-beta.2");
+if(TEST_VERSION!=="3.6.1-beta.3")throw new Error("release-beta.json must identify candidate 3.6.1-beta.3");
 
 const userTemplate=fs.readFileSync(path.join(ROOT,"src/userscript/upstatus.user.template.js"),"utf8");
 const serverTemplate=fs.readFileSync(path.join(ROOT,"src/server/index.template.ts"),"utf8");
