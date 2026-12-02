@@ -1,3 +1,12 @@
+## 2026-12-02
+
+### 3.5.8 (stable)
+- Presence heartbeat is gated by a live, identity-verified Sale Smartly user store, preventing a background worker from keeping a logged-out or unavailable Sale Smartly session online.
+- Regular status polling no longer refreshes the heartbeat; presence expires based only on dedicated heartbeat acknowledgements.
+- Remote queue changes are rejected server-side when the target member heartbeat is missing or expired, with a clear inactive-session message.
+- Inactive team avatars are dimmed and desaturated; offline presence takes precedence over a recent chat-presence signal.
+- Preserves background-tab activity while the authenticated Sale Smartly session remains open.
+
 ## 3.5.7 (2026-12-02, official stable release)
 
 - Fixes repository noise: automatic link saving now runs only for links contained in a successfully persisted message in the UpStatus internal team chat.
