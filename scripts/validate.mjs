@@ -15,14 +15,14 @@ const stableVersion=preRelease?"3.5.0":baseVersion;
 const liveProject="mvjqunhjxkbfcrxkjtgf";
 const stagingProject="akbgmmpnnpwcwgcfrltw";
 const betaFunction="upstatus-356-beta1";
-assert(baseVersion==="3.5.7"&&preRelease===""&&stableVersion==="3.5.7","Stable release manifest must identify 3.5.6 without a prerelease suffix");
+assert(baseVersion==="3.5.8"&&preRelease===""&&stableVersion==="3.5.8","Stable release manifest must identify 3.5.6 without a prerelease suffix");
 assert(release.scriptUrl==="https://"+liveProject+".supabase.co/functions/v1/upstatus/upstatus.user.js","Stable manifest must point to the official production installer");
 
 const betaRelease=JSON.parse(fs.readFileSync(path.join(ROOT,"release-beta.json"),"utf8"));
 assert(betaRelease.scriptUrl==="https://"+liveProject+".supabase.co/functions/v1/"+betaFunction+"/upstatus.user.js","Beta 3.5.6-beta.1 must use a dedicated Production-project function, never the official Production upstatus function");
 
 const productionWorkflow=fs.readFileSync(path.join(ROOT,".github/workflows/deploy-production.yml"),"utf8");
-assert(productionWorkflow.includes("r.version !== '3.5.7'")&&!productionWorkflow.includes("r.version !== '3.5.3'"),"Production workflow guard must allow only the approved stable 3.5.7 release");
+assert(productionWorkflow.includes("r.version !== '3.5.8'")&&!productionWorkflow.includes("r.version !== '3.5.3'"),"Production workflow guard must allow only the approved stable 3.5.8 release");
 
 const prodFn=fs.readFileSync(path.join(ROOT,"dist/upstatus.function.ts"),"utf8");
 const testFn=fs.readFileSync(path.join(ROOT,"dist/upstatus-356-beta1.function.ts"),"utf8");
@@ -44,7 +44,7 @@ const updaterHelpers=prodUser.slice(updaterStart,updaterEnd);
 const stableVersionCompare=new Function(updaterHelpers+";return compareVersions;")();
 assert(stableVersionCompare(stableVersion,"3.4.7")>0,"UpStatus 3.5.6 must be offered to installations starting at 3.4.7");
 assert(stableVersionCompare(stableVersion,"3.4.8")>0&&stableVersionCompare(stableVersion,"3.5.2")>0&&stableVersionCompare(stableVersion,"3.5.3")>0,"UpStatus 3.5.6 must remain newer than supported 3.4.7+ baselines and the previous stable 3.5.3");
-assert(stableVersionCompare(stableVersion,"3.5.7")===0,"The updater must not prompt an already updated 3.5.7 installation");
+assert(stableVersionCompare(stableVersion,"3.5.8")===0,"The updater must not prompt an already updated 3.5.8 installation");
 assert(headerValue(testUser,"version")===testVersion,"test userscript version mismatch");
 assert(prodUser.includes("var CLOUD_SERVER='https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus'"),"stable API requests must target the official upstatus function, not the screen-share function");
 assert(headerValue(prodUser,"namespace")==="upseller","production namespace mismatch");
@@ -78,7 +78,12 @@ assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-3-1-1-b
 assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-3-1-1-beta9-2-ringtone-stop-v1';"),"3.5.6-beta.1 must share live-team ringtone coordination");
 assert(testUser.includes("var upRingtoneStorageKey='upstatus_screen_share_beta8_ringtone_stop_bus';"),"3.5.6-beta.1 must share live-team ringtone storage coordination");
 assert(testUser.includes("var upRingtoneStorageKey='upstatus_screen_share_beta8_ringtone_stop_bus';"),"3.5.6-beta.1 must share live-team ringtone storage coordination");
-assert(prodFn.includes('const VERSION = "'+stableVersion+'";'),"production backend must serve official 3.5.7");
+assert(prodFn.includes('const VERSION = "'+stableVersion+'";'),"production backend must serve official 3.5.8");
+assert(prodFn.includes("const PRESENCE_TTL_MS = 35_000;"),"presence must expire promptly after three missed heartbeat intervals");
+assert(prodFn.includes("Usuário inativo: computador desligado ou Sale Smartly fechado.")&&prodFn.includes("client_seen_at"),"server must reject remote queue changes for inactive members");
+assert(!prodFn.includes('await db.from("users").update(presenceUpdate).eq("name",name);\\n    const {data,error}=await db.from("users").select("name,status,reason,updated_at,sync,client_version,client_seen_at")'),"ordinary status polling must not renew presence");
+assert(prodUser.includes("UPSTATUS_PRESENCE_PROBE")&&prodUser.includes("UPSTATUS_PRESENCE_STATE"),"heartbeat must be gated by an identity-verified Sale Smartly session");
+assert(prodUser.includes("filter:grayscale(1) brightness(.42) saturate(.45)"),"offline avatars must be visually dimmed");
 assert(testFn.includes('const VERSION = "'+testVersion+'";'),"test backend version mismatch");
 assert(prodFn.includes('const marker="/upstatus";'),"production path marker mismatch");
 assert(testFn.includes('const marker="/upstatus-356-beta1";'),"3.5.6-beta.1 backend path marker mismatch");
@@ -275,8 +280,8 @@ assert(testUser.includes("function getSaleSmartlyCurrentUserStore")&&testUser.in
 assert(testUser.includes("function upStatusPresenceWorkerSource()")&&testUser.includes("setInterval(tick,10000)")&&testUser.includes("/api/status?heartbeat=1"),"Background presence guard worker missing");
 assert(testUser.includes("function upStatusResumeBackgroundRuntime()")&&testUser.includes("pollRemoteStatus()")&&testUser.includes("document.addEventListener('resume'"),"Resume recovery must poll queued commands");
 assert(testFn.includes('searchParams.get("heartbeat")==="1"')&&testFn.includes("PRESENCE_TTL_MS")&&testFn.includes("return response({ok:true,seenAt:now});"),"Compact authenticated heartbeat endpoint missing");
-assert(testFn.includes("PRESENCE_TTL_MS = 90_000"),"Background presence tolerance missing");
-assert(testFn.includes("connected:!!seen&&nowMs-seen<PRESENCE_TTL_MS"),"Team connected-state checks must use the shared 90-second presence threshold");
+assert(testFn.includes("PRESENCE_TTL_MS = 35_000"),"Background presence expiry must allow three missed heartbeat intervals");
+assert(testFn.includes("connected:!!seen&&nowMs-seen<PRESENCE_TTL_MS"),"Team connected-state checks must use the shared 35-second presence threshold");
 assert(testFn.includes("const versionAwarePresence:Record<string,unknown>={client_seen_at:now};")&&testFn.includes('if(!VERSION.includes("-"))versionAwarePresence.client_version=VERSION;'),"Prerelease status confirmations must update presence without overwriting stable client_version telemetry");
 assert((testUser.match(/Date\.now\(\)-t>=180000/g)||[]).length===2&&!testUser.includes("Date.now()-t>=25000"),"Remote status result polling must allow the full 180-second acknowledgement window even during network errors");
 assert(testUser.includes("setInterval(refresh,10000)")&&testUser.includes("setInterval(tick,10000)"),"UI refresh and Worker heartbeat must preserve the existing aggregate status request ceiling");
@@ -399,4 +404,4 @@ assert(testUser.includes("upstatus-beta2-agenda-viewport-layout")&&testUser.incl
 assert(testUser.includes("flex-direction:row!important"),"Beta Accepted agenda title header must stay horizontal");
 assert(testFn.includes("async function statusRoute")&&testFn.includes('select("name,status,reason,updated_at,sync,client_version,client_seen_at")')&&testFn.includes("async function profileMap")&&testFn.includes('select("user_name,avatar_url")'),"Beta backend must retain status and profile-avatar routes");
 assert(testUser.includes("api('GET','/api/status')")&&testUser.includes("api('GET','/api/profiles')")&&testUser.includes("function hydrateAvatar(img,name)"),"Beta client must continue loading team status and profile avatars");
-console.log("Validation OK: PROD "+stableVersion+" / TEST "+testVersion+" (3.5.7 stable; 3.5.6-beta.1 retained on dedicated rollback function)");
+console.log("Validation OK: PROD "+stableVersion+" / TEST "+testVersion+" (3.5.8 stable; 3.5.6-beta.1 retained on dedicated rollback function)");
