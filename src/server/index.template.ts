@@ -10,7 +10,7 @@ const sessionCache = new Map<string,{name:string,expiresAt:number,checkedAt:numb
 let membersCache:{at:number,data:Array<{name:string}>}|null=null;
 
 const VERSION = "__UPSTATUS_VERSION__";
-const PRESENCE_TTL_MS = 90_000;
+const PRESENCE_TTL_MS = 35_000;
 const USERSCRIPT_HEX = "__UPSTATUS_USERSCRIPT_HEX__";
 function userscriptText(){ const bytes=new Uint8Array(USERSCRIPT_HEX.length/2); for(let i=0;i<bytes.length;i++) bytes[i]=parseInt(USERSCRIPT_HEX.slice(i*2,i*2+2),16); return new TextDecoder().decode(bytes); }
 const CORS = {
