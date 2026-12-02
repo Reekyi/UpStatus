@@ -1,5 +1,17 @@
 ## 2026-12-02
 
+### 3.5.9-beta.1 (candidate; validation pending)
+
+- Reworks incoming team-chat delivery around the existing database-triggered Supabase Realtime `db_change` event.
+- Removes unconditional 3-second chat polling and unconditional 5-second remote-command polling while Realtime is healthy. A 15-second fallback remains only while disconnected; reconnect performs chat catch-up and remote-queue recovery.
+- Adds Realtime typing events on the existing topic, with slower database reconciliation for compatibility with older clients.
+- Bounds local chat memory to the newest 1,000 persisted messages while preserving optimistic sends and pending uploads. Adds reconciliation for a race where a DB Realtime insert arrives before the sender's HTTP response.
+- Removes the redundant post-insert `chat_fast` broadcast; the existing database trigger already publishes the committed message.
+- Production read-only 24-hour baseline: about 291.7k log records. High-volume chat routes aligned with polling: messages GET 29,750, messages HEAD 29,595, profiles GET 29,774, chat_reads GET 29,734 and typing GET 30,049. Function Edge logs included about 31.7k fast-chat calls and 16.1k remote-status requests.
+- User dashboard snapshot (2026-12-02 current billing cycle): Log Ingestion 1.52 GB / 1 GB (152%). Already-metered historical ingestion cannot be reversed by deleting logs; this candidate reduces future requests/log events.
+- No schema migration, data deletion, Storage cleanup, new Realtime topic, extra project or explicit request-level logging.
+- Candidate branch: `beta/3.5.9-beta.1-realtime-first-chat-log-budget`; intended dedicated live-team function: `upstatus-359-beta1`. Stable 3.5.8 and official `upstatus` remain untouched. Pending CI validation, deployment verification and manual browser acceptance.
+
 ### 3.5.8 (stable)
 - Presence heartbeat is gated by a live, identity-verified Sale Smartly user store, preventing a background worker from keeping a logged-out or unavailable Sale Smartly session online.
 - Regular status polling no longer refreshes the heartbeat; presence expires based only on dedicated heartbeat acknowledgements.
