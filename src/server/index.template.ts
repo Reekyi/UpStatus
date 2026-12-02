@@ -177,7 +177,6 @@ async function statusRoute(req:Request,name:string){
       if(heartbeatError)throw heartbeatError;
       return response({ok:true,seenAt:now});
     }
-    await db.from("users").update(presenceUpdate).eq("name",name);
     const {data,error}=await db.from("users").select("name,status,reason,updated_at,sync,client_version,client_seen_at").in("name",["Ricardo","Lohan","Guilherme"]).order("name");
     if(error)throw error;
     const members:Record<string,unknown>={};
@@ -990,6 +989,10 @@ async function remoteRoute(req:Request,name:string) {
   if(!(await admin(name)))return response({error:"Somente administradores podem controlar a fila de outro usuário."},403);
   const p:any=await readBody(req),target=String(p.target||""),status=String(p.status||""),reason=String(p.reason||"");
   if(!(await members()).some((x:any)=>x.name===target)||target===name)return response({error:"Usuário alvo inválido."},400);
+  const presenceQ=await db.from("users").select("client_seen_at").eq("name",target).maybeSingle();
+  if(presenceQ.error)throw presenceQ.error;
+  const seenAt=presenceQ.data?.client_seen_at?Date.parse(presenceQ.data.client_seen_at):0;
+  if(!seenAt||Date.now()-seenAt<0||Date.now()-seenAt>=PRESENCE_TTL_MS)return response({error:"Usuário inativo: computador desligado ou Sale Smartly fechado."},409);
   if(!["online","busy","away"].includes(status))return response({error:"Status inválido."},400);
   if(status!=="online"&&!reason)return response({error:"Informe um motivo."},400);
   const id=randomBytes(10).toString("hex");
