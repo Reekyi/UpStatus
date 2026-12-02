@@ -1,4 +1,15 @@
-## Live verified checkpoint (2026-12-02; 3.6.1-beta.1 development)
+## Live verified checkpoint (2026-12-02; 3.6.1-beta.2 development)
+
+- Stable Production: **3.6.0**, manifest `release.json` on `master`; official function `upstatus` in project `mvjqunhjxkbfcrxkjtgf`. Do not deploy this candidate to Production.
+- Production and Staging projects are both in `sa-east-1`. The previous Production userscript pinned all API requests to `us-west-2`, adding cross-region latency to every chat/status/database round trip. Candidate code uses `sa-east-1` for both projects.
+- Staging project: `akbgmmpnnpwcwgcfrltw` (`UpStatus Staging`, ACTIVE_HEALTHY).
+- Preserved comparison: Staging `upstatus-359-beta1`, v2 ACTIVE, version `3.5.9-beta.1`, hash `91041bb9795d71f347d87fc290494440ca02014ca2c59dc379359b5359a203da`.
+- Preserved rollback: Production `upstatus-356-beta1`, v1 ACTIVE, version `3.5.6-beta.1`, hash `820fc148ffbf123ba9bbd254f4e54ab67e0dfcb7cf59dfe949b7d9cb7f55f2ac`.
+- Candidate branch: `beta/3.6.1-beta.1-realtime-favicon-alert-2`; Staging function: `upstatus-361-beta1`; version: `3.6.1-beta.2`; Realtime topic remains `upstatus-screen-share-staging-live-v1`.
+- Realtime chat code path remains shared in the same GitHub repository; the separate project IDs/databases intentionally keep Staging users, messages, repositories and Storage isolated from Production.
+- No DB trigger, schema, data or Storage changes are needed. Keep Production untouched until manual multi-user acceptance and explicit stable promotion.
+
+
 
 - Stable Production: **3.6.0**, manifest `release.json` on `master`; official function `upstatus` in project `mvjqunhjxkbfcrxkjtgf`. Do not deploy or test this beta in Production.
 - Staging project: `akbgmmpnnpwcwgcfrltw` (`UpStatus Staging`, ACTIVE_HEALTHY).
