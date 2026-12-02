@@ -275,9 +275,8 @@ async function repositoryRoute(req:Request,name:string,id=""){
     const limit=Math.max(1,Math.min(100,Number(url.searchParams.get("limit")||50)||50));
     let query=db.from("upstatus_saved_items").select(columns);
     if(view==="personal"){
-      query=query.eq("visibility","private");
-      if(!isRepositoryAdmin)query=query.eq("created_by",name);
-    }else if(!isRepositoryAdmin){
+      query=query.eq("visibility","private").eq("created_by",name);
+    }else{
       query=query.or("visibility.eq.public,created_by.eq."+name);
     }
     if(view==="links")query=query.eq("kind","link");
@@ -302,11 +301,12 @@ async function repositoryRoute(req:Request,name:string,id=""){
     return response({ok:true,item:repositoryItem(data)});
   }
   if(!id)return response({error:"Item não informado."},400);
-  const {data:existing,error:readError}=await db.from("upstatus_saved_items").select("id,kind,created_by").eq("id",id).maybeSingle();
+  const {data:existing,error:readError}=await db.from("upstatus_saved_items").select("id,kind,created_by,visibility").eq("id",id).maybeSingle();
   if(readError)throw readError;
   if(!existing)return response({error:"Item não encontrado."},404);
   const ownsItem=existing.created_by===name;
-  if(!ownsItem&&!isRepositoryAdmin)return response({error:"Somente quem criou este item ou o administrador do repositório pode editá-lo ou excluí-lo."},403);
+  const canManageItem=ownsItem||(isRepositoryAdmin&&existing.visibility==="public");
+  if(!canManageItem)return response({error:"Itens pessoais só podem ser gerenciados por quem os criou. O administrador pode gerenciar itens públicos."},403);
   if(req.method==="PATCH"){
     const p:any=await readBody(req),title=String(p.title||"").trim(),visibility=p.visibility==="private"?"private":p.visibility==="public"?"public":"";
     if(!title)return response({error:"Informe um título para o item."},400);
