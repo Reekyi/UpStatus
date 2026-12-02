@@ -1,4 +1,4 @@
-## 3.5.9-beta.1 candidate checkpoint (2026-12-02; validation/deployment pending)
+## 3.5.9-beta.1 candidate checkpoint (2026-12-02; deployed for manual testing)
 
 ### Verified stable baseline and isolation
 - Stable manifest remains `3.5.8` with empty `preRelease`. Official Production function `upstatus` is v14 ACTIVE, backend version `3.5.8`, source hash `2b22830a565aa120b1da806b067360df3b48e9dc8ca84421bd81028fb0705373`. Do not modify it during beta.
