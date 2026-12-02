@@ -1,5 +1,25 @@
 # UpStatus | New Chat Continuity Prompt
 
+Read `AGENTS.md` and `docs/UPSTATUS_RELEASE_PROTOCOL.md` first, then inspect current GitHub and both Supabase projects before making changes.
+
+## Current task: UpStatus 3.6.1-beta.3
+
+- Candidate branch: `beta/3.6.1-beta.1-realtime-favicon-alert-2`.
+- Staging only: project `akbgmmpnnpwcwgcfrltw`, function `upstatus-361-beta1`.
+- Installer: `https://akbgmmpnnpwcwgcfrltw.supabase.co/functions/v1/upstatus-361-beta1/upstatus.user.js`.
+- Stable Production 3.6.0 remains unchanged in project `mvjqunhjxkbfcrxkjtgf`, function `upstatus`.
+- Both projects use `sa-east-1`. Earlier Production client code forced Edge Function calls to `us-west-2`, which added cross-region latency to database-heavy requests. Candidate builds now target `sa-east-1` for both environments.
+
+## Beta.3 change
+The favicon uses a 64x64 red canvas with larger white counts: 48 SVG units for `99+`, 54 for two digits, 58 for one digit. Text fills most of the icon with a dark outline; the original Sale Smartly favicon remains as a faint watermark and returns at zero unread.
+
+## Architecture
+Same GitHub source repository, with versioned branches/builds; separate Supabase Production and Staging projects/databases. Chat, users, saved repository items, profiles and Storage do not sync. This separation protects Production during beta testing. To test realistic data volumes, use a sanitized Staging snapshot, not shared Production writes.
+
+## Guardrails
+No Production deploy until manual acceptance and explicit approval. No schema changes, migrations, trigger/topic/subscription additions, data cleanup or new polling. Preserve Staging 3.5.9 comparison and Production 3.5.6 rollback. Test chat latency, unread counter readability, read acknowledgement, hidden-tab behavior, reconnect recovery and mention audio with Ricardo, Lohan and Guilherme.
+
+
 Before modifying anything, inspect GitHub and both Supabase projects live. Read `AGENTS.md` and `docs/UPSTATUS_RELEASE_PROTOCOL.md` first. Never trust stale snapshots.
 
 ## Current task: UpStatus 3.6.1-beta.2
