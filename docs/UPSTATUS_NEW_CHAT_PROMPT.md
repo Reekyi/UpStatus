@@ -1,3 +1,9 @@
+## 3.6.2-beta.1 outside-click settings close (2026-12-02)
+
+- Clicking outside the audio-device settings panel now closes it.
+- Clicks inside the panel remain interactive; clicks on either settings gear remain available to toggle the panel. Escape and the close button continue to work.
+- No call, microphone, output-device, self-monitoring or Production behavior changed.
+
 ## 3.6.2-beta.1 post-call visibility fix (2026-12-02)
 
 - Added a specific hidden-state rule for the expanded audio-settings button. The generic call-action button display rule had higher CSS specificity and could override the `hidden` class after leaving from the minimized player.

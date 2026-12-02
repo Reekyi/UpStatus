@@ -15,6 +15,7 @@
 - [x] Both call-settings buttons use the shared gear glyph at 17×17px in both themes.
 - [x] Expanded settings control remains hidden before joining and after leaving from the minimized player.
 - [x] Minimized gear button box matches the 38×38px peer controls.
+- [x] Audio-device settings close when clicking outside the panel.
 
 ## Runtime/manual checks
 - [ ] GitHub Actions validation passes.

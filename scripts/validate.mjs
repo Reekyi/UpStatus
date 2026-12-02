@@ -115,6 +115,7 @@ checkSyntax(prodUser,"dist/upstatus.user.js");
 checkSyntax(testUser,"dist/upstatus-362-beta1.user.js");
 for(const artifact of [prodUser,testUser]){
  assert(artifact.includes("function voiceDeviceSettingsEnsurePanel()"),"Audio settings panel must exist in both builds");
+ assert(artifact.includes("document.addEventListener('click',function(e){var panel=voiceDeviceSettings.panel"),"Audio settings panel must close on outside click");
  assert(artifact.includes('class="up-voice-device-settings hidden"'),"Expanded audio settings control must start hidden before joining");
  assert(artifact.includes("d.classList.toggle('hidden',!voiceRoom.active)"),"Expanded audio settings control must only show during an active call");
  assert(artifact.includes("#upstatus-root .up-voice-actions button.up-voice-device-settings.hidden{display:none!important}"),"Expanded settings control must stay hidden after leaving from the minimized player");
