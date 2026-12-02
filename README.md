@@ -6,10 +6,10 @@ For every new AI-assisted task, first read [`AGENTS.md`](AGENTS.md), then [`docs
 
 ## Current release checkpoint
 
-- Official stable: **3.5.6**, merge commit `9d915000ea59def7d25d733de3def7b7d429f4a9`; release manifest has an empty prerelease suffix.
+- Official stable: **3.5.7**, merge commit `9d915000ea59def7d25d733de3def7b7d429f4a9`; release manifest has an empty prerelease suffix.
 - Official installer: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
-- Production target: Supabase project `mvjqunhjxkbfcrxkjtgf`, Edge Function `upstatus`. The 3.5.6 source is merged to `master`; verify live deployment health and installer metadata before declaring rollout complete.
-- Accepted source beta: `3.5.6-beta.1`, retained separately as `upstatus-356-beta1` v1 ACTIVE for rollback. This beta function must not be repurposed as the official stable endpoint.
+- Production target: Supabase project `mvjqunhjxkbfcrxkjtgf`, Edge Function `upstatus`. The 3.5.7 source is merged to `master`; verify live deployment health and installer metadata before declaring rollout complete.
+- Accepted source beta: `3.5.7-beta.1`, retained separately as `upstatus-356-beta1` v1 ACTIVE for rollback. This beta function must not be repurposed as the official stable endpoint.
 - The release includes the authenticated background Worker heartbeat and resume recovery, existing wrong-account protection, 90-second presence tolerance, and the prior aggregate request ceiling of up to 12 `/api/status` calls/minute/client.
 - The dedicated repository-admin permission is independent of `implementation_admin`: only Production `public.users.id=2` (Ricardo) may have `can_manage_all_repositories=true`. Backend authorization controls private repository reads and cross-owner edit/delete; UI visibility is not the security boundary.
 - Production migration `20261201205731_add_repository_admin_permission` was applied; user records verified: Ricardo true; Lohan, Guilherme and other users false.
