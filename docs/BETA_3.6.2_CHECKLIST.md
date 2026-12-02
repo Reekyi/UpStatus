@@ -13,6 +13,8 @@
 - [x] Local microphone loopback and meter; test stops on close/leave.
 - [x] Dark and light theme styles.
 - [x] Both call-settings buttons use the shared gear glyph at 17×17px in both themes.
+- [x] Expanded settings control remains hidden before joining.
+- [x] Minimized gear button box matches the 38×38px peer controls.
 
 ## Runtime/manual checks
 - [ ] GitHub Actions validation passes.

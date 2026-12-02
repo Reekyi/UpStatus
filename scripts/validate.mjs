@@ -115,6 +115,9 @@ checkSyntax(prodUser,"dist/upstatus.user.js");
 checkSyntax(testUser,"dist/upstatus-362-beta1.user.js");
 for(const artifact of [prodUser,testUser]){
  assert(artifact.includes("function voiceDeviceSettingsEnsurePanel()"),"Audio settings panel must exist in both builds");
+ assert(artifact.includes('class="up-voice-device-settings hidden"'),"Expanded audio settings control must start hidden before joining");
+ assert(artifact.includes("d.classList.toggle('hidden',!voiceRoom.active)"),"Expanded audio settings control must only show during an active call");
+ assert(artifact.includes(".up-voice-control-bubble .up-voice-control-settings{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;flex:0 0 38px!important;box-sizing:border-box!important;padding:0!important}"),"Minimized settings button must match 38px peer controls");
  assert(artifact.includes('class="up-voice-device-settings"')&&artifact.includes('class="up-voice-control-settings"')&&artifact.includes("iconSvg('gear')")&&!artifact.includes("iconSvg('settings')"),"Both voice controls must use the same gear icon as the main settings button");
  assert(artifact.includes("up-voice-control-settings .up-icon{width:17px!important;height:17px!important}")&&artifact.includes("up-voice-device-settings .up-icon{width:17px!important;height:17px!important}"),"Expanded and minimized settings gears must render at 17px");
 

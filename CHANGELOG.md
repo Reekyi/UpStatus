@@ -1,3 +1,9 @@
+## 3.6.2-beta.1 call-control sizing follow-up (2026-12-02)
+
+- The expanded call settings button starts hidden and is shown only while the local user is actively in the voice room; it no longer appears beside the pre-call Enter button.
+- The minimized call settings button now uses the same 38×38px button box and 38px flex basis as the other minimized controls. Its gear glyph remains 17×17px.
+- No change to audio routing, microphone selection, local self-monitoring, signaling or Production.
+
 ## 2026-12-02
 
 ### 3.6.2-beta.1 (Staging candidate)
