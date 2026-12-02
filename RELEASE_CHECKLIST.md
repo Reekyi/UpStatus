@@ -1,32 +1,29 @@
-# UpStatus 3.5.2 Release Checklist
+# UpStatus 3.6.1 Official Release Checklist
 
-## Stable promotion
-- [ ] Confirm `release.json` has version `3.5.2`, empty `preRelease`, and the official `upstatus` installer URL.
-- [ ] Confirm the production workflow guard accepts only stable `3.5.2`.
-- [ ] Run `node scripts/validate.mjs`; require GitHub Actions validation to pass.
-- [ ] Confirm the production artifact uses namespace `upseller` and the existing stable local storage prefix.
-- [ ] Confirm the pinned Beta 2 test artifact remains `3.5.1-beta.2` and uses only `upstatus-351-test`.
-- [ ] Confirm existing production Beta 5 `upstatus-test` remains untouched.
-- [ ] Deploy only the official `upstatus` function via the production workflow.
-- [ ] Verify production deployment metadata, `/health`, `/api/update-info`, served userscript header and official installer URL.
-- [ ] Verify no database migration, account cleanup or Storage migration occurred.
+## Stable artifact
+- [x] Stable manifest uses version `3.6.1`, empty `preRelease`, and the official Production `upstatus` installer URL.
+- [x] Production deployment guard accepts only stable `3.6.1`.
+- [x] Validation enforces stable 3.6.1 while retaining the isolated Staging beta 3.6.1-beta.3.
+- [x] Production artifact uses namespace `upseller` and the existing stable local-storage prefix.
+- [x] Production API routes to `sa-east-1`; the generated client uses the Production publishable key and existing Production Realtime topic.
+- [x] Staging beta remains on `upstatus-361-beta1` in project `akbgmmpnnpwcwgcfrltw`.
+- [ ] GitHub Actions validation for the final release commit is green.
+- [ ] Production `upstatus` deployment is active and its version/source hash have been recorded.
+- [ ] Verify `/health`, `/api/update-info`, served userscript version, namespace, installer URL, Production topic and regional routing.
+- [ ] Confirm no database/schema, Storage, trigger/topic, user-data or log-history changes occurred.
 
-## Update compatibility
-- [ ] Confirm 3.5.2 compares newer than 3.4.7, 3.4.8 and 3.5.0.
-- [ ] Confirm a 3.5.2 installation does not offer an update to itself.
-- [ ] Keep the existing updater manifest/script consistency check.
+## Behavior retained from beta 3.6.1-beta.3
+- [x] Realtime-first chat and reconnect catch-up.
+- [x] 15-second recovery fallback only while Realtime is disconnected.
+- [x] Read acknowledgement is blocked while the tab is hidden.
+- [x] Favicon unread count is enlarged and readable at browser-tab size; source favicon restores at zero.
+- [x] Floating launcher unread halo and @mention audio are preserved.
+- [x] Existing custom-session authentication and repository privacy/authorization logic are preserved.
+- [ ] Cross-user latency, read receipts, reconnect recovery and @mention audio have been verified by live browser tests from the team. Do not infer this from endpoint or CI checks.
 
-## Behavior accepted by Ricardo in Beta 2
-- [x] Sale Smartly native status changes mirror into UpStatus.
-- [x] UpStatus status changes are confirmed by the native Sale Smartly action first.
-- [x] Agenda visibility and lunch edit permissions for Ricardo, Guilherme and Lohan.
-- [x] Daily training and weekly Aulão assignments are editable only by Ricardo.
-- [x] Aulão selection persists through the current week; next week starts a new assignment window.
-- [x] Chat, profiles and images verified against live team data by Ricardo.
-
-## Known deferred work
-- [ ] General light-theme call-control visual refinements. These are not claimed as fixed in 3.5.2.
-
-## Rollback
-- Keep the prior production function source/deployment metadata as the last-known-good target.
-- If the 3.5.2 runtime fails, stop further changes and deliberately redeploy the verified 3.5.0 source; do not change Beta 5 or Beta 2 test functions.
+## Rollback and isolation
+- [x] Preserve Production rollback `upstatus-356-beta1` (3.5.6-beta.1).
+- [x] Preserve Staging comparison `upstatus-359-beta1` (3.5.9-beta.1).
+- [x] Keep Staging `upstatus-361-beta1` (3.6.1-beta.3) separate from Production.
+- [x] No schema migration, new Realtime topic/trigger, table, data cleanup or Storage migration is required.
+- [ ] If runtime verification fails, restore the saved pre-release Production `upstatus` source/deployment rather than changing Staging or the separate rollback/comparison functions.
