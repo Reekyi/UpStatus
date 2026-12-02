@@ -2,7 +2,8 @@
 
 ## Current release: official stable 3.6.1 (2026-12-02)
 
-- Current stable target: Production project `mvjqunhjxkbfcrxkjtgf`, official function `upstatus`, region `sa-east-1`.
+- Current stable target: Production project `mvjqunhjxkbfcrxkjtgf`, official function `upstatus` v18 ACTIVE, backend `3.6.1`, source hash `6a266dd71a263914bbdefefe74a116933c00af054f225c9102e1a16ca984c20c`, region `sa-east-1`.
+- Runtime verification passed: `/health` and `/api/update-info` return `3.6.1`; the official userscript serves metadata `@version 3.6.1`, namespace `upseller` and the Production update/download URL.
 - Official installer: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
 - Staging candidate approved by Ricardo: `3.6.1-beta.3`, function `upstatus-361-beta1` in project `akbgmmpnnpwcwgcfrltw`. Keep it isolated and unchanged for comparison.
 - The stable artifact is generated from the same candidate templates but rendered with Production's function URL, publishable key, Realtime topic, `upseller` namespace, stable storage prefix and Production-side server authorization. Do not deploy the beta artifact itself.
