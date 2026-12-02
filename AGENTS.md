@@ -5,7 +5,7 @@
 2. Read `docs/UPSTATUS_NEW_CHAT_PROMPT.md` and follow its onboarding steps.
 3. Inspect live GitHub and both Supabase projects. Never rely only on this file's snapshot.
 4. Report the verified stable version, active beta/rollback versions, branches/commits, Production/Staging health, and current quota risk before implementation.
-5. Never deploy an unapproved beta to official Production `upstatus` or the stable installer. A dedicated function in the existing Production project is allowed only for Ricardo-authorized live-team interoperability; identify that shared-data behavior clearly.
+5. **Never deploy or test any beta in Production, including under a separate function slug.** All beta builds and beta data must stay in `UpStatus Staging` (`akbgmmpnnpwcwgcfrltw`). Production is reserved for the approved stable version only.
 6. Preserve Supabase Free-plan resources. Do not create projects, paid upgrades, Supabase branches, tables, migrations, Realtime topics/subscriptions or polling loops without explicit architectural need. Avoid verbose logs, broad/repeated queries, high-frequency polling and unnecessary broadcasts.
 7. Never delete Supabase-managed logs to try to reverse Log Ingestion: deleting retained history does not reverse bytes already ingested. Reduce future log generation instead. Never delete user data or historical application records without explicit authorization.
 8. Never claim a blank chat automatically loaded repository context. The user must paste the new-chat prompt.
@@ -14,11 +14,11 @@
 
 - Official stable manifest: **3.5.8**, empty `preRelease`, installer remains `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
 - Latest observed `master` commit: `3b86f4ac199a0da5c08e6ec4644cb3ef49207d69` (presence-probe timeout hardening).
-- Production project: `upstatus-normal`, ref `mvjqunhjxkbfcrxkjtgf`, region `sa-east-1`, ACTIVE_HEALTHY.
+- Production project: `upstatus-normal`, ref `mvjqunhjxkbfcrxkjtgf`, region `sa-east-1`, ACTIVE_HEALTHY. It is stable-only; never deploy a beta here.
 - Official Production function: `upstatus` v14 ACTIVE, source hash `2b22830a565aa120b1da806b067360df3b48e9dc8ca84421bd81028fb0705373`, embedded backend version **3.5.8**.
 - Accepted rollback reference: Production `upstatus-356-beta1` v1 ACTIVE, version **3.5.6-beta.1**, hash `820fc148ffbf123ba9bbd254f4e54ab67e0dfcb7cf59dfe949b7d9cb7f55f2ac`. Do not delete or overwrite.
-- Current candidate: `3.5.9-beta.1`, branch `beta/3.5.9-beta.1-realtime-first-chat-log-budget`, PR #205 Draft. Dedicated runtime slug `upstatus-359-beta1` is deployed and ACTIVE v1 in Production; deployment SHA `7074ddd978990550ea2c919f79db98e385f8017205388e3a4fdd32ec970de663`. Runtime `/health` and `/api/update-info` return `3.5.9-beta.1`. GitHub Actions validation passed for the beta code; the latest branch validation run #2625 also completed successfully after documentation-only updates. Supabase Preview was skipped. Manual multi-user browser acceptance remains pending. The beta shares the existing Production database, Storage and Realtime topic so Ricardo, Lohan and Guilherme can test together. Keep official `upstatus` and stable manifest untouched. The separate Staging project remains unmodified.
-- Staging project: `UpStatus Staging`, ref `akbgmmpnnpwcwgcfrltw`, region `sa-east-1`, ACTIVE_HEALTHY. No Staging changes are part of this candidate.
+- Current candidate: `3.5.9-beta.1`, branch `beta/3.5.9-beta.1-realtime-first-chat-log-budget`, PR #205 Draft. It is being routed to Staging only: project `akbgmmpnnpwcwgcfrltw`, function `upstatus-359-beta1`, topic `upstatus-screen-share-staging-live-v1`, and Staging publishable key. The Staging database already has the chat tables and an existing messages trigger broadcasting `db_change` to that topic. CI must pass again after the Staging-only routing changes before deploying. Manual multi-user browser acceptance remains pending. Production stable `upstatus` is unchanged. A mistaken Production beta deployment was replaced by an inert HTTP 410 stub; do not use that Production slug. Verify the stub before any further task.
+- Staging project: `UpStatus Staging`, ref `akbgmmpnnpwcwgcfrltw`, region `sa-east-1`, ACTIVE_HEALTHY. This is the only approved beta target for 3.5.9.
 
 ## Current quota risk (dashboard snapshot, 2026-12-02)
 
