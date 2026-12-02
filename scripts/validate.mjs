@@ -215,7 +215,7 @@ assert(testFn.includes("async function contextName(req:Request)")&&testFn.includ
 assert(testFn.includes("if(!name||![\"Ricardo\",\"Lohan\",\"Guilherme\"].includes(name))return null;"),"TEST session context must reject non-allowlisted accounts");
 assert(testFn.includes('.in("name",["Ricardo","Lohan","Guilherme"])'),"TEST status and health payloads must expose only the active team");
 assert(testFn.includes('filter((m:any)=>["Ricardo","Lohan","Guilherme","Sistema"].includes(String(m.user_name)))'),"TEST chat history must exclude removed identities");
-assert(testUser.includes("var CLOUD_SERVER='https://"+stagingProject+".supabase.co/functions/v1/upstatus-359-beta1';"),"3.5.9-beta.1 API must use the isolated Staging function");
+assert(testUser.includes("var CLOUD_SERVER='https://"+stagingProject+".supabase.co/functions/v1/"+betaFunction+"';"),"3.6.1-beta.1 API must use the isolated Staging function");
 assert(testUser.includes("raw.githubusercontent.com/Reekyi/UpStatus/beta/3.6.1-beta.1-realtime-favicon-alert-2/release-beta.json"),"3.5.9-beta.1 updater must read its own branch manifest");
 assert(testUser.includes('var remotePreRelease=String(manifest.preRelease||\'\').trim();'),"updater must compare full prerelease versions");
 
