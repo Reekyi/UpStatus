@@ -1,5 +1,32 @@
 # UpStatus | New Chat Continuity Prompt
 
+Before modifying anything, inspect GitHub and both Supabase projects live. Read `AGENTS.md` and `docs/UPSTATUS_RELEASE_PROTOCOL.md` first. Never trust stale snapshots.
+
+## Current task: UpStatus 3.6.1-beta.2
+
+- Candidate branch: `beta/3.6.1-beta.1-realtime-favicon-alert-2`.
+- Deploy only to Staging project `akbgmmpnnpwcwgcfrltw`, function `upstatus-361-beta1`.
+- Installer: `https://akbgmmpnnpwcwgcfrltw.supabase.co/functions/v1/upstatus-361-beta1/upstatus.user.js`.
+- Stable Production 3.6.0 remains unchanged in project `mvjqunhjxkbfcrxkjtgf`, function `upstatus`.
+- Both Supabase projects use region `sa-east-1`. Production userscript previously forced all official API calls to `us-west-2`; beta.2 fixes the candidate production build and Staging build to use the database's own region, `sa-east-1`.
+
+## Changes in beta.2
+
+- Larger high-contrast favicon counter, sized for a 16px browser tab; the original Sale Smartly favicon remains as a subtle watermark and restores at zero unread.
+- Database-co-located Edge Function routing for both Production and Staging: `forceFunctionRegion=sa-east-1`.
+- Preserve Realtime-first chat, existing broadcast topics, current mention audio, hidden-tab read guard, message deduplication and auth/privacy behavior.
+- Production regional code is only a candidate source change; do not deploy Production without explicit stable approval.
+
+## Separation and safety
+
+- GitHub source is one repository with branches, but Supabase Production and Staging are separate projects/databases. Users, chat messages, repository rows, profiles and Storage objects do not sync between projects.
+- Do not point the beta at Production data or share the production chat topic while testing writes. Use a deliberate, sanitized data mirror if representative Staging data is needed.
+- No schema changes, migrations, triggers, additional Realtime subscriptions or polling loops.
+- Preserve Staging 3.5.9 and Production 3.5.6 rollback functions.
+- Manual tests by Ricardo, Lohan and Guilherme are required for chat latency, multi-user delivery, notifications, read acknowledgements, reconnect recovery and @mention audio.
+
+
+
 Before modifying anything, inspect GitHub and both Supabase projects live. Read `AGENTS.md` and `docs/UPSTATUS_RELEASE_PROTOCOL.md` first. Never trust stale snapshots or assume files from earlier chats are loaded automatically.
 
 ## Current task: UpStatus 3.6.1-beta.1
