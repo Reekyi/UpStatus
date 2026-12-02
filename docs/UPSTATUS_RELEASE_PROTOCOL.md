@@ -1,3 +1,16 @@
+## 3.6.1 official stable promotion (2026-12-02; Ricardo-approved)
+
+- Ricardo explicitly approved promotion of the tested Staging candidate 3.6.1-beta.3 to official stable 3.6.1.
+- Stable manifest: `release.json` must have version `3.6.1`, empty `preRelease`, and the official Production installer URL on `upstatus`.
+- The stable Production artifact is built from the same source templates as the accepted beta but rendered with Production project keys, stable namespace/storage prefix, Production function slug, Production Realtime topic and server-side Production repository-admin identity. Never deploy the Staging beta artifact itself to Production.
+- Production and Staging both run in `sa-east-1`; API calls in both generated clients are pinned to that database region. The old Production-only Oregon override is removed.
+- Favicon unread count uses the beta.3 64x64 canvas and enlarged 48/54/58 text sizes. The original Sale Smartly favicon remains as a subtle watermark and returns at zero unread. The floating button retains its red unread halo.
+- Preserve the Realtime-first chat, @mention sound, hidden-tab read guard, message de-duplication, reconnect catch-up, and the 15-second recovery fallback only while Realtime is disconnected.
+- Do not alter Production or Staging tables, RLS, triggers, topics, subscriptions, Storage, user data or historical messages. Do not synchronize Production data into Staging.
+- Keep Staging `upstatus-361-beta1` (3.6.1-beta.3), Staging comparison `upstatus-359-beta1` (3.5.9-beta.1), and Production rollback `upstatus-356-beta1` (3.5.6-beta.1) untouched.
+- After deployment, record the official function deployment version/source hash and verify `/health`, `/api/update-info`, served userscript metadata, Production region routing, Realtime topic, namespace and installer URL. Do not describe the cross-user browser tests as complete unless they were actually run by the team.
+- Last supplied Production Log Ingestion snapshot was 1.52 GB / 1 GB (152%) on 2026-12-02. Historical usage is not current telemetry; do not delete logs or data and do not claim the quota recovered without a fresh dashboard reading.
+
 ## 3.6.1-beta.3 development and Staging release (2026-12-02)
 
 - Branch: `beta/3.6.1-beta.1-realtime-favicon-alert-2`; candidate `3.6.1-beta.3`; Staging project `akbgmmpnnpwcwgcfrltw`, function `upstatus-361-beta1` only.
