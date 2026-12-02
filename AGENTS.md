@@ -1,8 +1,9 @@
 ## Live verified checkpoint (2026-12-02; UpStatus 3.6.1 stable promotion)
 
 - Ricardo explicitly approved promotion of the Staging candidate 3.6.1-beta.3 to the official stable **3.6.1** release.
-- Stable manifest on the release branch: version `3.6.1`, empty `preRelease`, installer `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
-- Production project: `mvjqunhjxkbfcrxkjtgf`, region `sa-east-1`, ACTIVE_HEALTHY. Official function `upstatus` was v17 before the 3.6.1 deployment.
+- Stable manifest on `master`: version `3.6.1`, empty `preRelease`, installer `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
+- Production project: `mvjqunhjxkbfcrxkjtgf`, region `sa-east-1`, ACTIVE_HEALTHY. Official `upstatus` function is now v18 ACTIVE, embedded backend version `3.6.1`, source hash `6a266dd71a263914bbdefefe74a116933c00af054f225c9102e1a16ca984c20c`. Previous Production deployment was v17, hash `e35794aff5a8a042393e84b79b5666aafb4ba93e2c8eae4a28528e3d7da998ed`.
+- Runtime smoke checks passed on 2026-12-02: `/health` returned `3.6.1`; `/api/update-info` returned version `3.6.1`; official `/upstatus.user.js` served metadata `@version 3.6.1`, namespace `upseller` and the Production installer/update URL. Embedded userscript confirms the Production Realtime topic and `sa-east-1` routing.
 - Staging candidate stays isolated: `akbgmmpnnpwcwgcfrltw`, function `upstatus-361-beta1`, ACTIVE v4, version `3.6.1-beta.3`, source hash `328ce902b69ddea34b0bd9066303f0ae9f6112ffad799171fa271fceb6ed9c9a`.
 - Production and Staging both use `sa-east-1`. The new stable artifact routes Production Edge Function requests to the database region and subscribes to the existing Production chat topic `upstatus-live-6f5e7b31-3f8c-4d8f-ae5a-91c7b2d6e4f0`. Do not change the database trigger or create another topic.
 - Candidate changes: readable 64x64 favicon counter, retained source icon watermark, red unread halo, hidden-tab read guard, existing @mention audio, Realtime-first chat and disconnect-only recovery.
