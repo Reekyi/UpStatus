@@ -15,14 +15,14 @@ const stableVersion=preRelease?"3.5.0":baseVersion;
 const liveProject="mvjqunhjxkbfcrxkjtgf";
 const stagingProject="akbgmmpnnpwcwgcfrltw";
 const betaFunction="upstatus-359-beta1";
-assert(baseVersion==="3.5.8"&&preRelease===""&&stableVersion==="3.5.8","Stable release manifest must remain 3.5.8 without a prerelease suffix");
+assert(baseVersion==="3.6.0"&&preRelease===""&&stableVersion==="3.6.0","Stable release manifest must be 3.6.0 without a prerelease suffix");
 assert(release.scriptUrl==="https://"+liveProject+".supabase.co/functions/v1/upstatus/upstatus.user.js","Stable manifest must point to the official production installer");
 
 const betaRelease=JSON.parse(fs.readFileSync(path.join(ROOT,"release-beta.json"),"utf8"));
 assert(betaRelease.scriptUrl==="https://"+stagingProject+".supabase.co/functions/v1/"+betaFunction+"/upstatus.user.js","Beta 3.5.9-beta.1 must use a dedicated Staging function, never a Production function");
 
 const productionWorkflow=fs.readFileSync(path.join(ROOT,".github/workflows/deploy-production.yml"),"utf8");
-assert(productionWorkflow.includes("r.version !== '3.5.8'")&&!productionWorkflow.includes("r.version !== '3.5.3'"),"Production workflow guard must allow only the approved stable 3.5.8 release");
+assert(productionWorkflow.includes("r.version !== '3.6.0'")&&!productionWorkflow.includes("r.version !== '3.5.3'"),"Production workflow guard must allow only the approved stable 3.6.0 release");
 
 const prodFn=fs.readFileSync(path.join(ROOT,"dist/upstatus.function.ts"),"utf8");
 const testFn=fs.readFileSync(path.join(ROOT,"dist/upstatus-359-beta1.function.ts"),"utf8");
@@ -36,7 +36,7 @@ function assert(ok,msg){if(!ok)throw new Error("VALIDATION FAILED: "+msg);}
 function headerValue(text,name){const m=text.match(new RegExp("^// @"+name+"\\s+(.+)$","m"));return m?m[1].trim():"";}
 function decodeHex(code){const m=code.match(/const USERSCRIPT_HEX = "([0-9a-f]+)";/i);assert(m,"USERSCRIPT_HEX missing");return Buffer.from(m[1],"hex").toString("utf8");}
 function checkSyntax(text,label){new vm.Script(text,{filename:label});}
-assert(headerValue(prodUser,"version")===stableVersion,"production userscript must match the approved 3.5.6 stable release");
+assert(headerValue(prodUser,"version")===stableVersion,"production userscript must match the approved 3.6.0 stable release");
 const updaterStart=prodUser.indexOf("function versionParts(v){");
 const updaterEnd=prodUser.indexOf("var updatePromptShown",updaterStart);
 assert(updaterStart>=0&&updaterEnd>updaterStart,"Updater version comparison helper must exist in the stable artifact");
@@ -44,7 +44,7 @@ const updaterHelpers=prodUser.slice(updaterStart,updaterEnd);
 const stableVersionCompare=new Function(updaterHelpers+";return compareVersions;")();
 assert(stableVersionCompare(stableVersion,"3.4.7")>0,"UpStatus 3.5.6 must be offered to installations starting at 3.4.7");
 assert(stableVersionCompare(stableVersion,"3.4.8")>0&&stableVersionCompare(stableVersion,"3.5.2")>0&&stableVersionCompare(stableVersion,"3.5.3")>0,"UpStatus 3.5.6 must remain newer than supported 3.4.7+ baselines and the previous stable 3.5.3");
-assert(stableVersionCompare(stableVersion,"3.5.8")===0,"The updater must not prompt an already updated 3.5.8 installation");
+assert(stableVersionCompare(stableVersion,"3.5.9")>0&&stableVersionCompare(stableVersion,"3.5.8")>0,"The updater must offer 3.6.0 to existing 3.5.9 and 3.5.8 installations");
 assert(headerValue(testUser,"version")===testVersion,"test userscript version mismatch");
 assert(prodUser.includes("var CLOUD_SERVER='https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus'"),"stable API requests must target the official upstatus function, not the screen-share function");
 assert(headerValue(prodUser,"namespace")==="upseller","production namespace mismatch");
@@ -65,6 +65,8 @@ for(const artifact of [prodUser,testUser]){
 
 assert(!testUser.includes("/functions/v1/upstatus/upstatus.user.js"),"test userscript contains production updateURL");
 assert(prodUser.includes("var key='upstatus_screen_share_beta8_';"),"production storage prefix mismatch");
+assert(prodUser.includes("var UP_REALTIME_TOPIC='upstatus-live-6f5e7b31-3f8c-4d8f-ae5a-91c7b2d6e4f0';"),"Production Realtime must subscribe to the exact topic used by the existing messages trigger");
+assert(!prodUser.includes("upstatus-screen-share-live-3-1-1-beta10"),"Production must not retain the stale screen-share topic for team chat");
 assert(testUser.includes("var key='upstatus_359_beta1_';"),"Beta 3.5.9-beta.1 local storage prefix mismatch");
 assert(testUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-staging-live-v1';"),"3.5.9-beta.1 Realtime must subscribe to the Staging messages trigger topic");
 assert(testUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-staging-live-v1';"),"3.5.9-beta.1 Realtime must subscribe to the Staging messages trigger topic");
@@ -78,7 +80,15 @@ assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-staging
 assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-staging-3-5-9-beta1-ringtone-stop-v1';"),"3.5.9-beta.1 ringtone coordination must be isolated to Staging");
 assert(testUser.includes("var upRingtoneStorageKey='upstatus_staging_359_beta1_ringtone_stop_bus';"),"3.5.9-beta.1 ringtone storage must be isolated to Staging");
 assert(testUser.includes("var upRingtoneStorageKey='upstatus_staging_359_beta1_ringtone_stop_bus';"),"3.5.9-beta.1 ringtone storage must be isolated to Staging");
-assert(prodFn.includes('const VERSION = "'+stableVersion+'";'),"production backend must serve official 3.5.8");
+assert(prodFn.includes('const VERSION = "'+stableVersion+'";'),"production backend must serve official 3.6.0");
+const repositoryStart=serverTemplate.indexOf("async function repositoryRoute(");
+const repositoryEnd=serverTemplate.indexOf("\\nfunction repositoryFallbackLinkTitle",repositoryStart);
+assert(repositoryStart>=0&&repositoryEnd>repositoryStart,"repository route must be available for privacy regression checks");
+const repositorySource=serverTemplate.slice(repositoryStart,repositoryEnd);
+assert(repositorySource.includes('query=query.eq("visibility","private").eq("created_by",name);'),"personal view must always be restricted to the authenticated creator, including for repository admins");
+assert(repositorySource.includes('query=query.or("visibility.eq.public,created_by.eq."+name);'),"all/links views must show public entries and only the current user's private entries");
+assert(repositorySource.includes('select("id,kind,created_by,visibility")'),"repository write authorization must inspect item visibility");
+assert(repositorySource.includes('isRepositoryAdmin&&existing.visibility==="public"'),"Ricardo may manage other users' public entries without seeing or managing their personal entries");
 assert(prodFn.includes("const PRESENCE_TTL_MS = 35_000;"),"presence must expire promptly after three missed heartbeat intervals");
 assert(prodFn.includes("Usuário inativo: computador desligado ou Sale Smartly fechado.")&&prodFn.includes("client_seen_at"),"server must reject remote queue changes for inactive members");
 assert(!prodFn.includes('await db.from("users").update(presenceUpdate).eq("name",name);\\n    const {data,error}=await db.from("users").select("name,status,reason,updated_at,sync,client_version,client_seen_at")'),"ordinary status polling must not renew presence");
