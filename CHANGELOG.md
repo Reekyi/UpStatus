@@ -1,3 +1,12 @@
+## 3.5.7 (2026-12-02, official stable release)
+
+- Fixes repository noise: automatic link saving now runs only for links contained in a successfully persisted message in the UpStatus internal team chat.
+- Removes automatic link capture from native Sale Smartly customer-chat composers, including Enter and send-button interception.
+- Adds backend verification that the message ID belongs to the authenticated sender and is a text message; every submitted URL must also appear in that persisted message.
+- Preserves public shared-link behavior for internal team-chat links, URL deduplication, title fallback, and the existing repository UI.
+- No database migration, new table, polling loop, Realtime subscription, or Supabase project required.
+- Stable 3.5.6 remains the rollback baseline; the accepted 3.5.6-beta.1 function remains preserved.
+
 ## 3.5.6 (2026-12-01, official stable release)
 
 - Promotes the manually accepted 3.5.6-beta.1 background-session recovery into the official stable installer and Production Edge Function `upstatus`.
