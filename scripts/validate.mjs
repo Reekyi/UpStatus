@@ -101,6 +101,7 @@ assert(prodFn.includes('const marker="/upstatus";'),"production path marker mism
 assert(testFn.includes('const marker="/upstatus-361-beta1";'),"3.6.1-beta.1 backend path marker mismatch");
 assert(testUser.includes("updateFaviconNotification(unreadNow)")&&!testUser.includes("updateFaviconNotification(0);"),"3.6.1 must pass the shared unread count to the real favicon renderer");
 assert(testUser.includes("99+")&&testUser.includes("var faviconState={link:null,originalHref:'',originalData:'',blinkTimer:null,on:false,count:0,pulse:false};"),"3.6.1 favicon must preserve the source icon and clamp large counters");
+assert(testUser.includes('width="17.5"')&&testUser.includes("label.length>=3?7.6"),"favicon counter must stay legible in a compact browser tab");
 assert(testUser.includes("has-unread-notification")&&testUser.includes("upStatus361UnreadGlow")&&testUser.includes("radial-gradient(circle"),"3.6.1 floating button must use a subtle animated red halo behind its original icon");
 assert(testUser.includes("document.hidden||document.visibilityState==='hidden'")&&testUser.includes("markVisibleChatRead();"),"3.6.1 must not mark messages as read while the browser tab is hidden");
 assert(testUser.includes("playMentionAlert()"),"Existing @mention sound behavior must remain present");
