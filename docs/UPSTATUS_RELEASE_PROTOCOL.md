@@ -1,3 +1,12 @@
+## 3.6.1-beta.3 development and Staging release (2026-12-02)
+
+- Branch: `beta/3.6.1-beta.1-realtime-favicon-alert-2`; candidate `3.6.1-beta.3`; Staging project `akbgmmpnnpwcwgcfrltw`, function `upstatus-361-beta1` only.
+- Both Supabase projects are in `sa-east-1`. Beta.2's regional change removes the Production-only `us-west-2` override and routes both builds to the database region. Production 3.6.0 has not been redeployed.
+- Beta.3 increases favicon count text to 48/54/58 SVG units for 3/2/1 characters, fills the 64x64 source canvas, and retains the original favicon as a subtle watermark.
+- Preserve the current Realtime-first chat, existing Staging topic and mention sound; do not add triggers, topics, subscriptions, polling, migrations or tables.
+- Production and Staging database/chat/repository/Storage data are intentionally independent. Do not point beta writes at Production to make them appear unified.
+- Manual multi-user latency, favicon, read acknowledgement, hidden-tab, reconnect and @mention tests remain required before any stable promotion.
+
 ## 3.6.1-beta.2 development and Staging release (2026-12-02)
 
 - Candidate branch: `beta/3.6.1-beta.1-realtime-favicon-alert-2`; candidate version `3.6.1-beta.2`; deploy only to Staging project `akbgmmpnnpwcwgcfrltw`, function `upstatus-361-beta1`.
