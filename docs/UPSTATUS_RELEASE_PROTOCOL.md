@@ -1,3 +1,25 @@
+## 3.6.0 official stable correction (2026-12-02; user-authorized rollout)
+
+### Verified Production defect and exact correction
+- Ricardo requested the official 3.6.0 release with two outcomes: restore the near-instant Realtime-first team chat demonstrated by 3.5.9-beta.1, and prevent Lohan's private/personal repository entries from appearing to Ricardo.
+- Before this rollout, Production `upstatus` was v16 ACTIVE and returned backend/userscript version 3.5.9. The generated Production userscript subscribed to `upstatus-screen-share-live-3-1-1-beta10`.
+- Read-only inspection of the actual Production `public.messages` trigger confirmed that `upstatus_messages_broadcast` publishes `db_change` to `upstatus-live-6f5e7b31-3f8c-4d8f-ae5a-91c7b2d6e4f0`. The mismatched channel name is the root cause of missed instant delivery. Do not change the database trigger, create a new topic, or create another subscription. The build must render this exact existing Production topic into the stable userscript.
+- Preserve PR #205's accepted chat implementation: database-triggered `db_change` events, direct in-memory message updates, no unconditional 3-second chat poll, 15-second recovery only while Realtime is disconnected, catch-up on reconnect/focus, optimistic send deduplication, and 1,000 persisted-message cache bound.
+ 
+### Private repository visibility correction
+- The previous `repositoryRoute` GET logic omitted `created_by` filtering for users with `canManageAllRepositories`, causing all private rows to appear to Ricardo in the All and Personal tabs.
+- In All/Links, every user (including Ricardo) receives public items plus that user's own private items. In Personal, every user receives only private items created by that user.
+- Ricardo's elevated repository permission continues to support editing/deleting other users' public/shared entries. It does not grant visibility or write access to another user's private entries. The server checks `visibility` as well as creator/admin identity for PATCH/DELETE.
+- No migration or data correction is needed. Existing private rows remain private; no records are modified.
+
+### Release guardrails
+- Official manifest version: `3.6.0`, empty `preRelease`, installer remains on Production `upstatus`.
+- Keep the Staging comparison function `upstatus-359-beta1` (3.5.9-beta.1) isolated and unchanged. The Production stable release is not a beta deployment.
+- Keep Production `upstatus-356-beta1` as the accepted 3.5.6-beta.1 rollback reference.
+- Validate generated userscript/backend version, Production topic, private repository filters, syntax, and the Staging build before stable promotion.
+- After deployment verify `/health`, `/api/update-info`, and served userscript metadata; confirm the runtime's Production topic is correct. Cross-user chat latency still requires live browser verification by Ricardo/Lohan/Guilherme; don't claim a full real-time acceptance test from endpoint smoke checks alone.
+- Last supplied Production quota snapshot on 2026-12-02 showed Log Ingestion 1.52 GB / 1 GB (152%). The snapshot is not a fresh live meter. Reducing future chat and remote-status polling can reduce subsequent ingestion, but it does not reverse already-metered usage. Never delete logs or application data to try to change the meter.
+
 ## 3.5.9-beta.1 candidate checkpoint (2026-12-02; deployed to Staging for manual acceptance)
 
 ### Verified stable baseline and isolation

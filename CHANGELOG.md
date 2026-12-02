@@ -1,5 +1,14 @@
 ## 2026-12-02
 
+### 3.6.0 (official release)
+
+- Restores instant team-chat delivery by subscribing the Production userscript to the exact Realtime broadcast topic used by the existing `public.messages` trigger.
+- Keeps the Realtime-first delivery behavior from the tested 3.5.9-beta.1 implementation: committed message broadcasts, reconnect catch-up, 15-second fallback only while disconnected, optimistic-send deduplication and bounded local chat cache.
+- Fixes saved-repository privacy: private/personal items are returned only to their creator in every tab and for every role. Ricardo's repository-admin permission continues to allow cross-owner editing/deletion of public items, but no longer exposes another user's private entries.
+- No database migration, new Realtime topic, trigger, table, project, or destructive data operation is required.
+- Stable installer remains on the official `upstatus` function.
+
+
 ### 3.5.9-beta.1 (candidate; validation pending)
 
 - Reworks incoming team-chat delivery around the existing database-triggered Supabase Realtime `db_change` event.

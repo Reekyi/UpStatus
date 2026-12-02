@@ -10,40 +10,18 @@
 7. Never delete Supabase-managed logs to try to reverse Log Ingestion: deleting retained history does not reverse bytes already ingested. Reduce future log generation instead. Never delete user data or historical application records without explicit authorization.
 8. Never claim a blank chat automatically loaded repository context. The user must paste the new-chat prompt.
 
-## Live verified checkpoint (2026-12-02)
+## Live verified checkpoint (2026-12-02; 3.6.0 rollout in progress)
 
-- Official stable manifest: **3.5.8**, empty `preRelease`, installer remains `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
-- Latest observed `master` commit: `3b86f4ac199a0da5c08e6ec4644cb3ef49207d69` (presence-probe timeout hardening).
-- Production project: `upstatus-normal`, ref `mvjqunhjxkbfcrxkjtgf`, region `sa-east-1`, ACTIVE_HEALTHY. It is stable-only; never deploy a beta here.
-- Official Production function: `upstatus` v14 ACTIVE, source hash `2b22830a565aa120b1da806b067360df3b48e9dc8ca84421bd81028fb0705373`, embedded backend version **3.5.8**.
-- Accepted rollback reference: Production `upstatus-356-beta1` v1 ACTIVE, version **3.5.6-beta.1**, hash `820fc148ffbf123ba9bbd254f4e54ab67e0dfcb7cf59dfe949b7d9cb7f55f2ac`. Do not delete or overwrite.
-- Current candidate: `3.5.9-beta.1`, branch `beta/3.5.9-beta.1-realtime-first-chat-log-budget`, PR #205 Draft. It is being routed to Staging only: project `akbgmmpnnpwcwgcfrltw`, function `upstatus-359-beta1`, topic `upstatus-screen-share-staging-live-v1`, and Staging publishable key. The Staging database already has the chat tables and an existing messages trigger broadcasting `db_change` to that topic. Latest PR head `32d0b8c5880e9eae9c0edaabaa0520ec3ce11f03` passed GitHub Actions run #2677 (`validate`, success). Staging function `upstatus-359-beta1` is ACTIVE v2, SHA `91041bb9795d71f347d87fc290494440ca02014ca2c59dc379359b5359a203da`; `/health`, `/api/update-info` and served userscript metadata are verified for the Staging URL, key and topic. Staging Ricardo has a configured password; Staging Lohan/Guilherme accounts still need first-time password setup. Manual browser acceptance remains pending. Production stable `upstatus` is unchanged. The mistaken Production beta slug `upstatus-359-beta1` remains as an inert HTTP 410 stub (v2, SHA `fb08fe2988f5b29b9faa1c4c2247cdc94167a87fca54770b00dd7cc92995a7e5`); never install or use it.
-- Staging project: `UpStatus Staging`, ref `akbgmmpnnpwcwgcfrltw`, region `sa-east-1`, ACTIVE_HEALTHY. This is the only approved beta target for 3.5.9.
-
-## Current quota risk (dashboard snapshot, 2026-12-02)
-
-The user-provided Production dashboard showed the current billing cycle:
-- Log Ingestion: **1.52 GB / 1 GB (152%)**.
-- Egress: 2.57 GB / 5 GB.
-- Database: 45 MB / 500 MB.
-- File Storage: 0 / 1 GB.
-- Log Query: 1.62 GB / 100 GB.
-- Monthly active users: 0 / 50,000.
-
-Read-only Production log queries for the preceding 24 hours found about 291,700 log records. The largest repeated PostgREST route counts were `upstatus_typing` GET 30,049; `upstatus_profiles` GET 29,774; `messages` GET 29,750 plus HEAD 29,595; `chat_reads` GET 29,734; `upstatus_state` GET 20,225; `users` PATCH 18,467 and GET 17,190. Function-edge logs included about 31,749 `/api/chat?fast=1` calls and 16,137 `/api/remote-status` calls. These were 24-hour request/log counts, not the monthly GB meter.
-
-The old client called `loadChat()` every 3 seconds even while connected to Realtime. Each fast chat request also caused repeated messages, profiles, typing, read-state and unread-count queries. This correlated exactly with the high-volume route records. The database already has `upstatus_messages_broadcast`, which sends `db_change` over the existing Realtime topic after message writes. Prefer this existing delivery path; do not create another topic, DB trigger or table.
-
-The 3.5.9 beta changes chat to Realtime-first:
-- Realtime message inserts/edits/deletes update the UI directly.
-- Reconnect performs a catch-up fetch and checks queued remote commands.
-- Chat and remote-status polling run only as a 15-second safety fallback when Realtime is disconnected; visibility/focus also performs recovery.
-- Typing uses the same existing Realtime topic, retaining a low-frequency DB reconciliation for compatibility with older clients.
-- In-memory chat cache retains the newest 1,000 persisted messages plus pending/optimistic local messages.
-- The redundant post-insert `chat_fast` broadcast is removed because the database trigger already publishes the committed row.
-- Existing status/heartbeat cadence, auth, permissions, chat history, attachments and unread recovery must remain intact.
-
-The dashboard meter is scoped to the current billing cycle. Do not imply that manually deleting old logs will reduce already-metered ingestion; only prevent future log generation. Re-check the dashboard after the beta has been used under normal load. Do not claim the new monthly total is within quota until observed.
+- Current Production stable before this release: **3.5.9**, empty `preRelease`; official installer remains `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
+- Production project: `upstatus-normal`, ref `mvjqunhjxkbfcrxkjtgf`, region `sa-east-1`, ACTIVE_HEALTHY.
+- Production official function `upstatus`: v16 ACTIVE, embedded backend version **3.5.9**, source hash `e526e81a7e4f71052a79ad158f903f237c84cccef79b5f60a0043043b9fb08dd`.
+- Production `public.messages` trigger `upstatus_messages_broadcast` is confirmed to emit `db_change` on topic `upstatus-live-6f5e7b31-3f8c-4d8f-ae5a-91c7b2d6e4f0`. The 3.5.9 Production userscript incorrectly subscribed to `upstatus-screen-share-live-3-1-1-beta10`; this mismatch explains why Realtime delivery was not instant. Do not alter the database trigger/topic. 3.6.0 corrects the generated Production userscript to subscribe to the existing topic.
+- Current candidate branch: `release/3.6.0-realtime-and-private-repository-fix`; release manifest set to **3.6.0**. User explicitly requested the official 3.6.0 release in this conversation.
+- The accepted Realtime-first implementation from PR #205 is merged to master. Staging comparison remains `upstatus-359-beta1` in project `akbgmmpnnpwcwgcfrltw`, ACTIVE v2, hash `91041bb9795d71f347d87fc290494440ca02014ca2c59dc379359b5359a203da`, version **3.5.9-beta.1**, isolated topic `upstatus-screen-share-staging-live-v1`. Preserve it; do not deploy any beta to Production.
+- Accepted rollback function `upstatus-356-beta1`: Production v1 ACTIVE, version **3.5.6-beta.1**, hash `820fc148ffbf123ba9bbd254f4e54ab67e0dfcb7cf59dfe949b7d9cb7f55f2ac`. Preserve it.
+- The 3.5.9 private-repository visibility defect was caused by the admin GET query skipping creator filtering for private rows. 3.6.0 must return public items plus the current user's own private items in the All/Links views, and only the current user's private items in Personal. Ricardo may still manage other users' public items; private items remain creator-only, including against the repository-admin permission.
+- No schema migration, table rebuild, data deletion, Storage cleanup, log deletion, additional Realtime topic/trigger, project, or polling loop is required.
+- Quota risk: last supplied Production dashboard snapshot (2026-12-02) showed Log Ingestion **1.52 GB / 1 GB (152%)**, Egress 2.57 / 5 GB, Database 45 / 500 MB, Storage 0 / 1 GB, Log Query 1.62 / 100 GB. These are not a fresh live meter. Never claim the meter is back within quota without rechecking the dashboard.
 
 ## Security and persistent project rules
 

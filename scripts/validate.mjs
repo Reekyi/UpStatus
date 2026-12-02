@@ -15,15 +15,16 @@ const stableVersion=preRelease?"3.5.0":baseVersion;
 const liveProject="mvjqunhjxkbfcrxkjtgf";
 const stagingProject="akbgmmpnnpwcwgcfrltw";
 const betaFunction="upstatus-359-beta1";
-assert(baseVersion==="3.5.8"&&preRelease===""&&stableVersion==="3.5.8","Stable release manifest must remain 3.5.8 without a prerelease suffix");
+assert(baseVersion==="3.6.0"&&preRelease===""&&stableVersion==="3.6.0","Stable release manifest must be 3.6.0 without a prerelease suffix");
 assert(release.scriptUrl==="https://"+liveProject+".supabase.co/functions/v1/upstatus/upstatus.user.js","Stable manifest must point to the official production installer");
 
 const betaRelease=JSON.parse(fs.readFileSync(path.join(ROOT,"release-beta.json"),"utf8"));
 assert(betaRelease.scriptUrl==="https://"+stagingProject+".supabase.co/functions/v1/"+betaFunction+"/upstatus.user.js","Beta 3.5.9-beta.1 must use a dedicated Staging function, never a Production function");
 
 const productionWorkflow=fs.readFileSync(path.join(ROOT,".github/workflows/deploy-production.yml"),"utf8");
-assert(productionWorkflow.includes("r.version !== '3.5.8'")&&!productionWorkflow.includes("r.version !== '3.5.3'"),"Production workflow guard must allow only the approved stable 3.5.8 release");
+assert(productionWorkflow.includes("r.version !== '3.6.0'")&&!productionWorkflow.includes("r.version !== '3.5.3'"),"Production workflow guard must allow only the approved stable 3.6.0 release");
 
+const serverTemplate=fs.readFileSync(path.join(ROOT,"src/server/index.template.ts"),"utf8");
 const prodFn=fs.readFileSync(path.join(ROOT,"dist/upstatus.function.ts"),"utf8");
 const testFn=fs.readFileSync(path.join(ROOT,"dist/upstatus-359-beta1.function.ts"),"utf8");
 const prodUser=fs.readFileSync(path.join(ROOT,"dist/upstatus.user.js"),"utf8");
@@ -36,7 +37,7 @@ function assert(ok,msg){if(!ok)throw new Error("VALIDATION FAILED: "+msg);}
 function headerValue(text,name){const m=text.match(new RegExp("^// @"+name+"\\s+(.+)$","m"));return m?m[1].trim():"";}
 function decodeHex(code){const m=code.match(/const USERSCRIPT_HEX = "([0-9a-f]+)";/i);assert(m,"USERSCRIPT_HEX missing");return Buffer.from(m[1],"hex").toString("utf8");}
 function checkSyntax(text,label){new vm.Script(text,{filename:label});}
-assert(headerValue(prodUser,"version")===stableVersion,"production userscript must match the approved 3.5.6 stable release");
+assert(headerValue(prodUser,"version")===stableVersion,"production userscript must match the approved 3.6.0 stable release");
 const updaterStart=prodUser.indexOf("function versionParts(v){");
 const updaterEnd=prodUser.indexOf("var updatePromptShown",updaterStart);
 assert(updaterStart>=0&&updaterEnd>updaterStart,"Updater version comparison helper must exist in the stable artifact");
@@ -44,7 +45,7 @@ const updaterHelpers=prodUser.slice(updaterStart,updaterEnd);
 const stableVersionCompare=new Function(updaterHelpers+";return compareVersions;")();
 assert(stableVersionCompare(stableVersion,"3.4.7")>0,"UpStatus 3.5.6 must be offered to installations starting at 3.4.7");
 assert(stableVersionCompare(stableVersion,"3.4.8")>0&&stableVersionCompare(stableVersion,"3.5.2")>0&&stableVersionCompare(stableVersion,"3.5.3")>0,"UpStatus 3.5.6 must remain newer than supported 3.4.7+ baselines and the previous stable 3.5.3");
-assert(stableVersionCompare(stableVersion,"3.5.8")===0,"The updater must not prompt an already updated 3.5.8 installation");
+assert(stableVersionCompare(stableVersion,"3.5.9")>0&&stableVersionCompare(stableVersion,"3.5.8")>0,"The updater must offer 3.6.0 to existing 3.5.9 and 3.5.8 installations");
 assert(headerValue(testUser,"version")===testVersion,"test userscript version mismatch");
 assert(prodUser.includes("var CLOUD_SERVER='https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus'"),"stable API requests must target the official upstatus function, not the screen-share function");
 assert(headerValue(prodUser,"namespace")==="upseller","production namespace mismatch");
@@ -65,6 +66,8 @@ for(const artifact of [prodUser,testUser]){
 
 assert(!testUser.includes("/functions/v1/upstatus/upstatus.user.js"),"test userscript contains production updateURL");
 assert(prodUser.includes("var key='upstatus_screen_share_beta8_';"),"production storage prefix mismatch");
+assert(prodUser.includes("var UP_REALTIME_TOPIC='upstatus-live-6f5e7b31-3f8c-4d8f-ae5a-91c7b2d6e4f0';"),"Production Realtime must subscribe to the exact topic used by the existing messages trigger");
+assert(!prodUser.includes("upstatus-screen-share-live-3-1-1-beta10"),"Production must not retain the stale screen-share topic for team chat");
 assert(testUser.includes("var key='upstatus_359_beta1_';"),"Beta 3.5.9-beta.1 local storage prefix mismatch");
 assert(testUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-staging-live-v1';"),"3.5.9-beta.1 Realtime must subscribe to the Staging messages trigger topic");
 assert(testUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-staging-live-v1';"),"3.5.9-beta.1 Realtime must subscribe to the Staging messages trigger topic");
@@ -78,7 +81,15 @@ assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-staging
 assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-staging-3-5-9-beta1-ringtone-stop-v1';"),"3.5.9-beta.1 ringtone coordination must be isolated to Staging");
 assert(testUser.includes("var upRingtoneStorageKey='upstatus_staging_359_beta1_ringtone_stop_bus';"),"3.5.9-beta.1 ringtone storage must be isolated to Staging");
 assert(testUser.includes("var upRingtoneStorageKey='upstatus_staging_359_beta1_ringtone_stop_bus';"),"3.5.9-beta.1 ringtone storage must be isolated to Staging");
-assert(prodFn.includes('const VERSION = "'+stableVersion+'";'),"production backend must serve official 3.5.8");
+assert(prodFn.includes('const VERSION = "'+stableVersion+'";'),"production backend must serve official 3.6.0");
+const repositoryStart=serverTemplate.indexOf("async function repositoryRoute(");
+const repositoryEnd=serverTemplate.indexOf("\nfunction repositoryFallbackLinkTitle",repositoryStart);
+assert(repositoryStart>=0&&repositoryEnd>repositoryStart,"repository route must be available for privacy regression checks");
+const repositorySource=serverTemplate.slice(repositoryStart,repositoryEnd);
+assert(repositorySource.includes('query=query.eq("visibility","private").eq("created_by",name);'),"personal view must always be restricted to the authenticated creator, including for repository admins");
+assert(repositorySource.includes('query=query.or("visibility.eq.public,created_by.eq."+name);'),"all/links views must show public entries and only the current user's private entries");
+assert(repositorySource.includes('select("id,kind,created_by,visibility")'),"repository write authorization must inspect item visibility");
+assert(repositorySource.includes('isRepositoryAdmin&&existing.visibility==="public"'),"Ricardo may manage other users' public entries without seeing or managing their personal entries");
 assert(prodFn.includes("const PRESENCE_TTL_MS = 35_000;"),"presence must expire promptly after three missed heartbeat intervals");
 assert(prodFn.includes("Usuário inativo: computador desligado ou Sale Smartly fechado.")&&prodFn.includes("client_seen_at"),"server must reject remote queue changes for inactive members");
 assert(!prodFn.includes('await db.from("users").update(presenceUpdate).eq("name",name);\\n    const {data,error}=await db.from("users").select("name,status,reason,updated_at,sync,client_version,client_seen_at")'),"ordinary status polling must not renew presence");
@@ -353,11 +364,11 @@ assert(!fs.existsSync(duplicateSavedItemsMigration),"Stable promotion must not a
 assert(testFn.includes('from("upstatus_saved_items")')&&testFn.includes('select("id,kind,title,content,url,visibility,created_by,source,created_at,updated_at")'),"Saved-items routes must use the already-provisioned table with the expected fields; RLS is verified against both live databases before release");
 assert(testFn.includes("async function repositoryRoute")&&testFn.includes("async function repositoryAutoLinkRoute"),"Beta 3 backend must expose authenticated repository list/create/edit/delete and automatic-link routes");
 assert(testFn.includes("const RICARDO_REPOSITORY_ADMIN_USER_ID = 1;")&&testFn.includes("function canManageAllRepositoriesAccount")&&testFn.includes("Number(a.id)===RICARDO_REPOSITORY_ADMIN_USER_ID&&String(a.name)==='Ricardo'")&&testFn.includes('select("id,name,password_hash,role,status,reason,updated_at,sync")')&&!testFn.includes("can_manage_all_repositories"),"Staging repository administration must use the canonical Staging account identity without querying the Production-only permission column");
-assert(testFn.includes("canManageAllRepositories(name)")&&testFn.includes("if(!ownsItem&&!isRepositoryAdmin)return response("),"Only Ricardo's trusted server-side permission can bypass item ownership checks");
+assert(testFn.includes("canManageAllRepositories(name)")&&testFn.includes('const canManageItem=ownsItem||(isRepositoryAdmin&&existing.visibility==="public");')&&testFn.includes("if(!canManageItem)return response("),"Ricardo may manage other owners' public entries, but private items remain creator-only");
 assert(testFn.includes('eq("created_by",existing.created_by)')&&testFn.includes("managedByAdmin"),"Administrative edit/delete must stay constrained to the resolved existing record owner");
 assert(testFn.includes("canManageAllRepositories:canManageAllRepositoriesAccount(a)")&&testUser.includes("canManageAllRepositories=r.canManageAllRepositories===true")&&testUser.includes("item.createdBy===member||canManageAllRepositories"),"Only the authenticated login and /api/me response may expose the repository-admin UI capability");
-assert(testFn.includes('query.or("visibility.eq.public,created_by.eq."+name)')&&testFn.includes('query=query.eq("created_by",name)')&&testFn.includes('query=query.eq("visibility","private")'),"Repository list access must include public items and only the current user\'s private records, while the repository administrator can view all owners");
-assert(testFn.includes('if(!ownsItem&&!isRepositoryAdmin)return response(')&&testFn.includes('visibility,created_by:name,source:"auto"'),"Only the creator or the canonical Ricardo repository admin may modify or delete an item; auto-link visibility remains set by the trusted team-chat or customer-chat client path");
+assert(testFn.includes('query.or("visibility.eq.public,created_by.eq."+name)')&&testFn.includes('query=query.eq("visibility","private").eq("created_by",name)'),"Repository list access must include public items and only the authenticated creator's private records, including for Ricardo");
+assert(testFn.includes("if(!canManageItem)return response(")&&testFn.includes('visibility,created_by:name,source:"auto"'),"Private items remain creator-only; auto-link visibility remains set by the trusted client path");
 assert(testFn.includes("normalizeRepositoryUrl")&&testFn.includes('!["http:","https:"]'),"Repository must accept only safe HTTP/HTTPS links and reject embedded credentials");
 assert(testUser.includes("upstatus-sale-library-trigger")&&testUser.includes("Biblioteca de mensagens e links")&&testUser.includes('[["all","Todos"],["personal","Pessoal"],["links","Links"]]'),"Sale Smartly customer chat must have Todos, Pessoal and Links repository tabs");
 assert(testFn.includes("async function profileUploadUrlRoute")&&testFn.includes("db.storage.from(bucket).createSignedUploadUrl(path)")&&testFn.includes('if(path==="/api/profile/avatar-upload-url"&&req.method==="POST")'),"Profile upload route must create a signed URL for profile-images");
@@ -405,4 +416,4 @@ assert(testUser.includes("upstatus-beta2-agenda-viewport-layout")&&testUser.incl
 assert(testUser.includes("flex-direction:row!important"),"Beta Accepted agenda title header must stay horizontal");
 assert(testFn.includes("async function statusRoute")&&testFn.includes('select("name,status,reason,updated_at,sync,client_version,client_seen_at")')&&testFn.includes("async function profileMap")&&testFn.includes('select("user_name,avatar_url")'),"Beta backend must retain status and profile-avatar routes");
 assert(testUser.includes("api('GET','/api/status')")&&testUser.includes("api('GET','/api/profiles')")&&testUser.includes("function hydrateAvatar(img,name)"),"Beta client must continue loading team status and profile avatars");
-console.log("Validation OK: PROD "+stableVersion+" / TEST "+testVersion+" (3.5.8 stable; 3.5.6-beta.1 preserved as rollback reference)");
+console.log("Validation OK: PROD "+stableVersion+" / TEST "+testVersion+" (3.6.0 stable; 3.5.6-beta.1 preserved as rollback reference)");
