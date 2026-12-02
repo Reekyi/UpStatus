@@ -147,6 +147,7 @@ assert(source.includes(".on('broadcast',{event:'db_change'}"),"committed chat in
 assert(source.includes(".on('broadcast',{event:'chat_typing'}"),"typing state must use the existing Realtime channel");
 assert(source.includes("loadChat(true);pollRemoteStatus();"),"Realtime reconnect must recover missed chat messages and queued remote commands");
 assert(source.includes("realtimeFallbackTimer=setInterval")&&source.includes("},15000);"),"disconnected fallback polling must remain available at a conservative interval");
+assert(source.includes("if(status==='SUBSCRIBED'){realtimeActive=true;if(realtimeRetryTimer)"),"the fallback timer must remain available for a later disconnect after Realtime reconnects");
 assert(!source.includes("setInterval(function(){loadChat();},3000);"),"chat must not poll continuously while Realtime is healthy");
 assert(!source.includes("setInterval(pollRemoteStatus,5000);"),"remote commands must not use unconditional five-second polling");
 assert(!source.includes("sendRealtimeEvent('chat_fast'"),"clients must not duplicate the message broadcast already emitted by the database trigger");
