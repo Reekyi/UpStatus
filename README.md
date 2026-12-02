@@ -1,15 +1,13 @@
 # UpStatus
 
-## Current 3.6.1-beta.1 candidate checkpoint (2026-12-02)
+## Current 3.6.1-beta.2 candidate checkpoint (2026-12-02)
 
-- Official stable Production is **3.6.0**. Keep project `mvjqunhjxkbfcrxkjtgf`, function `upstatus`, and the stable `release.json` unchanged during beta work.
-- Candidate branch: `beta/3.6.1-beta.1-realtime-favicon-alert-2`.
-- Beta target: Staging project `akbgmmpnnpwcwgcfrltw`, isolated function slug `upstatus-361-beta1`, version `3.6.1-beta.1`.
-- Preserve Staging comparison `upstatus-359-beta1` (3.5.9-beta.1) and Production rollback `upstatus-356-beta1`.
-- 3.6.1 keeps the existing Staging Realtime broadcast topic `upstatus-screen-share-staging-live-v1`; it adds no topic, database trigger, subscription, schema migration, or polling loop.
-- The notification implementation corrects favicon unread counting, keeps the real Sale Smartly favicon beneath the badge, syncs the main UpStatus launcher halo to the same count, and waits for successful read acknowledgement while the browser tab is visible.
-- Manual cross-user latency and notification acceptance remain required. Never claim browser acceptance from build or endpoint smoke checks alone.
-- Never deploy a beta in Production. Follow `AGENTS.md`, `docs/UPSTATUS_RELEASE_PROTOCOL.md`, and `docs/UPSTATUS_NEW_CHAT_PROMPT.md`.
+- Official stable Production is **3.6.0**. Keep project `mvjqunhjxkbfcrxkjtgf`, function `upstatus`, and `release.json` unchanged during beta testing.
+- Candidate branch: `beta/3.6.1-beta.1-realtime-favicon-alert-2`; beta version `3.6.1-beta.2`; Staging function `upstatus-361-beta1` in project `akbgmmpnnpwcwgcfrltw`.
+- Both Supabase projects are in `sa-east-1`. The previous Production userscript forced API calls to Oregon (`us-west-2`); beta.2 aligns Production and Staging Edge Functions with their database region (`sa-east-1`).
+- Staging's chat, repositories, profiles, messages and Storage are intentionally separate from Production; they do not synchronize between projects.
+- Beta.2 includes a larger, high-contrast favicon count designed for small browser tabs.
+- Preserve Staging `upstatus-359-beta1` and Production rollback `upstatus-356-beta1`. No Production deploy before manual acceptance and explicit stable approval.
 
 ## AI agent / new-chat onboarding
 
