@@ -1,13 +1,13 @@
 # UpStatus
 
-## Current 3.6.1-beta.2 candidate checkpoint (2026-12-02)
+## Current 3.6.1-beta.3 candidate checkpoint (2026-12-02)
 
-- Official stable Production is **3.6.0**. Keep project `mvjqunhjxkbfcrxkjtgf`, function `upstatus`, and `release.json` unchanged during beta testing.
-- Candidate branch: `beta/3.6.1-beta.1-realtime-favicon-alert-2`; beta version `3.6.1-beta.2`; Staging function `upstatus-361-beta1` in project `akbgmmpnnpwcwgcfrltw`.
-- Both Supabase projects are in `sa-east-1`. The previous Production userscript forced API calls to Oregon (`us-west-2`); beta.2 aligns Production and Staging Edge Functions with their database region (`sa-east-1`).
-- Staging's chat, repositories, profiles, messages and Storage are intentionally separate from Production; they do not synchronize between projects.
-- Beta.2 includes a larger, high-contrast favicon count designed for small browser tabs.
-- Preserve Staging `upstatus-359-beta1` and Production rollback `upstatus-356-beta1`. No Production deploy before manual acceptance and explicit stable approval.
+- Stable Production remains **3.6.0** in project `mvjqunhjxkbfcrxkjtgf`, function `upstatus`; do not deploy beta builds to Production.
+- Candidate branch: `beta/3.6.1-beta.1-realtime-favicon-alert-2`; candidate version `3.6.1-beta.3`; Staging function `upstatus-361-beta1` in `akbgmmpnnpwcwgcfrltw`.
+- Both Supabase projects are in `sa-east-1`. The Production build previously forced requests to Oregon (`us-west-2`); the candidate routes both environments to their DB region.
+- Beta.3 increases the favicon notification numeral further so one-, two- and three-character counts use most of the 16px tab icon.
+- Production and Staging are separate projects/databases by design. Their chat, users, repositories and Storage do not sync.
+- Preserve Staging `upstatus-359-beta1` and Production rollback `upstatus-356-beta1`. Keep this PR Draft until manual acceptance.
 
 ## AI agent / new-chat onboarding
 
