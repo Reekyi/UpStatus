@@ -2,8 +2,8 @@
 
 ## Versão oficial atual: 3.6.1 (2026-12-02)
 
-- Production: projeto `mvjqunhjxkbfcrxkjtgf`, função oficial `upstatus`, região `sa-east-1`.
-- Instalador oficial: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
+- Production: projeto `mvjqunhjxkbfcrxkjtgf`, função oficial `upstatus` v18 ACTIVE, versão `3.6.1`, região `sa-east-1`, source hash `6a266dd71a263914bbdefefe74a116933c00af054f225c9102e1a16ca984c20c`.
+- Instalador oficial: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`. Smoke check em 2026-12-02: `/health` e `/api/update-info` retornam `3.6.1`; o userscript servido informa `@version 3.6.1`, namespace `upseller` e URL oficial.
 - O release estável 3.6.1 promove o código aprovado na beta 3.6.1-beta.3, renderizado para o ambiente Production. Usa namespace `upseller`, o prefixo de armazenamento estável e o tópico Realtime já existente da Production.
 - O chat é Realtime-first, com recuperação após reconexão e fallback de 15 segundos somente durante desconexão. Chamadas da Edge Function são fixadas em `sa-east-1`, mesma região do banco.
 - O favicon mostra o contador de não lidas em tamanho maior, preserva a marca original e restaura o ícone quando o contador zera. O botão flutuante mantém o halo vermelho; áudio de @menção e proteção de leitura em aba oculta foram preservados.
@@ -15,16 +15,16 @@
 
 For every new AI-assisted task, first read `AGENTS.md`, then `docs/UPSTATUS_RELEASE_PROTOCOL.md`. When starting a fresh ChatGPT conversation, paste `docs/UPSTATUS_NEW_CHAT_PROMPT.md` as the first message. Repository files are not automatically loaded into a blank conversation.
 
-## Current release checkpoint (2026-12-02)
+## Historical checkpoint before the 3.6.0/3.6.1 releases (superseded)
 
-- Official stable: **3.5.8**, confirmed in `release.json` and the active Production function `upstatus` v14.
+- At this historical checkpoint, the former stable was **3.5.8**. It has been superseded by official stable **3.6.1** above.
 - Stable installer: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
 - Latest observed master commit: `3b86f4ac199a0da5c08e6ec4644cb3ef49207d69`.
 - Accepted rollback reference: Production function `upstatus-356-beta1` v1 ACTIVE, `3.5.6-beta.1`. Preserve it.
-- Current candidate: **3.5.9-beta.1**, branch `beta/3.5.9-beta.1-realtime-first-chat-log-budget`, Draft PR #205. The build and deployment target is Staging only: project `akbgmmpnnpwcwgcfrltw`, function `upstatus-359-beta1`, Realtime topic `upstatus-screen-share-staging-live-v1`. Intended installer URL: `https://akbgmmpnnpwcwgcfrltw.supabase.co/functions/v1/upstatus-359-beta1/upstatus.user.js`. Latest PR head `32d0b8c5880e9eae9c0edaabaa0520ec3ce11f03` passed GitHub Actions run #2677 (`validate`, success). Staging function is ACTIVE v2, SHA `91041bb9795d71f347d87fc290494440ca02014ca2c59dc379359b5359a203da`; `/health`, `/api/update-info` and served userscript metadata are verified. Staging Ricardo has a configured password; Lohan/Guilherme need first-time Staging password setup. Manual browser testing remains pending. Never deploy or test a beta in Production. The accidental Production slug is an inert HTTP 410 stub and must not be used.
+- Historical candidate at that time: **3.5.9-beta.1**, branch `beta/3.5.9-beta.1-realtime-first-chat-log-budget`, Draft PR #205. The build and deployment target is Staging only: project `akbgmmpnnpwcwgcfrltw`, function `upstatus-359-beta1`, Realtime topic `upstatus-screen-share-staging-live-v1`. Intended installer URL: `https://akbgmmpnnpwcwgcfrltw.supabase.co/functions/v1/upstatus-359-beta1/upstatus.user.js`. Latest PR head `32d0b8c5880e9eae9c0edaabaa0520ec3ce11f03` passed GitHub Actions run #2677 (`validate`, success). Staging function is ACTIVE v2, SHA `91041bb9795d71f347d87fc290494440ca02014ca2c59dc379359b5359a203da`; `/health`, `/api/update-info` and served userscript metadata are verified. Staging Ricardo has a configured password; Lohan/Guilherme need first-time Staging password setup. Manual browser testing remains pending. Never deploy or test a beta in Production. The accidental Production slug is an inert HTTP 410 stub and must not be used.
 - Production project: `upstatus-normal`, ref `mvjqunhjxkbfcrxkjtgf` (stable only). Staging project: `UpStatus Staging`, ref `akbgmmpnnpwcwgcfrltw` (beta-only). Both were ACTIVE_HEALTHY at the last check. Important: Staging beta use does not reduce Production's 3.5.8 Log Ingestion; Production reduction starts only after Ricardo approves a stable promotion.
 
-## 3.5.9 objectives
+## Historical 3.5.9 objectives (later promoted into stable releases)
 
 1. Make team-chat delivery Realtime-first. The existing database trigger already broadcasts committed message changes through the current Realtime channel. Remove constant chat polling while connected; retain a 15-second safety poll only while disconnected, then recover missed messages on reconnect/focus.
 2. Reduce avoidable backend requests and future Log Ingestion. Stop unconditional five-second remote-command polling while Realtime is connected. Preserve an offline fallback and all existing status/heartbeat behavior.
