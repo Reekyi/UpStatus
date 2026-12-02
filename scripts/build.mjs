@@ -75,11 +75,26 @@ function renderUser({version,test}){
 function renderFunction({version,test}){
   const fn=test?TEST_FUNCTION:PROD_FUNCTION;
   const userscript=renderUser({version,test});
-  return render(serverTemplate,{
+  let source=render(serverTemplate,{
     "__UPSTATUS_VERSION__":version,
     "__UPSTATUS_USERSCRIPT_HEX__":hexEncode(userscript),
     "__UPSTATUS_PATH_MARKER__":"/"+fn
   });
+  if(test){
+    // Staging has the canonical Ricardo account at users.id=1 and does not yet have
+    // the Production-only can_manage_all_repositories column. Keep the beta compatible
+    // with the real Staging schema without adding a migration.
+    const edits=[
+      ["const RICARDO_REPOSITORY_ADMIN_USER_ID = 2;","const RICARDO_REPOSITORY_ADMIN_USER_ID = 1;"],
+      ['select("id,name,password_hash,role,status,reason,updated_at,sync,can_manage_all_repositories")','select("id,name,password_hash,role,status,reason,updated_at,sync")'],
+      ["Number(a.id)===RICARDO_REPOSITORY_ADMIN_USER_ID&&a.can_manage_all_repositories===true","Number(a.id)===RICARDO_REPOSITORY_ADMIN_USER_ID&&String(a.name)==='Ricardo'"]
+    ];
+    for(const [before,after] of edits){
+      if(source.split(before).length!==2)throw new Error("Staging compatibility patch did not match exactly once: "+before);
+      source=source.replace(before,after);
+    }
+  }
+  return source;
 }
 function writeFunction(fn,source){
   const dir=path.join(ROOT,"supabase/functions",fn);
