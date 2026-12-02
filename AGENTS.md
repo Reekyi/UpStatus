@@ -1,3 +1,14 @@
+## Live verified checkpoint (2026-12-02; 3.6.1-beta.1 development)
+
+- Stable Production: **3.6.0**, manifest `release.json` on `master`; official function `upstatus` in project `mvjqunhjxkbfcrxkjtgf`. Do not deploy or test this beta in Production.
+- Staging project: `akbgmmpnnpwcwgcfrltw` (`UpStatus Staging`, ACTIVE_HEALTHY).
+- Preserved comparison: Staging function `upstatus-359-beta1`, v2 ACTIVE, version `3.5.9-beta.1`, hash `91041bb9795d71f347d87fc290494440ca02014ca2c59dc379359b5359a203da`; do not overwrite it.
+- Preserved rollback: Production function `upstatus-356-beta1`, v1 ACTIVE, version `3.5.6-beta.1`, hash `820fc148ffbf123ba9bbd254f4e54ab67e0dfcb7cf59dfe949b7d9cb7f55f2ac`.
+- Candidate branch: `beta/3.6.1-beta.1-realtime-favicon-alert-2`; target function: `upstatus-361-beta1` in Staging only; version `3.6.1-beta.1`; topic reused from current Staging trigger: `upstatus-screen-share-staging-live-v1`.
+- Production `upstatus` was confirmed v17 ACTIVE during preflight. The 3.6.0 stable release includes the Production topic correction and private repository isolation. Keep both intact.
+- Existing app code already receives committed chat rows through `db_change`. 3.6.1 fixes the favicon's discarded unread count, adds the red halo to the main launcher, and prevents hidden browser tabs from automatically clearing unread messages. No DB schema change or extra Realtime subscription is needed.
+- Last supplied Production quota snapshot is historical: Log Ingestion 1.52 GB / 1 GB (152%). Recheck the live meter before any future stable promotion; do not delete logs or application data.
+
 # UpStatus agent instructions
 
 **Entry point for every AI-assisted UpStatus task.** Before making changes:
