@@ -1,35 +1,15 @@
-## Live verified checkpoint (2026-12-02; 3.6.1-beta.3 development)
+## Live verified checkpoint (2026-12-02; UpStatus 3.6.1 stable promotion)
 
-- Stable Production: **3.6.0** in project `mvjqunhjxkbfcrxkjtgf`, function `upstatus`. No beta deployment to Production.
-- Production and Staging are both in `sa-east-1`. Prior Production client code forced requests to `us-west-2`, adding cross-region database round trips. Candidate builds now route both environments to `sa-east-1`.
-- Staging project: `akbgmmpnnpwcwgcfrltw`, ACTIVE_HEALTHY. Candidate function: `upstatus-361-beta1`; version `3.6.1-beta.3`.
-- Preserved Staging comparison `upstatus-359-beta1` v2, hash `91041bb9795d71f347d87fc290494440ca02014ca2c59dc379359b5359a203da`.
-- Preserved Production rollback `upstatus-356-beta1` v1, hash `820fc148ffbf123ba9bbd254f4e54ab67e0dfcb7cf59dfe949b7d9cb7f55f2ac`.
-- Realtime topic remains `upstatus-screen-share-staging-live-v1` in Staging. Production keeps its own topic. No database/schema changes.
-- Beta.3 makes the favicon counter dominate the 16px icon with 48/54/58 SVG-unit text sizing; the original favicon remains a subtle watermark.
-- Staging and Production have separate Supabase data stores. Messages, user rows, profiles, saved repository items and Storage files do not automatically synchronize.
-
-
-
-- Stable Production: **3.6.0**, manifest `release.json` on `master`; official function `upstatus` in project `mvjqunhjxkbfcrxkjtgf`. Do not deploy this candidate to Production.
-- Production and Staging projects are both in `sa-east-1`. The previous Production userscript pinned all API requests to `us-west-2`, adding cross-region latency to every chat/status/database round trip. Candidate code uses `sa-east-1` for both projects.
-- Staging project: `akbgmmpnnpwcwgcfrltw` (`UpStatus Staging`, ACTIVE_HEALTHY).
-- Preserved comparison: Staging `upstatus-359-beta1`, v2 ACTIVE, version `3.5.9-beta.1`, hash `91041bb9795d71f347d87fc290494440ca02014ca2c59dc379359b5359a203da`.
-- Preserved rollback: Production `upstatus-356-beta1`, v1 ACTIVE, version `3.5.6-beta.1`, hash `820fc148ffbf123ba9bbd254f4e54ab67e0dfcb7cf59dfe949b7d9cb7f55f2ac`.
-- Candidate branch: `beta/3.6.1-beta.1-realtime-favicon-alert-2`; Staging function: `upstatus-361-beta1`; version: `3.6.1-beta.2`; Realtime topic remains `upstatus-screen-share-staging-live-v1`.
-- Realtime chat code path remains shared in the same GitHub repository; the separate project IDs/databases intentionally keep Staging users, messages, repositories and Storage isolated from Production.
-- No DB trigger, schema, data or Storage changes are needed. Keep Production untouched until manual multi-user acceptance and explicit stable promotion.
-
-
-
-- Stable Production: **3.6.0**, manifest `release.json` on `master`; official function `upstatus` in project `mvjqunhjxkbfcrxkjtgf`. Do not deploy or test this beta in Production.
-- Staging project: `akbgmmpnnpwcwgcfrltw` (`UpStatus Staging`, ACTIVE_HEALTHY).
-- Preserved comparison: Staging function `upstatus-359-beta1`, v2 ACTIVE, version `3.5.9-beta.1`, hash `91041bb9795d71f347d87fc290494440ca02014ca2c59dc379359b5359a203da`; do not overwrite it.
-- Preserved rollback: Production function `upstatus-356-beta1`, v1 ACTIVE, version `3.5.6-beta.1`, hash `820fc148ffbf123ba9bbd254f4e54ab67e0dfcb7cf59dfe949b7d9cb7f55f2ac`.
-- Candidate branch: `beta/3.6.1-beta.1-realtime-favicon-alert-2`; target function: `upstatus-361-beta1` in Staging only; version `3.6.1-beta.1`; topic reused from current Staging trigger: `upstatus-screen-share-staging-live-v1`.
-- Production `upstatus` was confirmed v17 ACTIVE during preflight. The 3.6.0 stable release includes the Production topic correction and private repository isolation. Keep both intact.
-- Existing app code already receives committed chat rows through `db_change`. 3.6.1 fixes the favicon's discarded unread count, adds the red halo to the main launcher, and prevents hidden browser tabs from automatically clearing unread messages. No DB schema change or extra Realtime subscription is needed.
-- Last supplied Production quota snapshot is historical: Log Ingestion 1.52 GB / 1 GB (152%). Recheck the live meter before any future stable promotion; do not delete logs or application data.
+- Ricardo explicitly approved promotion of the Staging candidate 3.6.1-beta.3 to the official stable **3.6.1** release.
+- Stable manifest on the release branch: version `3.6.1`, empty `preRelease`, installer `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
+- Production project: `mvjqunhjxkbfcrxkjtgf`, region `sa-east-1`, ACTIVE_HEALTHY. Official function `upstatus` was v17 before the 3.6.1 deployment.
+- Staging candidate stays isolated: `akbgmmpnnpwcwgcfrltw`, function `upstatus-361-beta1`, ACTIVE v4, version `3.6.1-beta.3`, source hash `328ce902b69ddea34b0bd9066303f0ae9f6112ffad799171fa271fceb6ed9c9a`.
+- Production and Staging both use `sa-east-1`. The new stable artifact routes Production Edge Function requests to the database region and subscribes to the existing Production chat topic `upstatus-live-6f5e7b31-3f8c-4d8f-ae5a-91c7b2d6e4f0`. Do not change the database trigger or create another topic.
+- Candidate changes: readable 64x64 favicon counter, retained source icon watermark, red unread halo, hidden-tab read guard, existing @mention audio, Realtime-first chat and disconnect-only recovery.
+- Production and Staging are separate Supabase databases and Storage environments. Their messages, users, profiles and repository entries do not synchronize.
+- Preserve Staging comparison `upstatus-359-beta1` v2, hash `91041bb9795d71f347d87fc290494440ca02014ca2c59dc379359b5359a203da`; preserve Production rollback `upstatus-356-beta1` v1, hash `820fc148ffbf123ba9bbd254f4e54ab67e0dfcb7cf59dfe949b7d9cb7f55f2ac`.
+- No schema migration, data cleanup, Storage migration, log deletion, new topic, trigger, project or polling loop is part of 3.6.1.
+- Last supplied quota snapshot for Production Log Ingestion was 1.52 GB / 1 GB (152%) on 2026-12-02. It is not a live meter. Never claim quota recovery without a current dashboard reading.
 
 # UpStatus agent instructions
 
@@ -43,7 +23,7 @@
 7. Never delete Supabase-managed logs to try to reverse Log Ingestion: deleting retained history does not reverse bytes already ingested. Reduce future log generation instead. Never delete user data or historical application records without explicit authorization.
 8. Never claim a blank chat automatically loaded repository context. The user must paste the new-chat prompt.
 
-## Live verified checkpoint (2026-12-02; 3.6.0 rollout in progress)
+## Historical checkpoint: 3.6.0 rollout (2026-12-02)
 
 - Current Production stable before this release: **3.5.9**, empty `preRelease`; official installer remains `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
 - Production project: `upstatus-normal`, ref `mvjqunhjxkbfcrxkjtgf`, region `sa-east-1`, ACTIVE_HEALTHY.
