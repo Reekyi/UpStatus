@@ -1,5 +1,11 @@
 ## 2026-12-02
 
+### 3.6.1-beta.3 (Staging candidate)
+
+- Increases favicon counter size again after a 16px rendering check: `99+` uses 48 SVG units, two-digit counts use 54, and one digit uses 58. The text stretches to the available width with a dark outline for contrast. The original favicon remains as a faint watermark and returns in full at zero unread.
+- Keeps beta.2's database-co-located regional routing: both Production and Staging builds invoke their UpStatus Edge Functions in `sa-east-1`.
+- No Production deployment, database change, trigger/topic/subscription change, or data synchronization is included.
+
 ### 3.6.1-beta.2 (Staging candidate)
 
 - Reworks the favicon alert for actual 16px browser tabs: the unread count now fills the 64px source SVG, uses stronger contrast and larger type, and keeps the original Sale Smartly favicon as a subtle watermark. The original favicon is restored when unread reaches zero.
