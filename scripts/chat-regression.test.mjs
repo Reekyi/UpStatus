@@ -128,4 +128,29 @@ assert(source.includes("function requestPublicChatLinkTitle(url,callback)"),"sta
 assert(source.includes('class="up-chat-link-card"'),"stable chat link-card renderer missing");
 assert(source.includes("hydrateChatLinkTitles(list);"),"chat link-card hydration hook missing");
 assert(source.includes(".up-chat-link-card{display:flex;align-items:center;gap:10px;max-width:100%;min-width:0;box-sizing:border-box;"),"chat link cards retain their responsive base styles");
+
+const cacheStart=source.indexOf("function limitChatCache(list){");
+const cacheEnd=source.indexOf("\n  function upsertRealtimeMessage",cacheStart);
+assert(cacheStart>=0&&cacheEnd>cacheStart,"bounded in-memory chat cache helper must exist");
+const cacheFn=source.slice(cacheStart,cacheEnd);
+const cacheContext={Date};
+vm.createContext(cacheContext);
+vm.runInContext(cacheFn+"\nthis.limitChatCache=limitChatCache;",cacheContext);
+const cacheInput=Array.from({length:1005},(_,i)=>({id:"persisted-"+i,createdAt:new Date(1700000000000+i*1000).toISOString()}));
+cacheInput.push({id:"optimistic-one",createdAt:new Date(1800000000000).toISOString(),optimistic:true});
+cacheInput.push({id:"upload-one",createdAt:new Date(1800000001000).toISOString(),pendingUpload:true});
+const bounded=cacheContext.limitChatCache(cacheInput);
+assert(bounded.length===1002,"cache must retain the newest 1000 persisted rows plus pending local messages");
+assert(bounded.some(m=>m.id==="persisted-5")&&!bounded.some(m=>m.id==="persisted-4"),"cache must evict only the oldest persisted rows");
+assert(bounded.some(m=>m.id==="optimistic-one")&&bounded.some(m=>m.id==="upload-one"),"cache cap must never discard optimistic messages or pending uploads");
+assert(source.includes(".on('broadcast',{event:'db_change'}"),"committed chat inserts must arrive through the existing database Realtime broadcast");
+assert(source.includes(".on('broadcast',{event:'chat_typing'}"),"typing state must use the existing Realtime channel");
+assert(source.includes("loadChat(true);pollRemoteStatus();"),"Realtime reconnect must recover missed chat messages and queued remote commands");
+assert(source.includes("realtimeFallbackTimer=setInterval")&&source.includes("},15000);"),"disconnected fallback polling must remain available at a conservative interval");
+assert(source.includes("if(status==='SUBSCRIBED'){realtimeActive=true;if(realtimeRetryTimer)"),"the fallback timer must remain available for a later disconnect after Realtime reconnects");
+assert(!source.includes("setInterval(function(){loadChat();},3000);"),"chat must not poll continuously while Realtime is healthy");
+assert(!source.includes("setInterval(pollRemoteStatus,5000);"),"remote commands must not use unconditional five-second polling");
+assert(!source.includes("sendRealtimeEvent('chat_fast'"),"clients must not duplicate the message broadcast already emitted by the database trigger");
+assert(source.includes("var alreadyReceived=chatCache.findIndex(function(m){return String(m.id)===String(created.id);});"),"send reconciliation must deduplicate when the database Realtime event wins the response race");
+
 console.log("Chat regression tests passed: composer, validated attachments, link cards, screen sharing, speaker mute, sender colors, notifications, and unread indicators.");
