@@ -17,7 +17,7 @@
 
 ### Candidate implementation
 - Treat the existing committed-row `db_change` Realtime broadcast as the primary chat delivery mechanism. The recipient applies it directly in memory; no 3-second poll while connected.
-- On Realtime `SUBSCRIBED`, clear the fallback timer, fetch full chat history to recover missed events, and check the persisted remote command queue exactly once.
+- On Realtime `SUBSCRIBED`, leave the safety timer armed but idle while `realtimeActive` is true, fetch full chat history to recover missed events, and check the persisted remote command queue exactly once. Keeping the timer armed allows the 15-second fallback to resume automatically if Realtime disconnects later.
 - While Realtime is disconnected only, run chat and remote-command recovery at a 15-second safety interval. Retry the existing Realtime connection. On tab visibility/focus, perform catch-up and retry if disconnected.
 - Broadcast typing state on the same existing channel. Retain database typing writes for older-client compatibility and throttle the DB reconciliation GET to 10 seconds while Realtime is connected (2.5 seconds while disconnected); do not add a new topic or subscription.
 - Remove the redundant client `chat_fast` post-insert broadcast because the database trigger already publishes the committed row. Keep compatibility with existing clients listening to `db_change`.
