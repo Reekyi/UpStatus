@@ -7,10 +7,10 @@
 - [x] Production artifact uses namespace `upseller` and the existing stable local-storage prefix.
 - [x] Production API routes to `sa-east-1`; the generated client uses the Production publishable key and existing Production Realtime topic.
 - [x] Staging beta remains on `upstatus-361-beta1` in project `akbgmmpnnpwcwgcfrltw`.
-- [ ] GitHub Actions validation for the final release commit is green.
-- [ ] Production `upstatus` deployment is active and its version/source hash have been recorded.
-- [ ] Verify `/health`, `/api/update-info`, served userscript version, namespace, installer URL, Production topic and regional routing.
-- [ ] Confirm no database/schema, Storage, trigger/topic, user-data or log-history changes occurred.
+- [x] GitHub Actions `validate` passed on the final candidate head and merge commit.
+- [x] Production `upstatus` is v18 ACTIVE, version `3.6.1`, source hash `6a266dd71a263914bbdefefe74a116933c00af054f225c9102e1a16ca984c20c`.
+- [x] `/health`, `/api/update-info`, served userscript version/namespace/installer URL, Production topic and regional routing verified.
+- [x] No database/schema, Storage, trigger/topic, user-data or log-history changes were made by this release.
 
 ## Behavior retained from beta 3.6.1-beta.3
 - [x] Realtime-first chat and reconnect catch-up.
