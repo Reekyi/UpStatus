@@ -80,6 +80,7 @@
   function upIsAllowedMember(name){var value=String(name||'').trim().toLowerCase();return !!value&&UP_ALLOWED_MEMBERS.some(function(allowed){return allowed.toLowerCase()===value;});}
   function upFilterMembers(items){var out=[];(Array.isArray(items)?items:[]).forEach(function(item){var name=typeof item==='string'?item:(item&&item.name);if(!upIsAllowedMember(name))return;var normalized=String(name).trim().toLowerCase();if(out.some(function(existing){var existingName=typeof existing==='string'?existing:(existing&&existing.name);return String(existingName||'').trim().toLowerCase()===normalized;}))return;out.push(item);});return out;}
   var realtimeClient=null,realtimeChannel=null,realtimeActive=false,realtimeRetryTimer=null;
+  var realtimeFallbackTimer=null,chatTypingPeers={},lastChatTypingPollAt=0;
   // Novo motor de chamadas: WebRTC para áudio + Supabase Realtime somente para sinalização.
   // Mantido isolado do chat, status e demais recursos do UpStatus.
   var upCall={pc:null,localStream:null,remoteStream:null,audio:null,audioCtx:null,audioSource:null,audioGain:null,overlay:null,callId:'',peer:'',role:'',initiator:'',participants:[],pendingInvites:{},pendingOffers:{},pendingInvite:null,peers:{},active:false,connected:false,muted:false,timer:null,counterTimer:null,startedAt:0,waitingForConnection:false,notice:'',ringtoneTimer:null,ringtoneCtx:null,ringtoneAllowed:false,ringtoneLoadId:0,ringtoneSource:null,ringtoneGain:null,presenceTimer:null};
@@ -1729,6 +1730,19 @@ function renderChatText(text){
     return merged;
   }
   function realtimeMessage(record){return normalizeChatMessage(record);}
+  function limitChatCache(list){
+    var all=Array.isArray(list)?list:[];
+    var pending=all.filter(function(m){return m&&(m.pendingUpload||m.optimistic);});
+    var persisted=all.filter(function(m){return m&&!m.pendingUpload&&!m.optimistic;}).slice(-1000);
+    var seen={},out=[];
+    persisted.concat(pending).forEach(function(m){
+      var id=String(m&&m.id!=null?m.id:'');
+      if(!id||seen[id])return;
+      seen[id]=true;out.push(m);
+    });
+    out.sort(function(a,b){return Date.parse(a.createdAt)-Date.parse(b.createdAt);});
+    return out;
+  }
   function upsertRealtimeMessage(record){
     var m=realtimeMessage(record);if(!m)return;
     var idx=chatCache.findIndex(function(x){return String(x.id)===m.id;});
@@ -1752,6 +1766,7 @@ function renderChatText(text){
     }
     
     
+    chatCache=limitChatCache(chatCache);
     if(idx<0)processChatNotifications([m]);
     if(!chat.classList.contains('hidden')){var listBeforeRender=chat.querySelector('.up-chat-list'),wasNearBottom=!!listBeforeRender&&(listBeforeRender.scrollHeight-listBeforeRender.scrollTop-listBeforeRender.clientHeight)<90;renderChat();if(idx<0&&m.user!==member&&!wasNearBottom)showChatNewBelow();else if(wasNearBottom){setChatNewMessageIndicator(false);scrollChatToBottom(true);}markVisibleChatRead();}
     else if(idx<0&&m.user!==member&&m.type!=='system')setUnread(chatUnread+1);
@@ -2394,6 +2409,21 @@ function renderChatText(text){
     if(changed&&!chat.classList.contains('hidden'))renderChat();
   }
 
+  function handleRealtimeChatTyping(payload){
+    var p=payload||{},name=String(p.name||'');
+    if(!upIsAllowedMember(name)||name===member)return;
+    if(p.active===false)delete chatTypingPeers[name];
+    else chatTypingPeers[name]=Date.now()+4500;
+    updateRealtimeTypingIndicator();
+  }
+  function updateRealtimeTypingIndicator(){
+    var now=Date.now(),names=[];
+    Object.keys(chatTypingPeers).forEach(function(name){
+      if(chatTypingPeers[name]>now)names.push(name);
+      else delete chatTypingPeers[name];
+    });
+    updateTypingIndicator(names);
+  }
   function handleRealtimeChatFast(payload){
     var m=payload&&payload.message;
     if(!m||!m.id)return;
@@ -2414,6 +2444,7 @@ function renderChatText(text){
         })
         .on('broadcast',{event:'chat_fast'},function(payload){handleRealtimeChatFast(payload&&payload.payload||{});})
         .on('broadcast',{event:'chat_read'},function(payload){handleRealtimeChatRead(payload&&payload.payload||{});})
+        .on('broadcast',{event:'chat_typing'},function(payload){handleRealtimeChatTyping(payload&&payload.payload||{});})
         .on('broadcast',{event:'user_status'},function(payload){var p=payload&&payload.payload||{};if(p.name&&p.status)applySaleSmartlyVisualOnPage(p.name,p.status);refresh();})
         .on('broadcast',{event:'agenda_changed'},function(){loadAgenda();agendaReconcile();})
         .on('broadcast',{event:'agenda_failure'},function(payload){var p=payload&&payload.payload||{};if(!p.name)return;if(p.failure)agendaFailures[p.name]=p.failure;else delete agendaFailures[p.name];refresh();})
@@ -2436,7 +2467,7 @@ function renderChatText(text){
           }
         })
         .subscribe(function(status){
-          if(status==='SUBSCRIBED'){realtimeActive=true;if(realtimeRetryTimer){clearTimeout(realtimeRetryTimer);realtimeRetryTimer=null;}broadcastChatPresence(!chat.classList.contains('hidden'));loadAgendaFailures(false);return;}
+          if(status==='SUBSCRIBED'){realtimeActive=true;if(realtimeFallbackTimer){clearInterval(realtimeFallbackTimer);realtimeFallbackTimer=null;}if(realtimeRetryTimer){clearTimeout(realtimeRetryTimer);realtimeRetryTimer=null;}broadcastChatPresence(!chat.classList.contains('hidden'));loadChat(true);pollRemoteStatus();loadAgendaFailures(false);return;}
           if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){
             realtimeActive=false;
             try{if(realtimeChannel)realtimeChannel.unsubscribe();}catch(e){}
@@ -2493,6 +2524,7 @@ function renderChatText(text){
       var wasNearBottomBeforeLoad=!!listBeforeLoad&&(listBeforeLoad.scrollHeight-listBeforeLoad.scrollTop-listBeforeLoad.clientHeight)<90;
       var previousMessageIds={};chatCache.forEach(function(m){previousMessageIds[String(m.id)]=true;});
       var hasNewExternalMessage=nextMessages.some(function(raw){var m=normalizeChatMessage(raw);return m&&m.id!=null&&!previousMessageIds[String(m.id)]&&m.user!==member&&m.type!=='system';});
+      nextMessages=limitChatCache(nextMessages);
       var beforeKey=chatDataKey(chatCache);
       chatCache=nextMessages;
       chatDomInitialized=true;chatDomMember=member;
@@ -2538,8 +2570,29 @@ function renderChatText(text){
     box.classList.remove('hidden');
     var img=box.querySelector('[data-typing-avatar]');if(img)hydrateAvatar(img,first);
   }
-  function sendTypingState(active){if(!token||!member)return Promise.resolve();return api('POST','/api/chat/typing',{typing:!!active}).catch(function(){});}
-  function pollChatTyping(){if(!token||chat.classList.contains('hidden')||typingPolling)return;typingPolling=true;api('GET','/api/chat/typing').then(function(d){updateTypingIndicator(d.typing||[]);}).catch(function(){}).finally(function(){typingPolling=false;});}
+  function sendTypingState(active){
+    if(!token||!member)return Promise.resolve();
+    if(realtimeActive)sendRealtimeEvent('chat_typing',{name:member,active:!!active});
+    return api('POST','/api/chat/typing',{typing:!!active}).catch(function(){});
+  }
+  function pollChatTyping(){
+    if(!token||chat.classList.contains('hidden')||typingPolling)return;
+    var now=Date.now(),minimumInterval=realtimeActive?10000:2500;
+    if(now-lastChatTypingPollAt<minimumInterval){
+      if(realtimeActive)updateRealtimeTypingIndicator();
+      return;
+    }
+    lastChatTypingPollAt=now;typingPolling=true;
+    api('GET','/api/chat/typing').then(function(d){
+      var names=Array.isArray(d.typing)?d.typing.slice():[];
+      if(realtimeActive){
+        Object.keys(chatTypingPeers).forEach(function(name){
+          if(chatTypingPeers[name]>Date.now()&&names.indexOf(name)<0)names.push(name);
+        });
+      }
+      updateTypingIndicator(names);
+    }).catch(function(){}).finally(function(){typingPolling=false;});
+  }
   function stopTypingHeartbeat(){if(typingHeartbeat){clearInterval(typingHeartbeat);typingHeartbeat=null;}if(typingStopTimer){clearTimeout(typingStopTimer);typingStopTimer=null;}sendTypingState(false);}
   function startTypingHeartbeat(){if(typingHeartbeat)return;sendTypingState(true);typingHeartbeat=setInterval(function(){var input=chat.querySelector('.up-chat-input');if(!input||chat.classList.contains('hidden')||!String(input.value||'').trim()){stopTypingHeartbeat();return;}sendTypingState(true);},1500);}
   function chatDraftKey(){return key+'chat_draft_'+String(member||'').toLowerCase();}
@@ -3156,7 +3209,7 @@ function chatAvatarPresence(name){
           chatCache=chatCache.filter(function(m){return String(m.id)!==String(tempId);});
           loadChat(true);
         }
-        try{sendRealtimeEvent('chat_fast',{message:created});}catch(_){}
+        // The database trigger broadcasts db_change after commit; avoid a duplicate message broadcast.
       }else{
         chatCache=chatCache.filter(function(m){return m.id!==tempId;});
         loadChat(true);
@@ -4807,8 +4860,25 @@ function chatAvatarPresence(name){
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',upStatusSaleApplyEmptyImage,{once:true});else upStatusSaleApplyEmptyImage();
 
 
-  setInterval(function(){loadChat();},3000);
-  setInterval(pollChatTyping,1000);  setInterval(pollRemoteStatus,5000);
+  realtimeFallbackTimer=setInterval(function(){
+    if(!token||realtimeActive||document.hidden)return;
+    loadChat();
+    pollRemoteStatus();
+  },15000);
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden||!token)return;
+    if(!realtimeActive)startRealtime();
+    loadChat(true);
+    pollRemoteStatus();
+    pollChatTyping();
+  });
+  window.addEventListener('focus',function(){
+    if(!token)return;
+    if(!realtimeActive)startRealtime();
+    loadChat(true);
+    pollRemoteStatus();
+  });
+  setInterval(pollChatTyping,1000);
   setInterval(checkUpdate,60000);
 })();
 
