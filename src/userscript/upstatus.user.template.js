@@ -2467,7 +2467,7 @@ function renderChatText(text){
           }
         })
         .subscribe(function(status){
-          if(status==='SUBSCRIBED'){realtimeActive=true;if(realtimeFallbackTimer){clearInterval(realtimeFallbackTimer);realtimeFallbackTimer=null;}if(realtimeRetryTimer){clearTimeout(realtimeRetryTimer);realtimeRetryTimer=null;}broadcastChatPresence(!chat.classList.contains('hidden'));loadChat(true);pollRemoteStatus();loadAgendaFailures(false);return;}
+          if(status==='SUBSCRIBED'){realtimeActive=true;if(realtimeRetryTimer){clearTimeout(realtimeRetryTimer);realtimeRetryTimer=null;}broadcastChatPresence(!chat.classList.contains('hidden'));loadChat(true);pollRemoteStatus();loadAgendaFailures(false);return;}
           if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){
             realtimeActive=false;
             try{if(realtimeChannel)realtimeChannel.unsubscribe();}catch(e){}
