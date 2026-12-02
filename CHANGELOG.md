@@ -1,5 +1,14 @@
 ## 2026-12-02
 
+### 3.6.1-beta.1 (Staging candidate)
+
+- Keeps the existing database-triggered `db_change` Realtime broadcast as the primary message-delivery path; no new database trigger, Realtime topic, extra subscription, migration or polling loop.
+- Corrects unread favicon state so the original Sale Smartly favicon remains visible over a red alert background with a white live counter (capped at `99+`) and a gentle pulse. Zero unread messages restores the captured original favicon.
+- Synchronizes the main floating UpStatus button with the same unread state using a soft red halo behind the original button, without recoloring its icon or border.
+- Prevents hidden browser tabs from automatically acknowledging chat messages as read. Read state is cleared after the existing read endpoint succeeds while the team chat is actually visible.
+- Preserves the existing `@mention` audio alert, message deduplication, chronological ordering, optimistic send reconciliation, 15-second disconnected-only recovery, and all existing auth/privacy behavior.
+- Beta namespace/storage/update route are isolated from Production and the existing 3.5.9-beta.1 Staging comparison. Stable 3.6.0 remains unchanged; no Production deploy is part of this candidate.
+
 ### 3.6.0 (official release)
 
 - Restores instant team-chat delivery by subscribing the Production userscript to the exact Realtime broadcast topic used by the existing `public.messages` trigger.
