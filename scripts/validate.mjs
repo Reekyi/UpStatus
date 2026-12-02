@@ -50,7 +50,7 @@ assert(prodUser.includes("var CLOUD_SERVER='https://mvjqunhjxkbfcrxkjtgf.supabas
 assert(headerValue(prodUser,"namespace")==="upseller","production namespace mismatch");
 assert(headerValue(testUser,"namespace")==="upseller-test","test namespace mismatch");
 assert(headerValue(prodUser,"updateURL").includes("/upstatus/upstatus.user.js"),"production updateURL mismatch");
-assert(headerValue(testUser,"updateURL").includes("/upstatus-359-beta1/upstatus.user.js"),"Beta 3.5.6-beta.1 updateURL must point at its dedicated beta function");
+assert(headerValue(testUser,"updateURL").includes("/upstatus-359-beta1/upstatus.user.js"),"Beta 3.5.9-beta.1 updateURL must point at its dedicated beta function");
 assert(headerValue(prodUser,"run-at")==="document-end"&&headerValue(testUser,"run-at")==="document-end","userscript must wait until the page DOM is ready");
 for(const artifact of [prodUser,testUser]){
   assert(artifact.includes("function requestUpdateText(url){"),"updater must use the Tampermonkey request helper");
@@ -65,7 +65,7 @@ for(const artifact of [prodUser,testUser]){
 
 assert(!testUser.includes("/functions/v1/upstatus/upstatus.user.js"),"test userscript contains production updateURL");
 assert(prodUser.includes("var key='upstatus_screen_share_beta8_';"),"production storage prefix mismatch");
-assert(testUser.includes("var key='upstatus_359_beta1_';"),"Beta 3.5.6-beta.1 local storage prefix mismatch");
+assert(testUser.includes("var key='upstatus_359_beta1_';"),"Beta 3.5.9-beta.1 local storage prefix mismatch");
 assert(testUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-live-3-1-1-beta10';"),"3.5.9-beta.1 Realtime must share the live-team topic");
 assert(testUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-live-3-1-1-beta10';"),"3.5.9-beta.1 Realtime must share the live-team topic");
 assert(testUser.includes("var UP_REALTIME_URL='https://mvjqunhjxkbfcrxkjtgf.supabase.co';"),"3.5.9-beta.1 Realtime must target the existing Production project");
@@ -76,8 +76,8 @@ assert(testUser.includes("var UP_REALTIME_KEY='sb_publishable_4_dLUWGGqyPP0prupY
 
 assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-3-1-1-beta9-2-ringtone-stop-v1';"),"3.5.9-beta.1 must share live-team ringtone coordination");
 assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-3-1-1-beta9-2-ringtone-stop-v1';"),"3.5.9-beta.1 must share live-team ringtone coordination");
-assert(testUser.includes("var upRingtoneStorageKey='upstatus_screen_share_beta8_ringtone_stop_bus';"),"3.5.6-beta.1 must share live-team ringtone storage coordination");
-assert(testUser.includes("var upRingtoneStorageKey='upstatus_screen_share_beta8_ringtone_stop_bus';"),"3.5.6-beta.1 must share live-team ringtone storage coordination");
+assert(testUser.includes("var upRingtoneStorageKey='upstatus_screen_share_beta8_ringtone_stop_bus';"),"3.5.9-beta.1 must share live-team ringtone storage coordination");
+assert(testUser.includes("var upRingtoneStorageKey='upstatus_screen_share_beta8_ringtone_stop_bus';"),"3.5.9-beta.1 must share live-team ringtone storage coordination");
 assert(prodFn.includes('const VERSION = "'+stableVersion+'";'),"production backend must serve official 3.5.8");
 assert(prodFn.includes("const PRESENCE_TTL_MS = 35_000;"),"presence must expire promptly after three missed heartbeat intervals");
 assert(prodFn.includes("Usuário inativo: computador desligado ou Sale Smartly fechado.")&&prodFn.includes("client_seen_at"),"server must reject remote queue changes for inactive members");
@@ -87,7 +87,7 @@ assert(prodUser.includes("lastSaleStateAt")&&prodUser.includes("Date.now()-upSta
 assert(prodUser.includes("filter:grayscale(1) brightness(.42) saturate(.45)"),"offline avatars must be visually dimmed");
 assert(testFn.includes('const VERSION = "'+testVersion+'";'),"test backend version mismatch");
 assert(prodFn.includes('const marker="/upstatus";'),"production path marker mismatch");
-assert(testFn.includes('const marker="/upstatus-359-beta1";'),"3.5.6-beta.1 backend path marker mismatch");
+assert(testFn.includes('const marker="/upstatus-359-beta1";'),"3.5.9-beta.1 backend path marker mismatch");
 assert(decodeHex(prodFn)===prodUser,"production embedded userscript does not match build output");
 assert(decodeHex(testFn)===testUser,"test embedded userscript does not match build output");
 checkSyntax(prodUser,"dist/upstatus.user.js");
@@ -199,8 +199,8 @@ assert(testFn.includes("async function contextName(req:Request)")&&testFn.includ
 assert(testFn.includes("if(!name||![\"Ricardo\",\"Lohan\",\"Guilherme\"].includes(name))return null;"),"TEST session context must reject non-allowlisted accounts");
 assert(testFn.includes('.in("name",["Ricardo","Lohan","Guilherme"])'),"TEST status and health payloads must expose only the active team");
 assert(testFn.includes('filter((m:any)=>["Ricardo","Lohan","Guilherme","Sistema"].includes(String(m.user_name)))'),"TEST chat history must exclude removed identities");
-assert(testUser.includes("var CLOUD_SERVER='https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-359-beta1';"),"3.5.6-beta.1 API must use its isolated Production-project function, not the official upstatus function");
-assert(testUser.includes("raw.githubusercontent.com/Reekyi/UpStatus/beta/3.5.9-beta.1-realtime-first-chat-log-budget/release-beta.json"),"3.5.6-beta.1 updater must read its own branch manifest");
+assert(testUser.includes("var CLOUD_SERVER='https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus-359-beta1';"),"3.5.9-beta.1 API must use its isolated Production-project function, not the official upstatus function");
+assert(testUser.includes("raw.githubusercontent.com/Reekyi/UpStatus/beta/3.5.9-beta.1-realtime-first-chat-log-budget/release-beta.json"),"3.5.9-beta.1 updater must read its own branch manifest");
 assert(testUser.includes('var remotePreRelease=String(manifest.preRelease||\'\').trim();'),"updater must compare full prerelease versions");
 
 for(const artifact of [prodUser,testUser]){
