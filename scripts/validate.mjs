@@ -82,7 +82,7 @@ assert(testUser.includes("var upRingtoneStorageKey='upstatus_staging_359_beta1_r
 assert(testUser.includes("var upRingtoneStorageKey='upstatus_staging_359_beta1_ringtone_stop_bus';"),"3.5.9-beta.1 ringtone storage must be isolated to Staging");
 assert(prodFn.includes('const VERSION = "'+stableVersion+'";'),"production backend must serve official 3.6.0");
 const repositoryStart=serverTemplate.indexOf("async function repositoryRoute(");
-const repositoryEnd=serverTemplate.indexOf("\\nfunction repositoryFallbackLinkTitle",repositoryStart);
+const repositoryEnd=serverTemplate.indexOf("\nfunction repositoryFallbackLinkTitle",repositoryStart);
 assert(repositoryStart>=0&&repositoryEnd>repositoryStart,"repository route must be available for privacy regression checks");
 const repositorySource=serverTemplate.slice(repositoryStart,repositoryEnd);
 assert(repositorySource.includes('query=query.eq("visibility","private").eq("created_by",name);'),"personal view must always be restricted to the authenticated creator, including for repository admins");
@@ -415,4 +415,4 @@ assert(testUser.includes("upstatus-beta2-agenda-viewport-layout")&&testUser.incl
 assert(testUser.includes("flex-direction:row!important"),"Beta Accepted agenda title header must stay horizontal");
 assert(testFn.includes("async function statusRoute")&&testFn.includes('select("name,status,reason,updated_at,sync,client_version,client_seen_at")')&&testFn.includes("async function profileMap")&&testFn.includes('select("user_name,avatar_url")'),"Beta backend must retain status and profile-avatar routes");
 assert(testUser.includes("api('GET','/api/status')")&&testUser.includes("api('GET','/api/profiles')")&&testUser.includes("function hydrateAvatar(img,name)"),"Beta client must continue loading team status and profile avatars");
-console.log("Validation OK: PROD "+stableVersion+" / TEST "+testVersion+" (3.5.8 stable; 3.5.6-beta.1 preserved as rollback reference)");
+console.log("Validation OK: PROD "+stableVersion+" / TEST "+testVersion+" (3.6.0 stable; 3.5.6-beta.1 preserved as rollback reference)");
