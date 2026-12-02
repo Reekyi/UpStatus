@@ -1,5 +1,15 @@
 ## 2026-12-02
 
+### 3.6.1 (versão oficial)
+
+- Promove a implementação validada na beta 3.6.1-beta.3 para a instalação oficial, mantendo o mesmo código funcional no artefato estável.
+- Mantém o chat da equipe orientado por Supabase Realtime: entrega por evento enquanto conectado, recuperação após reconexão e fallback de segurança somente quando o Realtime está indisponível.
+- Corrige o roteamento regional do cliente oficial para executar as Edge Function calls em `sa-east-1`, junto ao banco de dados, removendo o desvio anterior para `us-west-2`.
+- Amplia o contador de mensagens não lidas no favicon para ficar legível na aba de 16px; preserva o favicon original como marca-d'água e o restaura quando não há mensagens pendentes.
+- Mantém o halo vermelho de notificação no botão flutuante, o som de @menção e a proteção que impede marcar mensagens como lidas com a aba oculta.
+- Nenhuma migração, alteração de tabela, trigger ou tópico Realtime, exclusão de dados ou sincronização entre Production e Staging faz parte desta versão.
+
+
 ### 3.6.1-beta.3 (Staging candidate)
 
 - Increases favicon counter size again after a 16px rendering check: `99+` uses 48 SVG units, two-digit counts use 54, and one digit uses 58. The text stretches to the available width with a dark outline for contrast. The original favicon remains as a faint watermark and returns in full at zero unread.
