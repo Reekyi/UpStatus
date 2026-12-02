@@ -657,7 +657,7 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
     });
   }
 
-  var upStatusPresenceGuard={worker:null,objectUrl:'',lastAckAt:0,lastError:'',running:false,saleReady:false,lastSaleProbeAt:0,monitorTimer:null};
+  var upStatusPresenceGuard={worker:null,objectUrl:'',lastAckAt:0,lastError:'',running:false,saleReady:false,lastSaleProbeAt:0,lastSaleStateAt:0,monitorTimer:null};
   function upStatusPresenceWorkerSource(){
     return `(function(){
       var config=null,timer=null,inFlight=false;
@@ -691,8 +691,8 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
   function tickUpStatusPresenceGuard(){try{if(upStatusPresenceGuard.worker)upStatusPresenceGuard.worker.postMessage({type:'tick'});}catch(e){}}
   function setUpStatusPresenceAvailability(ready){var value=ready===true;if(upStatusPresenceGuard.saleReady===value)return;upStatusPresenceGuard.saleReady=value;try{if(upStatusPresenceGuard.worker)upStatusPresenceGuard.worker.postMessage({type:'availability',enabled:value});}catch(e){}}
   function probeUpStatusSaleSession(){if(!token||!member)return;upStatusPresenceGuard.lastSaleProbeAt=Date.now();document.dispatchEvent(new CustomEvent('UPSTATUS_PRESENCE_PROBE',{detail:{member:member}}));}
-  function startUpStatusPresenceMonitor(){if(upStatusPresenceGuard.monitorTimer)clearInterval(upStatusPresenceGuard.monitorTimer);upStatusPresenceGuard.saleReady=false;upStatusPresenceGuard.lastSaleProbeAt=0;probeUpStatusSaleSession();upStatusPresenceGuard.monitorTimer=setInterval(function(){if(Date.now()-upStatusPresenceGuard.lastSaleProbeAt>8000)setUpStatusPresenceAvailability(false);probeUpStatusSaleSession();},3000);}
-  document.addEventListener('UPSTATUS_PRESENCE_STATE',function(e){var d=e&&e.detail||{};if(String(d.member||'')!==member)return;upStatusPresenceGuard.lastSaleProbeAt=Date.now();setUpStatusPresenceAvailability(d.ready===true);});
+  function startUpStatusPresenceMonitor(){if(upStatusPresenceGuard.monitorTimer)clearInterval(upStatusPresenceGuard.monitorTimer);setUpStatusPresenceAvailability(false);upStatusPresenceGuard.lastSaleProbeAt=0;upStatusPresenceGuard.lastSaleStateAt=0;probeUpStatusSaleSession();upStatusPresenceGuard.monitorTimer=setInterval(function(){if(Date.now()-upStatusPresenceGuard.lastSaleStateAt>8000)setUpStatusPresenceAvailability(false);probeUpStatusSaleSession();},3000);}
+  document.addEventListener('UPSTATUS_PRESENCE_STATE',function(e){var d=e&&e.detail||{};if(String(d.member||'')!==member)return;upStatusPresenceGuard.lastSaleProbeAt=Date.now();upStatusPresenceGuard.lastSaleStateAt=Date.now();setUpStatusPresenceAvailability(d.ready===true);});
   function stopUpStatusPresenceGuard(){if(upStatusPresenceGuard.monitorTimer){clearInterval(upStatusPresenceGuard.monitorTimer);upStatusPresenceGuard.monitorTimer=null;}setUpStatusPresenceAvailability(false);try{if(upStatusPresenceGuard.worker){upStatusPresenceGuard.worker.postMessage({type:'stop'});upStatusPresenceGuard.worker.terminate();}}catch(e){}try{if(upStatusPresenceGuard.objectUrl)URL.revokeObjectURL(upStatusPresenceGuard.objectUrl);}catch(e){}upStatusPresenceGuard.worker=null;upStatusPresenceGuard.objectUrl='';upStatusPresenceGuard.running=false;}
 
   function saleCodeToStatus(code){return code==='1'?'online':code==='2'?'busy':code==='0'?'away':'';}
