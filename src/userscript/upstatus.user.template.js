@@ -230,13 +230,13 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
     var src=faviconState.originalData||faviconState.originalHref||location.origin+'/favicon.ico';
     src=String(src).replace(/&/g,'&amp;').replace(/"/g,'&quot;');
     var label=faviconState.count>99?'99+':String(Math.max(0,faviconState.count));
-    var fontSize=label.length>=3?4.3:label.length===2?5.2:6.6;
+    var fontSize=label.length>=3?7.6:label.length===2?9:10.5;
     var red=faviconState.pulse?'#f02f49':'#d91f3b';
     var svg='<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">'+
       '<rect x="1" y="1" width="30" height="30" rx="8" fill="'+red+'"/>'+
       '<image href="'+src+'" x="4" y="5" width="22" height="22" preserveAspectRatio="xMidYMid meet"/>'+
-      '<rect x="17" y="0.8" width="14" height="10" rx="5" fill="#fff" stroke="#b91c36" stroke-width=".8"/>'+
-      '<text x="24" y="7.9" text-anchor="middle" font-family="Arial, sans-serif" font-size="'+fontSize+'" font-weight="800" fill="#c51635">'+label+'</text>'+
+      '<rect x="14" y="0.5" width="17.5" height="12.5" rx="6.25" fill="#fff" stroke="#b91c36" stroke-width=".8"/>'+
+      '<text x="22.75" y="9.5" text-anchor="middle" font-family="Arial, sans-serif" font-size="'+fontSize+'" font-weight="800" fill="#c51635">'+label+'</text>'+
       '</svg>';
     return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
   }
