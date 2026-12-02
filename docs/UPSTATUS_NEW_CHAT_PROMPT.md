@@ -1,8 +1,22 @@
 # UpStatus | New Chat Continuity Prompt
 
+## Current release: official stable 3.6.1 (2026-12-02)
+
+- Current stable target: Production project `mvjqunhjxkbfcrxkjtgf`, official function `upstatus`, region `sa-east-1`.
+- Official installer: `https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus/upstatus.user.js`.
+- Staging candidate approved by Ricardo: `3.6.1-beta.3`, function `upstatus-361-beta1` in project `akbgmmpnnpwcwgcfrltw`. Keep it isolated and unchanged for comparison.
+- The stable artifact is generated from the same candidate templates but rendered with Production's function URL, publishable key, Realtime topic, `upseller` namespace, stable storage prefix and Production-side server authorization. Do not deploy the beta artifact itself.
+- Chat is Realtime-first with reconnect catch-up and a 15-second safety fallback only while disconnected. Production Edge Function requests use `forceFunctionRegion=sa-east-1` to match the database.
+- Favicon unread count uses larger white text in a 64x64 red badge; the original icon is a subtle watermark and restores at zero. Main launcher red halo, @mention audio and hidden-tab read guard are retained.
+- Keep Production and Staging data stores separate. Do not copy users/messages/repository data, alter schema or triggers, create Realtime topics/subscriptions, add polling, or delete logs/data.
+- Preserve Staging comparison `upstatus-359-beta1` (3.5.9-beta.1) and Production rollback `upstatus-356-beta1` (3.5.6-beta.1).
+- Read `AGENTS.md` and `docs/UPSTATUS_RELEASE_PROTOCOL.md`; inspect current GitHub and both Supabase projects live before further modifications. The last supplied Production Log Ingestion snapshot was 1.52 GB / 1 GB (152%), but it is not a live meter.
+
+## Historical candidate notes
+
 Read `AGENTS.md` and `docs/UPSTATUS_RELEASE_PROTOCOL.md` first, then inspect current GitHub and both Supabase projects before making changes.
 
-## Current task: UpStatus 3.6.1-beta.3
+## Historical candidate checkpoint: UpStatus 3.6.1-beta.3
 
 - Candidate branch: `beta/3.6.1-beta.1-realtime-favicon-alert-2`.
 - Staging only: project `akbgmmpnnpwcwgcfrltw`, function `upstatus-361-beta1`.
@@ -22,7 +36,7 @@ No Production deploy until manual acceptance and explicit approval. No schema ch
 
 Before modifying anything, inspect GitHub and both Supabase projects live. Read `AGENTS.md` and `docs/UPSTATUS_RELEASE_PROTOCOL.md` first. Never trust stale snapshots.
 
-## Current task: UpStatus 3.6.1-beta.2
+## Historical candidate checkpoint: UpStatus 3.6.1-beta.2
 
 - Candidate branch: `beta/3.6.1-beta.1-realtime-favicon-alert-2`.
 - Deploy only to Staging project `akbgmmpnnpwcwgcfrltw`, function `upstatus-361-beta1`.
@@ -49,7 +63,7 @@ Before modifying anything, inspect GitHub and both Supabase projects live. Read 
 
 Before modifying anything, inspect GitHub and both Supabase projects live. Read `AGENTS.md` and `docs/UPSTATUS_RELEASE_PROTOCOL.md` first. Never trust stale snapshots or assume files from earlier chats are loaded automatically.
 
-## Current task: UpStatus 3.6.1-beta.1
+## Historical candidate checkpoint: UpStatus 3.6.1-beta.1
 
 - Candidate branch: `beta/3.6.1-beta.1-realtime-favicon-alert-2`.
 - Target: deploy only to Staging project `akbgmmpnnpwcwgcfrltw`, function `upstatus-361-beta1`.
