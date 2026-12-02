@@ -2978,7 +2978,19 @@ function chatAvatarPresence(name){
 
   function reconcileSentChatMessage(tempId,created){
     var idx=chatCache.findIndex(function(m){return String(m.id)===String(tempId);});
-    if(idx<0){chatCache.push(created);chatCache.sort(function(a,b){return Date.parse(a.createdAt)-Date.parse(b.createdAt);});renderChat();return;}
+    if(idx<0){
+      var alreadyReceived=chatCache.findIndex(function(m){return String(m.id)===String(created.id);});
+      if(alreadyReceived>=0){
+        chatCache[alreadyReceived]=mergeChatMessage(chatCache[alreadyReceived],created);
+        chatCache=limitChatCache(chatCache);
+        renderChat();
+        return;
+      }
+      chatCache.push(created);
+      chatCache=limitChatCache(chatCache);
+      chatCache.sort(function(a,b){return Date.parse(a.createdAt)-Date.parse(b.createdAt);});
+      renderChat();return;
+    }
     var previous=idx>0?chatCache[idx-1]:null;
     var sameDay=!!previous&&chatDateKey(previous.createdAt)===chatDateKey(created.createdAt);
     var structuralSafe=idx===chatCache.length-1&&sameDay;
