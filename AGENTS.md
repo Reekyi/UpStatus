@@ -1,3 +1,9 @@
+## 3.6.2-beta.1 visual follow-up (2026-12-02)
+
+- Replaced the unresolved `settings` icon alias, which fell back to the pencil/edit glyph, with the existing shared `gear` icon used by the main app settings button.
+- Set the expanded and minimized call-settings glyphs to 17×17px, matching the top-level settings icon in both themes.
+- No call behavior, signaling, media capture, database or Production changes.
+
 ## Live candidate checkpoint (2026-12-02; UpStatus 3.6.2-beta.1)
 
 - Official stable remains **3.6.1**, Production project `mvjqunhjxkbfcrxkjtgf`, function `upstatus` v18 ACTIVE, hash `6a266dd71a263914bbdefefe74a116933c00af054f225c9102e1a16ca984c20c`.

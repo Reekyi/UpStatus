@@ -3,6 +3,7 @@
 ### 3.6.2-beta.1 (Staging candidate)
 
 - Adds audio-device settings to the existing team voice room in expanded and minimized call controls.
+- Visual refinement: both call controls use the same filled gear as the main settings button, sized consistently at 17×17px in light and dark themes.
 - Lets users select a microphone and switch it during an active call using WebRTC `replaceTrack`, without leaving or restarting the room.
 - Adds output-device selection for received voice audio where `HTMLMediaElement.setSinkId` is supported; unsupported browsers keep the system default.
 - Adds a local microphone loopback test with a live input meter. Test audio plays only to the current user and is not attached to team peer connections. Headphones are recommended to avoid feedback.

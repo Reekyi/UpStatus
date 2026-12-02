@@ -1,3 +1,9 @@
+## 3.6.2-beta.1 visual follow-up (2026-12-02)
+
+- Replaced the unresolved `settings` icon alias, which fell back to the pencil/edit glyph, with the existing shared `gear` icon used by the main app settings button.
+- Set the expanded and minimized call-settings glyphs to 17×17px, matching the top-level settings icon in both themes.
+- No call behavior, signaling, media capture, database or Production changes.
+
 ## 3.6.2-beta.1 development (2026-12-02; Staging-only)
 
 - Candidate branch: `beta/3.6.2-beta.1-call-audio-devices`; version `3.6.2-beta.1`; dedicated Staging function `upstatus-362-beta1` in project `akbgmmpnnpwcwgcfrltw`.

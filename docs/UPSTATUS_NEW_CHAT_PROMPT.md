@@ -1,3 +1,9 @@
+## 3.6.2-beta.1 visual follow-up (2026-12-02)
+
+- Replaced the unresolved `settings` icon alias, which fell back to the pencil/edit glyph, with the existing shared `gear` icon used by the main app settings button.
+- Set the expanded and minimized call-settings glyphs to 17×17px, matching the top-level settings icon in both themes.
+- No call behavior, signaling, media capture, database or Production changes.
+
 # UpStatus | New Chat Continuity Prompt
 
 ## Current beta candidate: 3.6.2-beta.1 (Staging-only)

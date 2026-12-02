@@ -12,6 +12,7 @@
 - [x] Output selection via `setSinkId` if supported; system default otherwise.
 - [x] Local microphone loopback and meter; test stops on close/leave.
 - [x] Dark and light theme styles.
+- [x] Both call-settings buttons use the shared gear glyph at 17×17px in both themes.
 
 ## Runtime/manual checks
 - [ ] GitHub Actions validation passes.

@@ -115,6 +115,9 @@ checkSyntax(prodUser,"dist/upstatus.user.js");
 checkSyntax(testUser,"dist/upstatus-362-beta1.user.js");
 for(const artifact of [prodUser,testUser]){
  assert(artifact.includes("function voiceDeviceSettingsEnsurePanel()"),"Audio settings panel must exist in both builds");
+ assert(artifact.includes('class="up-voice-device-settings"')&&artifact.includes('class="up-voice-control-settings"')&&artifact.includes("iconSvg('gear')")&&!artifact.includes("iconSvg('settings')"),"Both voice controls must use the same gear icon as the main settings button");
+ assert(artifact.includes("up-voice-control-settings .up-icon{width:17px!important;height:17px!important}")&&artifact.includes("up-voice-device-settings .up-icon{width:17px!important;height:17px!important}"),"Expanded and minimized settings gears must render at 17px");
+
  assert(artifact.includes("function voiceDeviceSettingsStartMonitor()"),"Local microphone test must exist in both builds");
  assert(artifact.includes("m.gain.connect(m.context.destination)"),"Mic test must play to local audio output");
  assert(artifact.includes("sender.replaceTrack(track)"),"Active mic replacement must use existing WebRTC senders");
