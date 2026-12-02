@@ -1,5 +1,16 @@
 # UpStatus
 
+## Current 3.6.1-beta.1 candidate checkpoint (2026-12-02)
+
+- Official stable Production is **3.6.0**. Keep project `mvjqunhjxkbfcrxkjtgf`, function `upstatus`, and the stable `release.json` unchanged during beta work.
+- Candidate branch: `beta/3.6.1-beta.1-realtime-favicon-alert-2`.
+- Beta target: Staging project `akbgmmpnnpwcwgcfrltw`, isolated function slug `upstatus-361-beta1`, version `3.6.1-beta.1`.
+- Preserve Staging comparison `upstatus-359-beta1` (3.5.9-beta.1) and Production rollback `upstatus-356-beta1`.
+- 3.6.1 keeps the existing Staging Realtime broadcast topic `upstatus-screen-share-staging-live-v1`; it adds no topic, database trigger, subscription, schema migration, or polling loop.
+- The notification implementation corrects favicon unread counting, keeps the real Sale Smartly favicon beneath the badge, syncs the main UpStatus launcher halo to the same count, and waits for successful read acknowledgement while the browser tab is visible.
+- Manual cross-user latency and notification acceptance remain required. Never claim browser acceptance from build or endpoint smoke checks alone.
+- Never deploy a beta in Production. Follow `AGENTS.md`, `docs/UPSTATUS_RELEASE_PROTOCOL.md`, and `docs/UPSTATUS_NEW_CHAT_PROMPT.md`.
+
 ## AI agent / new-chat onboarding
 
 For every new AI-assisted task, first read `AGENTS.md`, then `docs/UPSTATUS_RELEASE_PROTOCOL.md`. When starting a fresh ChatGPT conversation, paste `docs/UPSTATUS_NEW_CHAT_PROMPT.md` as the first message. Repository files are not automatically loaded into a blank conversation.
