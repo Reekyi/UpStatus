@@ -15,14 +15,14 @@ const stableVersion=preRelease?"3.5.0":baseVersion;
 const liveProject="mvjqunhjxkbfcrxkjtgf";
 const stagingProject="akbgmmpnnpwcwgcfrltw";
 const betaFunction="upstatus-356-beta1";
-assert(baseVersion==="3.5.6"&&preRelease===""&&stableVersion==="3.5.6","Stable release manifest must identify 3.5.6 without a prerelease suffix");
+assert(baseVersion==="3.5.7"&&preRelease===""&&stableVersion==="3.5.7","Stable release manifest must identify 3.5.6 without a prerelease suffix");
 assert(release.scriptUrl==="https://"+liveProject+".supabase.co/functions/v1/upstatus/upstatus.user.js","Stable manifest must point to the official production installer");
 
 const betaRelease=JSON.parse(fs.readFileSync(path.join(ROOT,"release-beta.json"),"utf8"));
 assert(betaRelease.scriptUrl==="https://"+liveProject+".supabase.co/functions/v1/"+betaFunction+"/upstatus.user.js","Beta 3.5.6-beta.1 must use a dedicated Production-project function, never the official Production upstatus function");
 
 const productionWorkflow=fs.readFileSync(path.join(ROOT,".github/workflows/deploy-production.yml"),"utf8");
-assert(productionWorkflow.includes("r.version !== '3.5.6'")&&!productionWorkflow.includes("r.version !== '3.5.3'"),"Production workflow guard must allow only the approved stable 3.5.6 release");
+assert(productionWorkflow.includes("r.version !== '3.5.7'")&&!productionWorkflow.includes("r.version !== '3.5.3'"),"Production workflow guard must allow only the approved stable 3.5.7 release");
 
 const prodFn=fs.readFileSync(path.join(ROOT,"dist/upstatus.function.ts"),"utf8");
 const testFn=fs.readFileSync(path.join(ROOT,"dist/upstatus-356-beta1.function.ts"),"utf8");
@@ -44,7 +44,7 @@ const updaterHelpers=prodUser.slice(updaterStart,updaterEnd);
 const stableVersionCompare=new Function(updaterHelpers+";return compareVersions;")();
 assert(stableVersionCompare(stableVersion,"3.4.7")>0,"UpStatus 3.5.6 must be offered to installations starting at 3.4.7");
 assert(stableVersionCompare(stableVersion,"3.4.8")>0&&stableVersionCompare(stableVersion,"3.5.2")>0&&stableVersionCompare(stableVersion,"3.5.3")>0,"UpStatus 3.5.6 must remain newer than supported 3.4.7+ baselines and the previous stable 3.5.3");
-assert(stableVersionCompare(stableVersion,"3.5.6")===0,"The updater must not prompt an already updated 3.5.6 installation");
+assert(stableVersionCompare(stableVersion,"3.5.7")===0,"The updater must not prompt an already updated 3.5.7 installation");
 assert(headerValue(testUser,"version")===testVersion,"test userscript version mismatch");
 assert(prodUser.includes("var CLOUD_SERVER='https://mvjqunhjxkbfcrxkjtgf.supabase.co/functions/v1/upstatus'"),"stable API requests must target the official upstatus function, not the screen-share function");
 assert(headerValue(prodUser,"namespace")==="upseller","production namespace mismatch");
@@ -78,7 +78,7 @@ assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-3-1-1-b
 assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-3-1-1-beta9-2-ringtone-stop-v1';"),"3.5.6-beta.1 must share live-team ringtone coordination");
 assert(testUser.includes("var upRingtoneStorageKey='upstatus_screen_share_beta8_ringtone_stop_bus';"),"3.5.6-beta.1 must share live-team ringtone storage coordination");
 assert(testUser.includes("var upRingtoneStorageKey='upstatus_screen_share_beta8_ringtone_stop_bus';"),"3.5.6-beta.1 must share live-team ringtone storage coordination");
-assert(prodFn.includes('const VERSION = "'+stableVersion+'";'),"production backend must serve official 3.5.6");
+assert(prodFn.includes('const VERSION = "'+stableVersion+'";'),"production backend must serve official 3.5.7");
 assert(testFn.includes('const VERSION = "'+testVersion+'";'),"test backend version mismatch");
 assert(prodFn.includes('const marker="/upstatus";'),"production path marker mismatch");
 assert(testFn.includes('const marker="/upstatus-356-beta1";'),"3.5.6-beta.1 backend path marker mismatch");
@@ -386,17 +386,17 @@ assert(testUser.includes("return 'Google'")&&testUser.includes("return 'Planilha
 assert(testUser.includes("function requestPublicChatLinkTitle")&&testUser.includes("anonymous:true")&&testUser.includes("preview.search=''")&&testUser.includes("preview.hash=''"),"Best-effort page-title lookup must happen client-side without forwarding URL query tokens or fragments");
 assert(testFn.includes("function repositoryCleanAutoLinkTitle")&&testFn.includes("repositoryCleanAutoLinkTitle(entry&&entry.title,parsed.url)")&&!testFn.includes("Deno.resolveDns")&&!testFn.includes("fetch(preview.href"),"The Edge Function must sanitize submitted titles without making server-side requests to user-supplied URLs");
 assert(testUser.includes("host.endsWith('.local')")&&testUser.includes("host.endsWith('.internal')")&&testUser.includes("host.includes(':')"),"Browser title previews must skip local/private-style hostnames and address literals");
-assert(testFn.includes("repositoryFallbackLinkTitle")&&testFn.includes("repositoryCleanAutoLinkTitle")&&testFn.includes('visibility,created_by:name,source:"auto"')&&testFn.includes('const visibility=p.visibility==="public"?"public":"private"'),"Automatic links must save a sanitized fallback title and default to private unless explicitly marked as shared team-chat links");
+assert(testFn.includes("repositoryFallbackLinkTitle")&&testFn.includes("repositoryCleanAutoLinkTitle")&&testFn.includes('visibility,created_by:name,source:"auto"')&&testFn.includes('const visibility="public"'),"Automatic links must save sanitized links from authenticated internal chat messages as shared team links");
 assert(testFn.includes("async function repositoryPromoteAutoLink")&&testFn.includes('visibility==="public"&&existing.visibility!=="public"')&&testFn.includes("repositoryPromoteAutoLink(existing,name,title,visibility)"),"Previously auto-saved personal links must be promoted only when the same URL is shared in the internal team chat");
-assert(testFn.includes('const visibility=p.visibility==="public"?"public":"private"')&&testFn.includes("visibility,created_by:name,source:\"auto\""),"Automatic link visibility must default to private unless the client explicitly identifies the shared team chat");
-assert(testUser.includes("upStatusSaveAutoLinks(upStatusSaleLibraryExtractLinks(text),\"public\")")&&testUser.includes("upStatusSaveAutoLinks(links,\"private\")"),"Links shared in the UpStatus team chat must be public, while links from native Sale Smartly customer chats remain personal");
+assert(testFn.includes('const visibility="public"')&&testFn.includes("sentLinks.has(parsed.key)")&&testFn.includes("eq(\"id\",messageId).eq(\"user_name\",name)"),"Automatic link endpoint must verify message ownership and only accept URLs found in the persisted internal chat message");
+assert(testUser.includes("upStatusSaveTeamChatLinks(text,created.id)")&&testUser.includes("messageId:String(messageId)")&&!testUser.includes("upStatusSaveAutoLinks(links,\"private\""),"Only persisted UpStatus internal-chat messages may trigger automatic link saving");
 
 assert(testUser.includes("upStatusSaleLibraryEditor")&&testUser.includes("upStatusSaleLibraryCopy")&&testUser.includes("upStatusSaleLibraryInstallButton"),"Repository UI must support creating/editing entries, copying content and inserting its toolbar trigger");
-assert(testUser.includes("upStatusSaleLibraryWatchSentLinks")&&testUser.includes("upStatusSaveAutoLinks(links,\"private\")"),"Native Sale Smartly outgoing links must remain automatically captured as personal through the shared batch helper");
-assert(testUser.includes("function upStatusSaveTeamChatLinks(text)")&&testUser.includes("upStatusSaveTeamChatLinks(text);")&&testUser.includes("api('POST','/api/repository/auto-link'"),"Outgoing links in the UpStatus team text chat must be auto-saved only after the server confirms the message was created");
-assert(testUser.includes("function upStatusSaveAutoLinks(links,visibility)")&&testUser.includes("Promise.all(unique.map")&&testFn.includes("Array.isArray(p.links)?p.links.slice(0,5)"),"Each sent message must batch up to five auto-saved links into one bounded backend call with an explicit chat-origin visibility");
+assert(!testUser.includes("upStatusSaleLibraryWatchSentLinks")&&!testUser.includes("upStatusSaleLibraryInstallAutoSave")&&!testUser.includes("upStatusSaveAutoLinks(links,\"private\""),"Native Sale Smartly customer-chat autosave listeners must be removed");
+assert(testUser.includes("function upStatusSaveTeamChatLinks(text,messageId)")&&testUser.includes("upStatusSaveTeamChatLinks(text,created.id)")&&testFn.includes("eq(\"id\",messageId).eq(\"user_name\",name).maybeSingle()"),"Only the authenticated sender persisted internal-chat message may authorize auto-saving links");
+assert(testUser.includes("function upStatusSaveTeamChatLinks(text,messageId)")&&testFn.includes("sentLinks.has(parsed.key)")&&testFn.includes("Array.isArray(p.links)?p.links.slice(0,5)"),"Internal-chat link saving remains batched and backend-verifies each URL against the stored message");
 assert(testUser.includes("upstatus-beta2-agenda-viewport-layout")&&testUser.includes("position:fixed!important")&&testUser.includes("min-height:0!important"),"Beta Accepted 3.5.3 agenda layout must fit the viewport without minimum-height overflow");
 assert(testUser.includes("flex-direction:row!important"),"Beta Accepted agenda title header must stay horizontal");
 assert(testFn.includes("async function statusRoute")&&testFn.includes('select("name,status,reason,updated_at,sync,client_version,client_seen_at")')&&testFn.includes("async function profileMap")&&testFn.includes('select("user_name,avatar_url")'),"Beta backend must retain status and profile-avatar routes");
 assert(testUser.includes("api('GET','/api/status')")&&testUser.includes("api('GET','/api/profiles')")&&testUser.includes("function hydrateAvatar(img,name)"),"Beta client must continue loading team status and profile avatars");
-console.log("Validation OK: PROD "+stableVersion+" / TEST "+testVersion+" (3.5.6 stable; 3.5.6-beta.1 retained on dedicated rollback function)");
+console.log("Validation OK: PROD "+stableVersion+" / TEST "+testVersion+" (3.5.7 stable; 3.5.6-beta.1 retained on dedicated rollback function)");
