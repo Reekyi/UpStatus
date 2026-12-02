@@ -130,12 +130,12 @@ assert(source.includes("hydrateChatLinkTitles(list);"),"chat link-card hydration
 assert(source.includes(".up-chat-link-card{display:flex;align-items:center;gap:10px;max-width:100%;min-width:0;box-sizing:border-box;"),"chat link cards retain their responsive base styles");
 
 const cacheStart=source.indexOf("function limitChatCache(list){");
-const cacheEnd=source.indexOf("\\n  function upsertRealtimeMessage",cacheStart);
+const cacheEnd=source.indexOf("\n  function upsertRealtimeMessage",cacheStart);
 assert(cacheStart>=0&&cacheEnd>cacheStart,"bounded in-memory chat cache helper must exist");
 const cacheFn=source.slice(cacheStart,cacheEnd);
 const cacheContext={Date};
 vm.createContext(cacheContext);
-vm.runInContext(cacheFn+"\\nthis.limitChatCache=limitChatCache;",cacheContext);
+vm.runInContext(cacheFn+"\nthis.limitChatCache=limitChatCache;",cacheContext);
 const cacheInput=Array.from({length:1005},(_,i)=>({id:"persisted-"+i,createdAt:new Date(1700000000000+i*1000).toISOString()}));
 cacheInput.push({id:"optimistic-one",createdAt:new Date(1800000000000).toISOString(),optimistic:true});
 cacheInput.push({id:"upload-one",createdAt:new Date(1800000001000).toISOString(),pendingUpload:true});
@@ -149,7 +149,7 @@ assert(source.includes("loadChat(true);pollRemoteStatus();"),"Realtime reconnect
 assert(source.includes("realtimeFallbackTimer=setInterval")&&source.includes("},15000);"),"disconnected fallback polling must remain available at a conservative interval");
 assert(!source.includes("setInterval(function(){loadChat();},3000);"),"chat must not poll continuously while Realtime is healthy");
 assert(!source.includes("setInterval(pollRemoteStatus,5000);"),"remote commands must not use unconditional five-second polling");
-assert(!source.includes("try{sendRealtimeEvent('chat_fast',{message:created});}catch(_){}"),"messages must not be broadcast twice after the database trigger has already published them");
+assert(!source.includes("sendRealtimeEvent('chat_fast'"),"clients must not duplicate the message broadcast already emitted by the database trigger");
 assert(source.includes("var alreadyReceived=chatCache.findIndex(function(m){return String(m.id)===String(created.id);});"),"send reconciliation must deduplicate when the database Realtime event wins the response race");
 
 console.log("Chat regression tests passed: composer, validated attachments, link cards, screen sharing, speaker mute, sender colors, notifications, and unread indicators.");
