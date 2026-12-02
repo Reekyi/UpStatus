@@ -230,13 +230,14 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
     var src=faviconState.originalData||faviconState.originalHref||location.origin+'/favicon.ico';
     src=String(src).replace(/&/g,'&amp;').replace(/"/g,'&quot;');
     var label=faviconState.count>99?'99+':String(Math.max(0,faviconState.count));
-    var fontSize=label.length>=3?7.6:label.length===2?9:10.5;
+    var fontSize=label.length>=3?24:label.length===2?35:43;
+    var baseline=label.length>=3?42:44;
     var red=faviconState.pulse?'#f02f49':'#d91f3b';
-    var svg='<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">'+
-      '<rect x="1" y="1" width="30" height="30" rx="8" fill="'+red+'"/>'+
-      '<image href="'+src+'" x="4" y="5" width="22" height="22" preserveAspectRatio="xMidYMid meet"/>'+
-      '<rect x="14" y="0.5" width="17.5" height="12.5" rx="6.25" fill="#fff" stroke="#b91c36" stroke-width=".8"/>'+
-      '<text x="22.75" y="9.5" text-anchor="middle" font-family="Arial, sans-serif" font-size="'+fontSize+'" font-weight="800" fill="#c51635">'+label+'</text>'+
+    var svg='<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">'+
+      '<rect x="2" y="2" width="60" height="60" rx="15" fill="'+red+'"/>'+
+      '<image href="'+src+'" x="7" y="7" width="50" height="50" opacity=".20" preserveAspectRatio="xMidYMid meet"/>'+
+      '<rect x="2" y="2" width="60" height="60" rx="15" fill="#781326" opacity=".12"/>'+
+      '<text x="32" y="'+baseline+'" text-anchor="middle" font-family="Arial, sans-serif" font-size="'+fontSize+'" font-weight="900" fill="#fff" stroke="#94152e" stroke-width="1.8" paint-order="stroke" stroke-linejoin="round">'+label+'</text>'+
       '</svg>';
     return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
   }
@@ -674,8 +675,9 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
         method:method,
         url:(function(){
           var u=server+route;
-          if(/^https:\/\/[^/]+\.supabase\.co\/functions\/v1\/upstatus$/i.test(server)){
-            u+=(u.indexOf('?')>=0?'&':'?')+'forceFunctionRegion=us-west-2';
+          var functionRegion='__UPSTATUS_FUNCTION_REGION__';
+          if(/^https:\/\/[^/]+\.supabase\.co\/functions\/v1\/upstatus(?:-[a-z0-9-]+)?$/i.test(server)){
+            u+=(u.indexOf('?')>=0?'&':'?')+'forceFunctionRegion='+encodeURIComponent(functionRegion);
           }
           return u;
         })(),
