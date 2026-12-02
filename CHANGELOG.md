@@ -1,5 +1,12 @@
 ## 2026-12-02
 
+### 3.6.1-beta.2 (Staging candidate)
+
+- Reworks the favicon alert for actual 16px browser tabs: the unread count now fills the 64px source SVG, uses stronger contrast and larger type, and keeps the original Sale Smartly favicon as a subtle watermark. The original favicon is restored when unread reaches zero.
+- Fixes a Production-only regional routing mistake. The previous userscript explicitly sent every official `upstatus` Edge Function request to `us-west-2` (Oregon), while the Production database is in `sa-east-1` (São Paulo). Both the Production and Staging UpStatus functions are now configured to execute in `sa-east-1`, matching their database region.
+- Preserves the Realtime-first chat, existing Staging broadcast topic, mention audio, hidden-tab read guard, and all current auth/privacy behavior.
+- This is a Staging candidate only. Production 3.6.0 has not been redeployed; the regional fix will take effect there only after an approved stable release is deployed.
+
 ### 3.6.1-beta.1 (Staging candidate)
 
 - Keeps the existing database-triggered `db_change` Realtime broadcast as the primary message-delivery path; no new database trigger, Realtime topic, extra subscription, migration or polling loop.
