@@ -98,15 +98,15 @@ assert(prodUser.includes("lastSaleStateAt")&&prodUser.includes("Date.now()-upSta
 assert(prodUser.includes("filter:grayscale(1) brightness(.42) saturate(.45)"),"offline avatars must be visually dimmed");
 assert(testFn.includes('const VERSION = "'+testVersion+'";'),"test backend version mismatch");
 assert(prodFn.includes('const marker="/upstatus";'),"production path marker mismatch");
-assert(testFn.includes('const marker="/upstatus-361-beta1";'),"3.6.1-beta.1 backend path marker mismatch");
+assert(testFn.includes('const marker="/upstatus-361-beta1";'),"3.6.1-beta.2 backend path marker mismatch");
 assert(testUser.includes("updateFaviconNotification(unreadNow)")&&!testUser.includes("updateFaviconNotification(0);"),"3.6.1 must pass the shared unread count to the real favicon renderer");
 assert(testUser.includes("99+")&&testUser.includes("var faviconState={link:null,originalHref:'',originalData:'',blinkTimer:null,on:false,count:0,pulse:false};"),"3.6.1 favicon must preserve the source icon and clamp large counters");
 assert(testUser.includes('width="64" height="64"')&&testUser.includes("label.length>=3?24:label.length===2?35:43")&&testUser.includes("stroke-width=\"1.8\""),"favicon counter must be large, high-contrast, and legible at tab size");
 assert(testUser.includes("has-unread-notification")&&testUser.includes("upStatus361UnreadGlow")&&testUser.includes("radial-gradient(circle"),"3.6.1 floating button must use a subtle animated red halo behind its original icon");
 assert(testUser.includes("document.hidden||document.visibilityState==='hidden'")&&testUser.includes("markVisibleChatRead();"),"3.6.1 must not mark messages as read while the browser tab is hidden");
 assert(testUser.includes("playMentionAlert()"),"Existing @mention sound behavior must remain present");
-assert(prodUser.includes("forceFunctionRegion=\\'+encodeURIComponent(functionRegion)")||prodUser.includes("forceFunctionRegion=\\'+encodeURIComponent(functionRegion)") , "Production must use the database-co-located function region");
-assert(testUser.includes("forceFunctionRegion=\\'+encodeURIComponent(functionRegion)")||testUser.includes("forceFunctionRegion=\\'+encodeURIComponent(functionRegion)") , "Staging must use the database-co-located function region");
+assert(prodUser.includes("forceFunctionRegion='+encodeURIComponent(functionRegion)")&&prodUser.includes("var functionRegion='sa-east-1'"),"Production must use the database-co-located function region");
+assert(testUser.includes("forceFunctionRegion='+encodeURIComponent(functionRegion)")&&testUser.includes("var functionRegion='sa-east-1'"),"Staging must use the database-co-located function region");
 assert(prodUser.includes("var functionRegion='sa-east-1'")&&testUser.includes("var functionRegion='sa-east-1'"),"Production and Staging Edge Functions must both execute in sa-east-1");
 assert(!prodUser.includes("forceFunctionRegion=us-west-2"),"Production must not route database-heavy chat requests to Oregon");
 assert(decodeHex(prodFn)===prodUser,"production embedded userscript does not match build output");
