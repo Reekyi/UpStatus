@@ -1,5 +1,16 @@
 ## 2026-12-02
 
+### 3.6.2-beta.1 (Staging candidate)
+
+- Adds audio-device settings to the existing team voice room in expanded and minimized call controls.
+- Lets users select a microphone and switch it during an active call using WebRTC `replaceTrack`, without leaving or restarting the room.
+- Adds output-device selection for received voice audio where `HTMLMediaElement.setSinkId` is supported; unsupported browsers keep the system default.
+- Adds a local microphone loopback test with a live input meter. Test audio plays only to the current user and is not attached to team peer connections. Headphones are recommended to avoid feedback.
+- The panel supports dark and light themes. It requests audio input only; no webcam/camera capture is added. Existing screen sharing, signaling, mute/speaker mute, hang-up, presence and reconnection remain unchanged.
+- Uses a dedicated Staging function, updater route and isolated userscript storage/ringtone keys. Production 3.6.1 and Staging 3.6.1-beta.3 remain unchanged. No schema, migration, Realtime topic/trigger/subscription, polling or Storage change is included.
+
+## 2026-12-02
+
 ### 3.6.1 (versão oficial)
 
 - Promove a implementação validada na beta 3.6.1-beta.3 para a instalação oficial, mantendo o mesmo código funcional no artefato estável.

@@ -1,5 +1,15 @@
 # UpStatus | New Chat Continuity Prompt
 
+## Current beta candidate: 3.6.2-beta.1 (Staging-only)
+
+- Branch `beta/3.6.2-beta.1-call-audio-devices`; version `3.6.2-beta.1`; Staging target `upstatus-362-beta1` in `akbgmmpnnpwcwgcfrltw`.
+- Installer after deployment: `https://akbgmmpnnpwcwgcfrltw.supabase.co/functions/v1/upstatus-362-beta1/upstatus.user.js`.
+- Adds microphone/output selection to the existing team voice room, active mic replacement via WebRTC `replaceTrack`, and a local self-monitor so the user can hear their own voice. Test audio is never transmitted to the team.
+- No webcam capture. Existing screen sharing, signaling, mute/speaker controls, hang-up and reconnection remain. Settings appear in expanded/minimized controls and support dark/light themes.
+- Output selection needs `HTMLMediaElement.setSinkId`; otherwise system default is used. Headphones recommended for self-monitoring.
+- Production 3.6.1 is unchanged. Preserve Staging `upstatus-361-beta1`, comparison `upstatus-359-beta1` and Production rollback `upstatus-356-beta1`.
+- No schema/migration, trigger, Realtime topic/subscription, Storage or polling changes. Keep Draft pending CI, Staging smoke checks and manual browser tests.
+
 ## Current release: official stable 3.6.1 (2026-12-02)
 
 - Current stable target: Production project `mvjqunhjxkbfcrxkjtgf`, official function `upstatus` v18 ACTIVE, backend `3.6.1`, source hash `6a266dd71a263914bbdefefe74a116933c00af054f225c9102e1a16ca984c20c`, region `sa-east-1`.

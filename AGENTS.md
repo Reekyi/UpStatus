@@ -1,3 +1,12 @@
+## Live candidate checkpoint (2026-12-02; UpStatus 3.6.2-beta.1)
+
+- Official stable remains **3.6.1**, Production project `mvjqunhjxkbfcrxkjtgf`, function `upstatus` v18 ACTIVE, hash `6a266dd71a263914bbdefefe74a116933c00af054f225c9102e1a16ca984c20c`.
+- Candidate branch `beta/3.6.2-beta.1-call-audio-devices`; version **3.6.2-beta.1**; Staging target `upstatus-362-beta1` in `akbgmmpnnpwcwgcfrltw`, separate updater/storage/ringtone identifiers.
+- Preserve existing Staging 3.6.1-beta.3 function `upstatus-361-beta1` v4, comparison `upstatus-359-beta1` and Production rollback `upstatus-356-beta1`.
+- Scope: audio-device selection and local mic monitor in expanded/minimized team-call controls. Active mic change uses WebRTC `replaceTrack`; loopback is local only; output selection uses `setSinkId` when supported.
+- No webcam capture, schema/migration, Realtime trigger/topic/subscription, Storage or polling change. Existing screen sharing and voice logic remain.
+- Candidate is Staging-only and PR Draft until CI, runtime smoke tests and manual acceptance by Ricardo, Lohan and Guilherme. Stable manifest and Production function stay unchanged.
+- Latest Supabase issue checks on both projects report complete without warning-level findings (2026-12-02), not live quota telemetry. Historical Production Log Ingestion snapshot was 1.52 GB/1 GB, not current usage.
 ## Live verified checkpoint (2026-12-02; UpStatus 3.6.1 stable promotion)
 
 - Ricardo explicitly approved promotion of the Staging candidate 3.6.1-beta.3 to the official stable **3.6.1** release.

@@ -1,3 +1,14 @@
+## 3.6.2-beta.1 development (2026-12-02; Staging-only)
+
+- Candidate branch: `beta/3.6.2-beta.1-call-audio-devices`; version `3.6.2-beta.1`; dedicated Staging function `upstatus-362-beta1` in project `akbgmmpnnpwcwgcfrltw`.
+- Based on official stable 3.6.1. Stable `release.json`, Production function `upstatus` and Production project are not modified or deployed.
+- Targets the existing team voice room (`voiceRoom`) and minimized controls (`voiceControlBubble`), not the separate legacy direct-call overlay.
+- Adds microphone/output selection, active mic replacement on existing peer connections, and a local microphone loopback test with a level meter. Loopback is never attached to team peers and stops when the test/panel closes.
+- No webcam/camera capture. Existing screen sharing is retained. Panel and icons support dark and light themes.
+- Output selection uses `HTMLMediaElement.setSinkId` if available; otherwise system default remains. Device names may be hidden before microphone permission.
+- No schema, migration, RLS, trigger, Realtime topic/subscription, Storage, user-data, polling or logging changes.
+- GitHub Actions, Staging deploy/smoke checks and manual browser tests remain required. Ricardo, Lohan and Guilherme should test devices, loopback with headphones, mute/speaker behavior, minimized controls, themes and reconnect.
+- Keep PR Draft until Ricardo approves. Never deploy this beta to Production or overwrite `upstatus-361-beta1`, `upstatus-359-beta1` or Production rollback.
 ## 3.6.1 official stable promotion (2026-12-02; Ricardo-approved)
 
 - Ricardo explicitly approved promotion of the tested Staging candidate 3.6.1-beta.3 to official stable 3.6.1.
