@@ -230,14 +230,13 @@ window.addEventListener('pagehide',function(){try{voiceRoomLeave();}catch(e){}})
     var src=faviconState.originalData||faviconState.originalHref||location.origin+'/favicon.ico';
     src=String(src).replace(/&/g,'&amp;').replace(/"/g,'&quot;');
     var label=faviconState.count>99?'99+':String(Math.max(0,faviconState.count));
-    var fontSize=label.length>=3?24:label.length===2?35:43;
-    var baseline=label.length>=3?42:44;
+    var fontSize=label.length>=3?48:label.length===2?54:58;
+    var textWidth=label.length>=3?60:label.length===2?56:42;
     var red=faviconState.pulse?'#f02f49':'#d91f3b';
     var svg='<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">'+
-      '<rect x="2" y="2" width="60" height="60" rx="15" fill="'+red+'"/>'+
-      '<image href="'+src+'" x="7" y="7" width="50" height="50" opacity=".20" preserveAspectRatio="xMidYMid meet"/>'+
-      '<rect x="2" y="2" width="60" height="60" rx="15" fill="#781326" opacity=".12"/>'+
-      '<text x="32" y="'+baseline+'" text-anchor="middle" font-family="Arial, sans-serif" font-size="'+fontSize+'" font-weight="900" fill="#fff" stroke="#94152e" stroke-width="1.8" paint-order="stroke" stroke-linejoin="round">'+label+'</text>'+
+      '<rect x="1" y="1" width="62" height="62" rx="15" fill="'+red+'"/>'+
+      '<image href="'+src+'" x="7" y="7" width="50" height="50" opacity=".12" preserveAspectRatio="xMidYMid meet"/>'+
+      '<text x="32" y="48" text-anchor="middle" font-family="Arial Narrow, Arial, sans-serif" font-size="'+fontSize+'" font-weight="900" textLength="'+textWidth+'" lengthAdjust="spacingAndGlyphs" fill="#fff" stroke="#94152e" stroke-width="1.1" paint-order="stroke" stroke-linejoin="round">'+label+'</text>'+
       '</svg>';
     return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
   }
