@@ -1,4 +1,40 @@
+## 3.6.2-beta.1 outside-click settings close (2026-12-02)
+
+- Clicking outside the audio-device settings panel now closes it.
+- Clicks inside the panel remain interactive; clicks on either settings gear remain available to toggle the panel. Escape and the close button continue to work.
+- No call, microphone, output-device, self-monitoring or Production behavior changed.
+
+## 3.6.2-beta.1 post-call visibility fix (2026-12-02)
+
+- Added a specific hidden-state rule for the expanded audio-settings button. The generic call-action button display rule had higher CSS specificity and could override the `hidden` class after leaving from the minimized player.
+- The gear now remains hidden in the pre-call room after either the expanded or minimized Leave control is used.
+- No call lifecycle, media, signaling, audio-device or Production behavior changed.
+
+## 3.6.2-beta.1 call-control sizing follow-up (2026-12-02)
+
+- The expanded call settings button starts hidden and is shown only while the local user is actively in the voice room; it no longer appears beside the pre-call Enter button.
+- The minimized call settings button now uses the same 38×38px button box and 38px flex basis as the other minimized controls. Its gear glyph remains 17×17px.
+- No change to audio routing, microphone selection, local self-monitoring, signaling or Production.
+
+## 3.6.2-beta.1 visual follow-up (2026-12-02)
+
+- Replaced the unresolved `settings` icon alias, which fell back to the pencil/edit glyph, with the existing shared `gear` icon used by the main app settings button.
+- Set the expanded and minimized call-settings glyphs to 17×17px, matching the top-level settings icon in both themes.
+- No call behavior, signaling, media capture, database or Production changes.
+
 # UpStatus | New Chat Continuity Prompt
+
+## Current beta candidate: 3.6.2-beta.2 (Staging-only; browser visual test pending)
+
+- Branch `beta/3.6.2-beta.2-voice-control-order`; GitHub Draft PR #209; Actions validation run #2775 passed.
+- Staging project `akbgmmpnnpwcwgcfrltw`, function `upstatus-362-beta2`, ACTIVE v1, source hash `7a5aa3cde1a07b70a81b9c078eddd8caa79e68bebec59f8bc7210bed841b7058`.
+- Installer: `https://akbgmmpnnpwcwgcfrltw.supabase.co/functions/v1/upstatus-362-beta2/upstatus.user.js`. `/health`, `/api/update-info` and served userscript metadata have been verified as `3.6.2-beta.2`.
+- Purpose: make the gear appear immediately before the red hang-up button in the minimized/floating call controls. The change is scoped to `.up-voice-control-bubble`; no change to the expanded panel or call/media logic.
+- Beta.2 removes the old beta.1 order-style element, enforces LTR row flex ordering, and moves the existing gear DOM node before the existing hang-up node. Existing click handlers remain attached.
+- Beta.1 remains available and unchanged at `upstatus-362-beta1` v9, hash `1e42645c7a408ac12ebfd68ccc69624961569083a9752737a34d9575cd54c972`.
+- Saved device choices and call coordination remain compatible: keep the existing beta.1 local storage prefix and ringtone keys.
+- The likely reason earlier position changes were not observed is that repeated deployments reused the same userscript metadata version `3.6.2-beta.1`; a userscript manager may have continued running a cached install. This cannot be confirmed until the local installed script is checked. The beta.2 version/URL are unique.
+- Production stable 3.6.1 remains unchanged. No DB/schema, RLS, trigger, Realtime, Storage or user-data changes. **Do not call this resolved until Ricardo visually confirms the gear is immediately left of hang-up in maximized/minimized mode.**
 
 ## Current release: official stable 3.6.1 (2026-12-02)
 

@@ -1,3 +1,47 @@
+## 3.6.2-beta.3 voice-call card button order (2026-12-04)
+
+- Corrects the actual `.up-voice-actions` row shown in the Chat de Voz card: the existing audio-settings gear is moved immediately before the existing hang-up button. Hang-up remains last.
+- The beta.2 correction targeted the separate floating `.up-voice-control-bubble`, which is not the row shown in Ricardo's screenshot. Beta.3 targets the correct container and preserves all other buttons and their event handlers.
+- A small MutationObserver reapplies the same two-node ordering if the call controls are re-rendered. No call logic, device logic, CSS styling, expanded/floating controls or Production code is changed.
+- Published only to the separate Staging function `upstatus-362-beta3`; beta.1 and beta.2 remain available.
+
+## 3.6.2-beta.2 call-control order (2026-12-04)
+
+- Corrects the minimized/floating voice-control bubble so the audio-settings gear is immediately before the red hang-up button and hang-up is last.
+- Uses a dedicated beta.2 style identifier, removes the legacy beta.1 order style, enforces left-to-right flex ordering, and repairs the existing gear/leave DOM sequence without recreating either button or its event handlers.
+- The correction is scoped only to `.up-voice-control-bubble`; the expanded call panel, call signaling, microphone/audio routing, screen-sharing flow and device-settings behavior are unchanged.
+- Publishes under the separate Staging function `upstatus-362-beta2`. Beta.1 remains available for comparison/rollback; the isolated beta storage and ringtone coordination keys are preserved.
+
+## 3.6.2-beta.1 outside-click settings close (2026-12-02)
+
+- Clicking outside the audio-device settings panel now closes it.
+- Clicks inside the panel remain interactive; clicks on either settings gear remain available to toggle the panel. Escape and the close button continue to work.
+- No call, microphone, output-device, self-monitoring or Production behavior changed.
+
+## 3.6.2-beta.1 post-call visibility fix (2026-12-02)
+
+- Added a specific hidden-state rule for the expanded audio-settings button. The generic call-action button display rule had higher CSS specificity and could override the `hidden` class after leaving from the minimized player.
+- The gear now remains hidden in the pre-call room after either the expanded or minimized Leave control is used.
+- No call lifecycle, media, signaling, audio-device or Production behavior changed.
+
+## 3.6.2-beta.1 call-control sizing follow-up (2026-12-02)
+
+- The expanded call settings button starts hidden and is shown only while the local user is actively in the voice room; it no longer appears beside the pre-call Enter button.
+- The minimized call settings button now uses the same 38×38px button box and 38px flex basis as the other minimized controls. Its gear glyph remains 17×17px.
+- No change to audio routing, microphone selection, local self-monitoring, signaling or Production.
+
+## 2026-12-02
+
+### 3.6.2-beta.1 (Staging candidate)
+
+- Adds audio-device settings to the existing team voice room in expanded and minimized call controls.
+- Visual refinement: both call controls use the same filled gear as the main settings button, sized consistently at 17×17px in light and dark themes.
+- Lets users select a microphone and switch it during an active call using WebRTC `replaceTrack`, without leaving or restarting the room.
+- Adds output-device selection for received voice audio where `HTMLMediaElement.setSinkId` is supported; unsupported browsers keep the system default.
+- Adds a local microphone loopback test with a live input meter. Test audio plays only to the current user and is not attached to team peer connections. Headphones are recommended to avoid feedback.
+- The panel supports dark and light themes. It requests audio input only; no webcam/camera capture is added. Existing screen sharing, signaling, mute/speaker mute, hang-up, presence and reconnection remain unchanged.
+- Uses a dedicated Staging function, updater route and isolated userscript storage/ringtone keys. Production 3.6.1 and Staging 3.6.1-beta.3 remain unchanged. No schema, migration, Realtime topic/trigger/subscription, polling or Storage change is included.
+
 ## 2026-12-02
 
 ### 3.6.1 (versão oficial)
