@@ -5722,3 +5722,36 @@ document.addEventListener('click',function(ev){if(ev.target&&ev.target.closest&&
   }
   if(document.head)install();else document.addEventListener('DOMContentLoaded',install,{once:true});
 })();
+
+
+/* 3.6.2-beta.2: deterministic order for minimized voice-call controls. */
+(function upStatus362VoiceControlOrder(){
+  var styleId='upstatus-voice-control-order-fix-beta2';
+  function apply(){
+    // Remove the beta.1 style block so an older order declaration cannot win.
+    var legacy=document.getElementById('upstatus-voice-control-order-fix');
+    if(legacy)legacy.remove();
+
+    if(!document.getElementById(styleId)){
+      var style=document.createElement('style');
+      style.id=styleId;
+      style.textContent=
+        '#upstatus-root .up-voice-control-bubble{display:flex!important;flex-direction:row!important;direction:ltr!important}'+
+        '#upstatus-root .up-voice-control-bubble>.up-voice-control-settings{order:2147483646!important}'+
+        '#upstatus-root .up-voice-control-bubble>.up-voice-control-leave{order:2147483647!important}';
+      (document.head||document.documentElement).appendChild(style);
+    }
+
+    // Keep the existing button nodes and handlers; only repair their sequence.
+    var root=document.getElementById('upstatus-root');
+    var bubble=root&&root.querySelector('.up-voice-control-bubble');
+    if(!bubble)return;
+    var gear=bubble.querySelector('.up-voice-control-settings');
+    var leave=bubble.querySelector('.up-voice-control-leave');
+    if(gear&&leave&&gear.parentElement===bubble&&leave.parentElement===bubble&&gear.nextElementSibling!==leave){
+      bubble.insertBefore(gear,leave);
+    }
+  }
+  if(document.documentElement)apply();
+  else document.addEventListener('DOMContentLoaded',apply,{once:true});
+})();
