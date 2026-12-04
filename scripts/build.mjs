@@ -11,7 +11,7 @@ if(!/^\d+\.\d+\.\d+$/.test(baseVersion))throw new Error("release.json: version m
 const PROD_VERSION=baseVersion;
 const testRelease=JSON.parse(fs.readFileSync(path.join(ROOT,"release-beta.json"),"utf8"));
 const TEST_VERSION=String(testRelease.version||"").trim()+"-"+String(testRelease.preRelease||"").trim();
-if(TEST_VERSION!=="3.6.2-beta.2")throw new Error("release-beta.json must identify candidate 3.6.2-beta.2");
+if(TEST_VERSION!=="3.6.2-beta.3")throw new Error("release-beta.json must identify candidate 3.6.2-beta.3");
 
 const userTemplate=fs.readFileSync(path.join(ROOT,"src/userscript/upstatus.user.template.js"),"utf8");
 const serverTemplate=fs.readFileSync(path.join(ROOT,"src/server/index.template.ts"),"utf8");
@@ -27,7 +27,7 @@ const PROD_REALTIME_KEY="sb_publishable_4_dLUWGGqyPP0prupYq8Jw_DTLJ2FlQ";
 const TEST_REALTIME_URL="https://"+STAGING_PROJECT+".supabase.co";
 const TEST_REALTIME_KEY="sb_publishable_YZKmAyA19mkOfByJ5Y-Cmg_VbNnNkbA";
 const PROD_FUNCTION="upstatus";
-const TEST_FUNCTION="upstatus-362-beta2";
+const TEST_FUNCTION="upstatus-362-beta3";
 const PROD_TOPIC="upstatus-live-6f5e7b31-3f8c-4d8f-ae5a-91c7b2d6e4f0";
 const TEST_TOPIC="upstatus-screen-share-staging-live-v1";
 const PROD_RINGTONE_CHANNEL="upstatus-screen-share-3-1-1-beta9-2-ringtone-stop-v1";
@@ -35,7 +35,7 @@ const TEST_RINGTONE_CHANNEL="upstatus-screen-share-staging-3-6-2-beta1-ringtone-
 const PROD_RINGTONE_STORAGE="upstatus_screen_share_beta8_ringtone_stop_bus";
 const TEST_RINGTONE_STORAGE="upstatus_staging_362_beta1_ringtone_stop_bus";
 const PROD_UPDATE_MANIFEST_URL="https://raw.githubusercontent.com/Reekyi/UpStatus/master/release.json";
-const TEST_UPDATE_MANIFEST_URL="https://raw.githubusercontent.com/Reekyi/UpStatus/beta/3.6.2-beta.2-call-audio-devices/release-beta.json";
+const TEST_UPDATE_MANIFEST_URL="https://raw.githubusercontent.com/Reekyi/UpStatus/beta/3.6.2-beta.3-call-audio-devices/release-beta.json";
 
 function render(template,replacements){
   let out=template;
