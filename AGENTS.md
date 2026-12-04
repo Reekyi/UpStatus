@@ -1,3 +1,48 @@
+## Current candidate checkpoint: 3.6.2-beta.2 (Staging-only; visual acceptance pending)
+
+- Official stable remains **3.6.1** in Production project `mvjqunhjxkbfcrxkjtgf`, function `upstatus`. No Production function or `release.json` was changed or deployed for this candidate.
+- Candidate branch: `beta/3.6.2-beta.2-voice-control-order`; GitHub Draft PR #209. GitHub Actions validation run #2775 passed.
+- Staging project: `akbgmmpnnpwcwgcfrltw`, region `sa-east-1`. Dedicated Edge Function: `upstatus-362-beta2`, ACTIVE v1, source hash `7a5aa3cde1a07b70a81b9c078eddd8caa79e68bebec59f8bc7210bed841b7058`, `verify_jwt=false`.
+- Installer: `https://akbgmmpnnpwcwgcfrltw.supabase.co/functions/v1/upstatus-362-beta2/upstatus.user.js`. Live smoke checks passed: `/health` and `/api/update-info` both report `3.6.2-beta.2`; the served userscript reports matching `@version`, `@updateURL` and `@downloadURL`.
+- Beta.1 is preserved unchanged for rollback/comparison: `upstatus-362-beta1`, ACTIVE v9, embedded version `3.6.2-beta.1`, hash `1e42645c7a408ac12ebfd68ccc69624961569083a9752737a34d9575cd54c972`.
+- Fix scope: only `.up-voice-control-bubble` (the minimized/floating call control). The beta.2 script removes the legacy order style by its old ID, enforces LTR row flex ordering, gives settings/hang-up deterministic final order, and moves the existing gear node immediately before the existing hang-up node without recreating buttons or handlers. The expanded `.up-voice-actions` panel is not targeted.
+- The userscript DOM template already had gear before hang-up. Beta.1's live source also had that markup, but repeated redeployments kept the same userscript `@version 3.6.2-beta.1` (the function had internal deployment v9). The installed browser copy cannot be inspected remotely; failure to refresh because the userscript manager saw no version increment is the leading explanation, not a proven fact. A stale legacy style ID is now explicitly removed, and beta.2 has a unique metadata version and installer URL.
+- Keep the beta.1 local storage prefix and ringtone coordination values unchanged to retain saved audio-device choices and cross-instance coordination. No schema, table, RLS, trigger, Realtime topic/subscription, Storage, call signaling, microphone, screen-share or polling behavior change is included.
+- **Manual browser acceptance is still pending.** Do not mark the issue resolved or promote stable until Ricardo confirms the minimized call controls visually show gear immediately left of the red hang-up button. Keep this candidate Staging-only.
+
+## 3.6.2-beta.1 outside-click settings close (2026-12-02)
+
+- Clicking outside the audio-device settings panel now closes it.
+- Clicks inside the panel remain interactive; clicks on either settings gear remain available to toggle the panel. Escape and the close button continue to work.
+- No call, microphone, output-device, self-monitoring or Production behavior changed.
+
+## 3.6.2-beta.1 post-call visibility fix (2026-12-02)
+
+- Added a specific hidden-state rule for the expanded audio-settings button. The generic call-action button display rule had higher CSS specificity and could override the `hidden` class after leaving from the minimized player.
+- The gear now remains hidden in the pre-call room after either the expanded or minimized Leave control is used.
+- No call lifecycle, media, signaling, audio-device or Production behavior changed.
+
+## 3.6.2-beta.1 call-control sizing follow-up (2026-12-02)
+
+- The expanded call settings button starts hidden and is shown only while the local user is actively in the voice room; it no longer appears beside the pre-call Enter button.
+- The minimized call settings button now uses the same 38×38px button box and 38px flex basis as the other minimized controls. Its gear glyph remains 17×17px.
+- No change to audio routing, microphone selection, local self-monitoring, signaling or Production.
+
+## 3.6.2-beta.1 visual follow-up (2026-12-02)
+
+- Replaced the unresolved `settings` icon alias, which fell back to the pencil/edit glyph, with the existing shared `gear` icon used by the main app settings button.
+- Set the expanded and minimized call-settings glyphs to 17×17px, matching the top-level settings icon in both themes.
+- No call behavior, signaling, media capture, database or Production changes.
+
+## Live candidate checkpoint (2026-12-02; UpStatus 3.6.2-beta.1)
+
+- Official stable remains **3.6.1**, Production project `mvjqunhjxkbfcrxkjtgf`, function `upstatus` v18 ACTIVE, hash `6a266dd71a263914bbdefefe74a116933c00af054f225c9102e1a16ca984c20c`.
+- Candidate branch `beta/3.6.2-beta.1-call-audio-devices`; version **3.6.2-beta.1**; Staging target `upstatus-362-beta1` in `akbgmmpnnpwcwgcfrltw`, separate updater/storage/ringtone identifiers.
+- Preserve existing Staging 3.6.1-beta.3 function `upstatus-361-beta1` v4, comparison `upstatus-359-beta1` and Production rollback `upstatus-356-beta1`.
+- Scope: audio-device selection and local mic monitor in expanded/minimized team-call controls. Active mic change uses WebRTC `replaceTrack`; loopback is local only; output selection uses `setSinkId` when supported.
+- No webcam capture, schema/migration, Realtime trigger/topic/subscription, Storage or polling change. Existing screen sharing and voice logic remain.
+- Candidate is Staging-only and PR Draft until CI, runtime smoke tests and manual acceptance by Ricardo, Lohan and Guilherme. Stable manifest and Production function stay unchanged.
+- Latest Supabase issue checks on both projects report complete without warning-level findings (2026-12-02), not live quota telemetry. Historical Production Log Ingestion snapshot was 1.52 GB/1 GB, not current usage.
 ## Live verified checkpoint (2026-12-02; UpStatus 3.6.1 stable promotion)
 
 - Ricardo explicitly approved promotion of the Staging candidate 3.6.1-beta.3 to the official stable **3.6.1** release.
