@@ -25,3 +25,12 @@ verify_jwt = false
 
 [functions.upstatus-356-beta1]
 verify_jwt = false
+
+[functions.upstatus-362-beta2]
+verify_jwt = false
+
+[functions.upstatus-362-beta3]
+verify_jwt = false
+
+[functions.upstatus-362-beta4]
+verify_jwt = false
