@@ -34,3 +34,6 @@ verify_jwt = false
 
 [functions.upstatus-362-beta4]
 verify_jwt = false
+
+[functions.upstatus-362-beta5]
+verify_jwt = false
