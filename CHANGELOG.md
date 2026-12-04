@@ -1,3 +1,9 @@
+## 3.6.2-beta.5 tools icon refinement (2026-12-04)
+
+- Replaces the main UpStatus tools-menu wrench icon with a horizontal sliders icon, retaining the “Ferramentas” label, button dimensions, styling and menu behavior.
+- The voice-call audio settings gear remains unchanged. Audio diagnostics remain removed from beta.4.
+- Staging-only beta.5; beta.1 through beta.4 preserved. Production 3.6.1 untouched.
+
 ## 3.6.2-beta.4 tools menu refinement (2026-12-04)
 
 - Replaces the main UpStatus header gear with the existing tools/wrench icon and changes its tooltip and accessible label to “Ferramentas”. The separate gear inside the voice-call controls remains unchanged for audio-device settings.
