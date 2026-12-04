@@ -1,3 +1,10 @@
+## 3.6.2-beta.2 call-control order (2026-12-04)
+
+- Corrects the minimized/floating voice-control bubble so the audio-settings gear is immediately before the red hang-up button and hang-up is last.
+- Uses a dedicated beta.2 style identifier, removes the legacy beta.1 order style, enforces left-to-right flex ordering, and repairs the existing gear/leave DOM sequence without recreating either button or its event handlers.
+- The correction is scoped only to `.up-voice-control-bubble`; the expanded call panel, call signaling, microphone/audio routing, screen-sharing flow and device-settings behavior are unchanged.
+- Publishes under the separate Staging function `upstatus-362-beta2`. Beta.1 remains available for comparison/rollback; the isolated beta storage and ringtone coordination keys are preserved.
+
 ## 3.6.2-beta.1 outside-click settings close (2026-12-02)
 
 - Clicking outside the audio-device settings panel now closes it.
