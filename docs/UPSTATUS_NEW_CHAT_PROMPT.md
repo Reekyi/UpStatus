@@ -24,15 +24,17 @@
 
 # UpStatus | New Chat Continuity Prompt
 
-## Current beta candidate: 3.6.2-beta.1 (Staging-only)
+## Current beta candidate: 3.6.2-beta.2 (Staging-only; browser visual test pending)
 
-- Branch `beta/3.6.2-beta.1-call-audio-devices`; version `3.6.2-beta.1`; Staging target `upstatus-362-beta1` in `akbgmmpnnpwcwgcfrltw`.
-- Installer after deployment: `https://akbgmmpnnpwcwgcfrltw.supabase.co/functions/v1/upstatus-362-beta1/upstatus.user.js`.
-- Adds microphone/output selection to the existing team voice room, active mic replacement via WebRTC `replaceTrack`, and a local self-monitor so the user can hear their own voice. Test audio is never transmitted to the team.
-- No webcam capture. Existing screen sharing, signaling, mute/speaker controls, hang-up and reconnection remain. Settings appear in expanded/minimized controls and support dark/light themes.
-- Output selection needs `HTMLMediaElement.setSinkId`; otherwise system default is used. Headphones recommended for self-monitoring.
-- Production 3.6.1 is unchanged. Preserve Staging `upstatus-361-beta1`, comparison `upstatus-359-beta1` and Production rollback `upstatus-356-beta1`.
-- No schema/migration, trigger, Realtime topic/subscription, Storage or polling changes. Keep Draft pending CI, Staging smoke checks and manual browser tests.
+- Branch `beta/3.6.2-beta.2-voice-control-order`; GitHub Draft PR #209; Actions validation run #2775 passed.
+- Staging project `akbgmmpnnpwcwgcfrltw`, function `upstatus-362-beta2`, ACTIVE v1, source hash `7a5aa3cde1a07b70a81b9c078eddd8caa79e68bebec59f8bc7210bed841b7058`.
+- Installer: `https://akbgmmpnnpwcwgcfrltw.supabase.co/functions/v1/upstatus-362-beta2/upstatus.user.js`. `/health`, `/api/update-info` and served userscript metadata have been verified as `3.6.2-beta.2`.
+- Purpose: make the gear appear immediately before the red hang-up button in the minimized/floating call controls. The change is scoped to `.up-voice-control-bubble`; no change to the expanded panel or call/media logic.
+- Beta.2 removes the old beta.1 order-style element, enforces LTR row flex ordering, and moves the existing gear DOM node before the existing hang-up node. Existing click handlers remain attached.
+- Beta.1 remains available and unchanged at `upstatus-362-beta1` v9, hash `1e42645c7a408ac12ebfd68ccc69624961569083a9752737a34d9575cd54c972`.
+- Saved device choices and call coordination remain compatible: keep the existing beta.1 local storage prefix and ringtone keys.
+- The likely reason earlier position changes were not observed is that repeated deployments reused the same userscript metadata version `3.6.2-beta.1`; a userscript manager may have continued running a cached install. This cannot be confirmed until the local installed script is checked. The beta.2 version/URL are unique.
+- Production stable 3.6.1 remains unchanged. No DB/schema, RLS, trigger, Realtime, Storage or user-data changes. **Do not call this resolved until Ricardo visually confirms the gear is immediately left of hang-up in maximized/minimized mode.**
 
 ## Current release: official stable 3.6.1 (2026-12-02)
 
