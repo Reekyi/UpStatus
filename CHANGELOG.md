@@ -1,3 +1,9 @@
+## 3.6.2-beta.4 tools menu refinement (2026-12-04)
+
+- Replaces the main UpStatus header gear with the existing tools/wrench icon and changes its tooltip and accessible label to “Ferramentas”. The separate gear inside the voice-call controls remains unchanged for audio-device settings.
+- Removes “Diagnóstico de Áudio” from the tools menu and removes its dedicated panel, microphone/speaker test routines, report generation and event handlers. Independent voice-call audio-device settings and device controls are preserved.
+- No other menu items or call behavior changed. Staging-only beta.4; Production 3.6.1 remains untouched.
+
 ## 3.6.2-beta.3 voice-call card button order (2026-12-04)
 
 - Corrects the actual `.up-voice-actions` row shown in the Chat de Voz card: the existing audio-settings gear is moved immediately before the existing hang-up button. Hang-up remains last.
