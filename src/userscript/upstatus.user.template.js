@@ -5755,3 +5755,30 @@ document.addEventListener('click',function(ev){if(ev.target&&ev.target.closest&&
   if(document.documentElement)apply();
   else document.addEventListener('DOMContentLoaded',apply,{once:true});
 })();
+
+
+/* 3.6.2-beta.3: swap the audio-settings gear with hang-up in the visible call card. */
+(function upStatus362VoiceActionsOrder(){
+  function apply(){
+    var root=document.getElementById('upstatus-root');
+    if(!root)return;
+    root.querySelectorAll('.up-voice-actions').forEach(function(actions){
+      var gear=actions.querySelector(':scope > .up-voice-device-settings');
+      var leave=actions.querySelector(':scope > .up-voice-leave');
+      if(!gear||!leave)return;
+      // Preserve the actual button nodes and handlers. Only move the gear
+      // immediately before hang-up, leaving every other control untouched.
+      if(gear.parentElement===actions&&leave.parentElement===actions&&gear.nextElementSibling!==leave){
+        actions.insertBefore(gear,leave);
+      }
+    });
+  }
+  apply();
+  var root=document.getElementById('upstatus-root');
+  if(root&&typeof MutationObserver!=='undefined'){
+    var observer=new MutationObserver(apply);
+    observer.observe(root,{childList:true,subtree:true});
+  }else if(document.documentElement){
+    document.addEventListener('DOMContentLoaded',apply,{once:true});
+  }
+})();
