@@ -1,3 +1,10 @@
+## 3.6.2-beta.3 voice-call card button order (2026-12-04)
+
+- Corrects the actual `.up-voice-actions` row shown in the Chat de Voz card: the existing audio-settings gear is moved immediately before the existing hang-up button. Hang-up remains last.
+- The beta.2 correction targeted the separate floating `.up-voice-control-bubble`, which is not the row shown in Ricardo's screenshot. Beta.3 targets the correct container and preserves all other buttons and their event handlers.
+- A small MutationObserver reapplies the same two-node ordering if the call controls are re-rendered. No call logic, device logic, CSS styling, expanded/floating controls or Production code is changed.
+- Published only to the separate Staging function `upstatus-362-beta3`; beta.1 and beta.2 remain available.
+
 ## 3.6.2-beta.2 call-control order (2026-12-04)
 
 - Corrects the minimized/floating voice-control bubble so the audio-settings gear is immediately before the red hang-up button and hang-up is last.
