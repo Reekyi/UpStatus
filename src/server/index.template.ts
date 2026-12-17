@@ -1062,7 +1062,7 @@ function arcadePublicRoom(room:any,name:string){
     state.mask=String(state.word||"").split("").map((letter:string)=>guessed.includes(letter)?letter:letter===" "?" ":"_");
     if(!state.winner)delete state.word;
   }
-  if(copy.game==="draw"&&state.drawer!==name)delete state.word;
+  if(copy.game==="draw"&&state.drawer!==name&&!state.winner)delete state.word;
   if(copy.game==="cards"){
     const hands=state.hands||{};
     state.hand=Array.isArray(hands[name])?hands[name]:[];
@@ -1157,7 +1157,10 @@ async function arcadeRoute(req:Request,name:string,path:string){
     if(!invited.includes(name))return response({error:"Você não possui convite para essa sala."},403);
     patch={invited_players:invited.filter((p:string)=>p!==name)};
   }else if(action==="leave"){
-    if(!players.includes(name))return response({error:"Você não participa dessa sala."},403);
+    if(!players.includes(name)){
+      if(room.status==="finished")return response({ok:true,alreadyLeft:true});
+      return response({error:"Você não participa dessa sala."},403);
+    }
     const remaining=players.filter((p:string)=>p!==name);
     patch={players:remaining,status:"finished",invited_players:invited.filter((p:string)=>p!==name),
       state:{...state,winner:state.winner||(remaining.length?remaining[0]:"draw"),reason:remaining.length?"opponent_left":"player_left"}};
@@ -1186,7 +1189,7 @@ async function arcadeRoute(req:Request,name:string,path:string){
       const mistakes=(Number(state.mistakes)||0)+(word.includes(letter)?0:1);
       const solved=word.split("").every((ch:string)=>!/[A-Z]/.test(ch)||guessed.includes(ch));
       const winner=solved?name:mistakes>=Number(state.maxMistakes||6)?"draw":null;
-      const mask=word.split("").map((ch:string)=>guessed.includes(ch)?"_"+ch:ch===" "?" ":"_");
+      const mask=word.split("").map((ch:string)=>guessed.includes(ch)?ch:ch===" "?" ":"_");
       patch={state:{...state,guessed,mistakes,mask,winner,reason:mistakes>=Number(state.maxMistakes||6)?"word_not_found":null},status:winner?"finished":"playing"};
     }else if(room.game==="stop"){
       if(state.winner)return response({error:"A rodada já foi encerrada."},409);
@@ -1198,7 +1201,23 @@ async function arcadeRoute(req:Request,name:string,path:string){
       ["Nome","Animal","Cidade","Comida","Objeto"].forEach(cat=>{clean[cat]=String(incoming[cat]||"").trim().slice(0,32);});
       answers[name]=clean;if(!submitted.includes(name))submitted.push(name);
       const finished=kind==="stop_finish"||submitted.length>=players.length;
-      patch={state:{...state,answers,submitted,winner:finished?"team":null,stopBy:kind==="stop_finish"?name:null},status:finished?"finished":"playing"};
+      const scores:Record<string,number>={},answerResults:Record<string,Record<string,{text:string,points:number,valid:boolean,duplicate:boolean}>>={};
+      if(finished){
+        ["Nome","Animal","Cidade","Comida","Objeto"].forEach((category:string)=>{
+          const normalized:Record<string,string>={};
+          players.forEach((player:string)=>{const value=String((answers[player]||{})[category]||"").trim();normalized[player]=arcadeNormalizeWord(value);});
+          players.forEach((player:string)=>{
+            const value=String((answers[player]||{})[category]||"").trim(),key=normalized[player]||"";
+            const valid=!!key&&key[0]===String(state.letter||"").toUpperCase();
+            const duplicate=valid&&players.some((other:string)=>other!==player&&normalized[other]===key);
+            const points=!valid?0:duplicate?5:10;
+            if(!answerResults[player])answerResults[player]={};
+            answerResults[player][category]={text:value,points,valid,duplicate};
+            scores[player]=(scores[player]||0)+points;
+          });
+        });
+      }
+      patch={state:{...state,answers,submitted,winner:finished?"team":null,stopBy:kind==="stop_finish"?name:null,scores:finished?scores:state.scores||{},answerResults:finished?answerResults:state.answerResults||{}},status:finished?"finished":"playing"};
     }else if(room.game==="draw"){
       if(kind==="draw_stroke"){
         if(state.drawer!==name)return response({error:"Somente quem está desenhando pode enviar traços."},403);
