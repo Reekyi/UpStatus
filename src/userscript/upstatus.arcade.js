@@ -1,190 +1,87 @@
-// UpStatus Arcade beta: secret launcher, lobby and multiplayer Tic-Tac-Toe.
-var upArcadeState={panel:null,indicator:null,content:null,room:null,roomId:(GM_getValue(key+'arcade_room_owner','')&&GM_getValue(key+'arcade_room_owner','')!==member)?'':(GM_getValue(key+'arcade_room','')||''),lobbyChannel:null,roomChannel:null,boundRoomId:'',channelClient:null,titleClicks:0,titleClickTimer:null,loading:false,recovering:false};
-function upArcadeEsc(value){return String(value==null?'':value).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function upArcadeRememberRoom(id){upArcadeState.roomId=id||'';try{GM_setValue(key+'arcade_room',upArcadeState.roomId);GM_setValue(key+'arcade_room_owner',id?member:'');}catch(e){}upArcadeUpdateIndicator();}
-function upArcadeUpdateIndicator(){
-  var s=upArcadeState,r=s.room;
-  if(!s.indicator)return;
-  if(!s.roomId){s.indicator.classList.add('up-arcade-hidden');return;}
-  if(!r){s.indicator.textContent='🎮 Recuperando partida...';s.indicator.classList.remove('up-arcade-hidden');return;}
-  var total=Array.isArray(r.players)?r.players.length:0;
-  s.indicator.textContent='🎮 Partida em andamento • '+total+'/2';
-  s.indicator.classList.remove('up-arcade-hidden');
-}
-function upArcadeMinimize(){
-  var s=upArcadeState;
-  if(!s.panel)return;
-  s.panel.classList.add('up-arcade-hidden');
-  document.removeEventListener('pointerdown',upArcadeOutsidePointer,true);
-}
-function upArcadeOutsidePointer(event){
-  var s=upArcadeState;
-  if(!s.panel||s.panel.classList.contains('up-arcade-hidden'))return;
-  if(s.panel.contains(event.target)||(s.indicator&&s.indicator.contains(event.target)))return;
-  upArcadeMinimize();
-}
-function upArcadeShow(){
-  var s=upArcadeState;
-  if(!s.panel)return;
-  s.panel.classList.remove('up-arcade-hidden');
-  document.removeEventListener('pointerdown',upArcadeOutsidePointer,true);
-  document.addEventListener('pointerdown',upArcadeOutsidePointer,true);
-  if(s.roomId)upArcadeLoadRoom();else upArcadeLoadLobby();
-}
+// UpStatus Arcade beta.7: compact in-chat multiplayer arcade.
+var upArcadeState={panel:null,indicator:null,content:null,room:null,roomId:(GM_getValue(key+'arcade_room_owner','')&&GM_getValue(key+'arcade_room_owner','')!==member)?'':(GM_getValue(key+'arcade_room','')||''),lobbyChannel:null,roomChannel:null,boundRoomId:'',channelClient:null,titleClicks:0,titleClickTimer:null,recovering:false,draftAnswers:{},drawing:false};
+var UP_ARCADE_GAMES={tictactoe:{label:'Jogo da Velha',icon:'✕',players:'2 jogadores'},hangman:{label:'Forca',icon:'⌁',players:'2–3 jogadores'},stop:{label:'Stop',icon:'A',players:'2–3 jogadores'},draw:{label:'Desenho',icon:'✎',players:'2–3 jogadores'},cards:{label:'Cartas',icon:'▤',players:'2–3 jogadores'}};
+var UP_ARCADE_CATEGORIES=['Nome','Animal','Cidade','Comida','Objeto'];
+function upArcadeEsc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function upArcadeGameName(g){return (UP_ARCADE_GAMES[g]||UP_ARCADE_GAMES.tictactoe).label;}
+function upArcadeRememberRoom(id){var s=upArcadeState;s.roomId=id||'';try{GM_setValue(key+'arcade_room',s.roomId);GM_setValue(key+'arcade_room_owner',id?member:'');}catch(e){}upArcadeUpdateIndicator();}
+function upArcadeUpdateIndicator(){var s=upArcadeState,r=s.room;if(!s.indicator)return;if(!s.roomId){s.indicator.classList.add('up-arcade-hidden');return;}s.indicator.textContent='🎮 '+(r?upArcadeGameName(r.game):'Recuperando')+(r?' · '+(r.players||[]).length+'/'+(r.max_players||2):'…');s.indicator.classList.remove('up-arcade-hidden');}
+function upArcadeMinimize(){var s=upArcadeState;if(!s.panel)return;s.panel.classList.add('up-arcade-hidden');document.removeEventListener('pointerdown',upArcadeOutsidePointer,true);}
+function upArcadeOutsidePointer(e){var s=upArcadeState;if(!s.panel||s.panel.classList.contains('up-arcade-hidden'))return;if(s.panel.contains(e.target)||(s.indicator&&s.indicator.contains(e.target)))return;upArcadeMinimize();}
+function upArcadeShow(){var s=upArcadeState;if(!s.panel)return;s.panel.classList.remove('up-arcade-hidden');document.removeEventListener('pointerdown',upArcadeOutsidePointer,true);document.addEventListener('pointerdown',upArcadeOutsidePointer,true);if(s.roomId)upArcadeLoadRoom();else upArcadeLoadLobby();}
 function upArcadeOpen(){upArcadeInit();upArcadeShow();}
-function upArcadeEnsureRealtime(){
-  if(!realtimeClient&&token&&typeof startRealtime==='function')startRealtime();
-  if(realtimeClient)upArcadeBindRealtime();
-}
-function upArcadeBindRealtime(){
-  var s=upArcadeState,client=realtimeClient;
-  if(!client||s.channelClient===client)return;
-  if(s.channelClient){
-    try{if(s.lobbyChannel)s.channelClient.removeChannel(s.lobbyChannel);if(s.roomChannel)s.channelClient.removeChannel(s.roomChannel);}catch(e){}
-  }
-  s.channelClient=client;s.lobbyChannel=null;s.roomChannel=null;s.boundRoomId='';
-  s.lobbyChannel=client.channel('upstatus-arcade-lobby')
-    .on('broadcast',{event:'room_changed'},function(){if(s.panel&&!s.panel.classList.contains('up-arcade-hidden')&&!s.roomId)upArcadeLoadLobby();})
-    .subscribe();
-  if(s.roomId)upArcadeBindRoom(s.roomId);
-}
-function upArcadeBindRoom(id){
-  var s=upArcadeState;
-  if(!realtimeClient){upArcadeEnsureRealtime();return;}
-  if(s.roomChannel&&s.boundRoomId===id)return;
-  if(s.roomChannel){try{realtimeClient.removeChannel(s.roomChannel);}catch(e){}s.roomChannel=null;}
-  s.roomChannel=realtimeClient.channel('upstatus-arcade-room:'+id)
-    .on('broadcast',{event:'room_changed'},function(){upArcadeLoadRoom();})
-    .subscribe();
-}
-function upArcadeRecover(){
-  var s=upArcadeState;
-  if(!token||!s.roomId||s.recovering)return;
-  s.recovering=true;
-  api('GET','/api/arcade/rooms/'+encodeURIComponent(s.roomId)).then(function(result){
-    s.room=result.room||null;
-    upArcadeBindRealtime();upArcadeBindRoom(s.roomId);upArcadeUpdateIndicator();
-    if(s.panel&&!s.panel.classList.contains('up-arcade-hidden'))upArcadeRenderRoom();
-  }).catch(function(error){s.room=null;upArcadeUpdateIndicator();if(s.panel&&!s.panel.classList.contains('up-arcade-hidden'))upArcadeShowError(error.message||'Não foi possível recuperar a partida.');}).finally(function(){s.recovering=false;});
-}
+function upArcadeEnsureRealtime(){if(!realtimeClient&&token&&typeof startRealtime==='function')startRealtime();if(realtimeClient)upArcadeBindRealtime();}
+function upArcadeBindRealtime(){var s=upArcadeState,c=realtimeClient;if(!c||s.channelClient===c)return;if(s.channelClient){try{if(s.lobbyChannel)s.channelClient.removeChannel(s.lobbyChannel);if(s.roomChannel)s.channelClient.removeChannel(s.roomChannel);}catch(e){}}s.channelClient=c;s.lobbyChannel=null;s.roomChannel=null;s.boundRoomId='';s.lobbyChannel=c.channel('upstatus-arcade-lobby').on('broadcast',{event:'room_changed'},function(){if(s.panel&&!s.panel.classList.contains('up-arcade-hidden')&&!s.roomId)upArcadeLoadLobby();}).subscribe();if(s.roomId)upArcadeBindRoom(s.roomId);}
+function upArcadeBindRoom(id){var s=upArcadeState;if(!realtimeClient){upArcadeEnsureRealtime();return;}if(s.roomChannel&&s.boundRoomId===id)return;if(s.roomChannel){try{realtimeClient.removeChannel(s.roomChannel);}catch(e){}s.roomChannel=null;}s.boundRoomId=id;s.roomChannel=realtimeClient.channel('upstatus-arcade-room:'+id).on('broadcast',{event:'room_changed'},function(){upArcadeLoadRoom();}).subscribe();}
+function upArcadeRecover(){var s=upArcadeState;if(!token||!s.roomId||s.recovering)return;s.recovering=true;upArcadeUpdateIndicator();api('GET','/api/arcade/rooms/'+encodeURIComponent(s.roomId)).then(function(r){s.room=r.room||null;upArcadeBindRealtime();upArcadeBindRoom(s.roomId);upArcadeUpdateIndicator();if(s.panel&&!s.panel.classList.contains('up-arcade-hidden'))upArcadeRenderRoom();}).catch(function(e){s.room=null;upArcadeUpdateIndicator();if(s.panel&&!s.panel.classList.contains('up-arcade-hidden'))upArcadeShowError(e.message);}).finally(function(){s.recovering=false;});}
 function upArcadeInit(){
-  var s=upArcadeState;
-  if(!token||!chat||!chat.querySelector('.up-chat-compose'))return;
+  var s=upArcadeState;if(!token||!chat||!chat.querySelector('.up-chat-compose'))return;
   if(!s.panel){
     var style=document.getElementById('upstatus-arcade-style');
-    if(!style){
-      style=document.createElement('style');style.id='upstatus-arcade-style';
-      style.textContent='.up-arcade-hidden{display:none!important}#upstatus-chat .up-arcade-panel{width:100%;max-height:310px;overflow:auto;margin:0 0 9px;padding:10px;border:1px solid #33445e;border-radius:13px;background:linear-gradient(145deg,#1a2638,#121b29);box-shadow:0 8px 24px #0004;color:#edf4ff;font:12px Segoe UI,Arial,sans-serif}#upstatus-chat .up-arcade-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}#upstatus-chat .up-arcade-brand{font-size:11px;font-weight:850;letter-spacing:1.4px;color:#9ebcff}#upstatus-chat .up-arcade-sub{display:block;margin-top:2px;color:#8698b2;font-size:10px;font-weight:500;letter-spacing:0}#upstatus-chat .up-arcade-panel button,#upstatus-chat .up-arcade-panel select{font:inherit}#upstatus-chat .up-arcade-close{width:27px;height:27px;border:1px solid #3a4a63;border-radius:8px;background:#202d40;color:#dce8f9;font-size:18px;line-height:1}#upstatus-chat .up-arcade-actions{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:8px 0}#upstatus-chat .up-arcade-btn{padding:7px 10px;border:1px solid #405575;border-radius:8px;background:#263853;color:#eaf2ff;cursor:pointer}#upstatus-chat .up-arcade-btn.primary{border-color:#4d81ff;background:#3268e8;color:white;font-weight:750}#upstatus-chat .up-arcade-btn:disabled{opacity:.45;cursor:not-allowed}#upstatus-chat .up-arcade-select{min-width:130px;max-width:100%;padding:7px 9px;border:1px solid #405575;border-radius:8px;background:#101a29;color:#eaf2ff}#upstatus-chat .up-arcade-muted{color:#8fa0b8;font-size:11px}#upstatus-chat .up-arcade-list{display:grid;gap:6px;margin-top:8px}#upstatus-chat .up-arcade-room-card{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 9px;border:1px solid #30415a;border-radius:9px;background:#172438}#upstatus-chat .up-arcade-room-copy{min-width:0;display:grid;gap:3px}#upstatus-chat .up-arcade-room-copy strong{font-size:11px}#upstatus-chat .up-arcade-room-copy span{color:#91a3bc;font-size:10px}#upstatus-chat .up-arcade-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:min(210px,100%);margin:11px auto}#upstatus-chat .up-arcade-cell{aspect-ratio:1;border:1px solid #405675;border-radius:10px;background:#202e43;color:#fff;font-size:30px;font-weight:850;cursor:pointer}#upstatus-chat .up-arcade-cell:disabled{cursor:default;opacity:.94}#upstatus-chat .up-arcade-status{text-align:center;color:#d5e2f5;font-size:11px;min-height:18px;margin:8px 0}#upstatus-chat .up-arcade-footer{display:flex;justify-content:center;gap:8px;margin-top:8px}#upstatus-chat .up-arcade-indicator{display:block;width:100%;margin:0 0 7px;padding:6px 9px;border:1px solid #3a5275;border-radius:8px;background:#1b2c45;color:#bad0ff;text-align:left;font-size:11px;cursor:pointer}#upstatus-chat .up-history-title{cursor:default}#upstatus-chat .up-history-title.up-arcade-secret{cursor:pointer}#upstatus-chat .up-arcade-error{color:#ff9eaa;margin:6px 0;font-size:10px}#upstatus-chat .up-arcade-success{color:#7de4ab;margin:6px 0;font-size:10px}';
-      document.head.appendChild(style);
-    }
-    s.panel=document.createElement('section');s.panel.className='up-arcade-panel up-arcade-hidden';s.panel.setAttribute('aria-label','UpStatus Arcade');
-    s.panel.innerHTML='<div class="up-arcade-head"><div><div class="up-arcade-brand">UPSTATUS ARCADE<span class="up-arcade-sub">Mini jogos da equipe</span></div></div><button type="button" class="up-arcade-close" data-arcade-action="minimize" aria-label="Minimizar Arcade" title="Minimizar">×</button></div><div class="up-arcade-content"></div>';
-    s.content=s.panel.querySelector('.up-arcade-content');
-    var compose=chat.querySelector('.up-chat-compose');
-    compose.insertBefore(s.panel,compose.firstChild);
-    s.indicator=document.createElement('button');s.indicator.type='button';s.indicator.className='up-arcade-indicator up-arcade-hidden';s.indicator.addEventListener('click',function(){upArcadeShow();});
+    if(!style){style=document.createElement('style');style.id='upstatus-arcade-style';style.textContent=".up-arcade-hidden{display:none!important}#upstatus-chat .up-chat-compose{position:relative!important}#upstatus-chat .up-arcade-panel{position:absolute!important;left:0!important;right:0!important;bottom:calc(100% + 9px)!important;width:auto!important;max-height:min(455px,calc(100vh - 185px))!important;overflow:auto!important;overscroll-behavior:contain!important;margin:0!important;padding:14px!important;box-sizing:border-box!important;border:1px solid rgba(119,151,198,.32)!important;border-radius:17px!important;background:linear-gradient(145deg,rgba(25,37,55,.985),rgba(13,22,35,.99))!important;box-shadow:0 18px 48px rgba(0,0,0,.48)!important;color:#edf4ff!important;font:12px/1.4 Segoe UI,Arial,sans-serif!important;z-index:2147483000!important;backdrop-filter:blur(18px)!important}#upstatus-chat .up-arcade-panel *{box-sizing:border-box}#upstatus-chat .up-arcade-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:0 0 10px;border-bottom:1px solid #ffffff18}#upstatus-chat .up-arcade-brand{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:850;letter-spacing:.9px;color:#c8dcff}#upstatus-chat .up-arcade-brand-mark{display:grid;place-items:center;width:30px;height:30px;border:1px solid #5d8fd155;border-radius:10px;background:linear-gradient(145deg,#294976,#172c4d);font-size:15px}#upstatus-chat .up-arcade-sub{display:block;margin-top:2px;color:#8ea2bf;font-size:10px;font-weight:500;letter-spacing:0}#upstatus-chat .up-arcade-close{width:30px!important;height:30px!important;min-width:30px!important;border:1px solid #3b4d66!important;border-radius:9px!important;background:#202e43!important;color:#dce8f9!important;font-size:18px!important;cursor:pointer!important}#upstatus-chat .up-arcade-section-title{margin:0 0 7px;color:#91a8c8;font-size:9px;font-weight:850;letter-spacing:1.1px;text-transform:uppercase}#upstatus-chat .up-arcade-muted{color:#8fa1b9;font-size:11px;line-height:1.45}#upstatus-chat .up-arcade-actions{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:9px 0}#upstatus-chat .up-arcade-btn{display:inline-flex;align-items:center;justify-content:center;min-height:31px;padding:7px 11px!important;border:1px solid #405574!important;border-radius:9px!important;background:#263850!important;color:#eaf2ff!important;font:650 11px/1.15 Segoe UI,Arial,sans-serif!important;cursor:pointer!important}#upstatus-chat .up-arcade-btn.primary{border-color:#4f86fa!important;background:linear-gradient(135deg,#3b7df0,#2759ce)!important;color:#fff!important}#upstatus-chat .up-arcade-btn.danger{border-color:#764453!important;background:#3b2632!important;color:#ffc1cb!important}#upstatus-chat .up-arcade-btn.subtle{background:transparent!important;color:#a9bbd4!important}#upstatus-chat .up-arcade-btn:disabled{opacity:.38!important;cursor:not-allowed!important}#upstatus-chat .up-arcade-select{min-width:140px;max-width:100%;padding:8px 10px;border:1px solid #405575;border-radius:9px;background:#101a29;color:#eaf2ff;font:11px Segoe UI,Arial,sans-serif}#upstatus-chat .up-arcade-game-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:8px 0 11px}#upstatus-chat .up-arcade-game-tile{min-width:0;min-height:68px;padding:8px 4px;border:1px solid #344861;border-radius:11px;background:linear-gradient(160deg,#22334b,#19263a);color:#dce9fb;cursor:pointer;text-align:center}#upstatus-chat .up-arcade-game-tile.active{border-color:#6698f7;background:linear-gradient(160deg,#2d4c78,#203552)}#upstatus-chat .up-arcade-game-icon{display:block;margin-bottom:4px;color:#a9c8ff;font-size:19px;font-weight:850}#upstatus-chat .up-arcade-game-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;font-weight:750}#upstatus-chat .up-arcade-game-players{display:block;margin-top:2px;color:#849bb9;font-size:8px}#upstatus-chat .up-arcade-create-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px;border:1px solid #2b3c55;border-radius:12px;background:#172437bb}#upstatus-chat .up-arcade-room-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:9px}#upstatus-chat .up-arcade-room-card{display:flex;align-items:center;justify-content:space-between;gap:9px;min-width:0;padding:9px 10px;border:1px solid #30435d;border-radius:11px;background:#19273bee}#upstatus-chat .up-arcade-room-copy{display:grid;gap:3px;min-width:0}#upstatus-chat .up-arcade-room-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e5efff;font-size:11px}#upstatus-chat .up-arcade-room-copy span{color:#91a5c2;font-size:9px}#upstatus-chat .up-arcade-empty{padding:16px 10px;border:1px dashed #3b4c65;border-radius:11px;color:#95a8c2;text-align:center;font-size:11px}#upstatus-chat .up-arcade-status{margin:8px 0 10px;text-align:center;color:#d9e7fb;font-size:12px;font-weight:750}#upstatus-chat .up-arcade-player-row{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:7px 0}#upstatus-chat .up-arcade-player-chip{padding:5px 9px;border:1px solid #3a4e68;border-radius:999px;background:#1b2b40;color:#bcd0eb;font-size:10px}#upstatus-chat .up-arcade-player-chip.me{border-color:#4b78b8;background:#203a5c;color:#d9e8ff}#upstatus-chat .up-arcade-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;width:min(225px,100%);margin:12px auto}#upstatus-chat .up-arcade-cell{aspect-ratio:1;border:1px solid #435b7b!important;border-radius:13px!important;background:linear-gradient(145deg,#263b57,#1b2b40)!important;color:#f4f8ff!important;font-size:34px!important;font-weight:850!important;cursor:pointer!important}#upstatus-chat .up-arcade-cell:disabled{cursor:default!important;opacity:.94!important}#upstatus-chat .up-arcade-mark-x{color:#7fb2ff!important}#upstatus-chat .up-arcade-mark-o{color:#ffc37e!important}#upstatus-chat .up-arcade-error-box{margin:8px 0;padding:8px 10px;border:1px solid #714657;border-radius:9px;background:#3a2632;color:#ffc0ca;font-size:10px}#upstatus-chat .up-arcade-kbd{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;max-width:360px;margin:9px auto}#upstatus-chat .up-arcade-kbd button{width:28px;height:29px;border:1px solid #405675;border-radius:7px;background:#24364e;color:#edf4ff;font-size:11px;font-weight:750;cursor:pointer}#upstatus-chat .up-arcade-kbd button:disabled{opacity:.25;cursor:default}#upstatus-chat .up-arcade-word{display:flex;justify-content:center;gap:6px;margin:12px auto}#upstatus-chat .up-arcade-letter{display:grid;place-items:center;width:25px;height:31px;border-bottom:2px solid #79a6e9;color:#f5f8ff;font-size:17px;font-weight:850}#upstatus-chat .up-arcade-canvas-wrap{width:min(480px,100%);margin:9px auto;padding:7px;border:1px solid #3c526e;border-radius:12px;background:#f7f8fb}#upstatus-chat .up-arcade-canvas{display:block;width:100%;height:180px;touch-action:none;border-radius:7px;background:#fff;cursor:crosshair}#upstatus-chat .up-arcade-input{min-width:0;max-width:100%;padding:8px 10px;border:1px solid #405675;border-radius:8px;background:#111d2e;color:#eff5ff;font:11px Segoe UI,Arial,sans-serif}#upstatus-chat .up-arcade-answer-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:8px 0}#upstatus-chat .up-arcade-answer-grid label{display:grid;gap:4px;color:#98acc8;font-size:9px}#upstatus-chat .up-arcade-answer-grid input{width:100%;min-width:0;padding:7px 8px;border:1px solid #405675;border-radius:8px;background:#111d2e;color:#eff5ff;font:10px Segoe UI,Arial,sans-serif}#upstatus-chat .up-arcade-card-hand{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin:12px auto}#upstatus-chat .up-arcade-playing-card{display:grid;align-content:space-between;width:57px;height:85px;padding:6px;border:2px solid #fff;border-radius:9px;background:#fff;color:#1a2637;font-size:19px;font-weight:900;cursor:pointer;box-shadow:0 3px 9px #0003;text-align:center}#upstatus-chat .up-arcade-playing-card small{font-size:9px}#upstatus-chat .up-arcade-playing-card.red{color:#d52d42}#upstatus-chat .up-arcade-playing-card.blue{color:#276acb}#upstatus-chat .up-arcade-playing-card.green{color:#198353}#upstatus-chat .up-arcade-playing-card.yellow{color:#bd8e12}@media(max-width:600px){#upstatus-chat .up-arcade-game-grid{grid-template-columns:repeat(3,minmax(0,1fr))}#upstatus-chat .up-arcade-room-list{grid-template-columns:1fr}#upstatus-chat .up-arcade-answer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#upstatus-chat .up-arcade-panel{max-height:min(520px,calc(100vh - 150px))!important}}";document.head.appendChild(style);}
+    s.panel=document.createElement('section');s.panel.className='up-arcade-panel up-arcade-hidden';s.panel.setAttribute('aria-label','UpStatus Arcade');s.panel.innerHTML='<div class="up-arcade-head"><div class="up-arcade-brand"><span class="up-arcade-brand-mark">🎮</span><span>UPSTATUS ARCADE<span class="up-arcade-sub">Pausa rápida entre uma tarefa e outra</span></span></div><button type="button" class="up-arcade-close" data-arcade-action="minimize" aria-label="Minimizar Arcade">−</button></div><div class="up-arcade-content"></div>';
+    s.content=s.panel.querySelector('.up-arcade-content');var compose=chat.querySelector('.up-chat-compose');compose.insertBefore(s.panel,compose.firstChild);
+    s.indicator=document.createElement('button');s.indicator.type='button';s.indicator.className='up-arcade-indicator up-arcade-hidden';s.indicator.addEventListener('click',upArcadeShow);
     var inputWrap=compose.querySelector('.up-chat-input-wrap');if(inputWrap)compose.insertBefore(s.indicator,inputWrap);
-    s.panel.addEventListener('click',upArcadeClick);
+    s.panel.addEventListener('click',upArcadeClick);s.panel.addEventListener('change',upArcadeChange);s.panel.addEventListener('input',upArcadeInput);
+    s.panel.addEventListener('pointerdown',upArcadeDrawPointerDown);s.panel.addEventListener('pointermove',upArcadeDrawPointerMove);s.panel.addEventListener('pointerup',upArcadeDrawPointerUp);s.panel.addEventListener('pointercancel',upArcadeDrawPointerUp);
   }
   var title=chat.querySelector('.up-history-title');
-  if(title&&!title.getAttribute('data-arcade-secret')){
-    title.setAttribute('data-arcade-secret','1');title.classList.add('up-arcade-secret');
-    title.addEventListener('click',function(){
-      s.titleClicks++;
-      if(s.titleClickTimer)clearTimeout(s.titleClickTimer);
-      if(s.titleClicks>=5){s.titleClicks=0;upArcadeOpen();return;}
-      s.titleClickTimer=setTimeout(function(){s.titleClicks=0;},1600);
-    });
-  }
-  upArcadeUpdateIndicator();upArcadeEnsureRealtime();
-  if(s.roomId&&!s.room)upArcadeRecover();
+  if(title&&!title.getAttribute('data-arcade-secret')){title.setAttribute('data-arcade-secret','1');title.classList.add('up-arcade-secret');title.addEventListener('click',function(){s.titleClicks++;if(s.titleClickTimer)clearTimeout(s.titleClickTimer);if(s.titleClicks>=5){s.titleClicks=0;upArcadeOpen();return;}s.titleClickTimer=setTimeout(function(){s.titleClicks=0;},1800);});}
+  upArcadeUpdateIndicator();upArcadeEnsureRealtime();if(s.roomId&&!s.room)upArcadeRecover();
 }
-function upArcadeClick(event){
-  var button=event.target.closest('[data-arcade-action],[data-arcade-move]');
-  if(!button)return;
-  event.preventDefault();event.stopPropagation();
-  var action=button.getAttribute('data-arcade-action'),id=button.getAttribute('data-id')||'';
-  if(action==='minimize'){upArcadeMinimize();return;}
-  if(action==='create-public'){upArcadeCreate('public','');return;}
-  if(action==='create-private'){
-    var select=upArcadeState.panel.querySelector('.up-arcade-invitee'),invitee=select&&select.value||'';
-    if(!invitee){upArcadeShowError('Escolha quem receberá o convite.');return;}
-    upArcadeCreate('private',invitee);return;
-  }
-  if(action==='join'){upArcadeJoin(id);return;}
-  if(action==='accept'){upArcadeJoin(id);return;}
-  if(action==='decline'){upArcadeDecline(id);return;}
-  if(action==='open'){upArcadeRememberRoom(id);upArcadeLoadRoom();return;}
-  if(action==='leave'){upArcadeLeave();return;}
-  if(button.hasAttribute('data-arcade-move')){upArcadeMove(Number(button.getAttribute('data-arcade-move')));return;}
-}
-function upArcadeShowError(message){
-  var content=upArcadeState.content;if(!content)return;
-  var box=content.querySelector('.up-arcade-error');if(!box){box=document.createElement('div');box.className='up-arcade-error';content.appendChild(box);}box.textContent=message;
-}
-function upArcadeSetRoom(room){
-  if(!room)return;
-  upArcadeState.room=room;upArcadeRememberRoom(room.id);upArcadeEnsureRealtime();upArcadeBindRoom(room.id);
-  if(upArcadeState.panel&&!upArcadeState.panel.classList.contains('up-arcade-hidden'))upArcadeRenderRoom();
-}
-function upArcadeCreate(visibility,invitee){
-  var body={visibility:visibility,invitee:invitee};
-  api('POST','/api/arcade/rooms',body).then(function(result){upArcadeSetRoom(result.room);}).catch(function(error){upArcadeShowError(error.message||'Não foi possível criar a sala.');});
-}
-function upArcadeJoin(id){
-  api('POST','/api/arcade/rooms/'+encodeURIComponent(id)+'/join',{}).then(function(result){upArcadeSetRoom(result.room);}).catch(function(error){upArcadeShowError(error.message||'Não foi possível entrar na sala.');});
-}
-function upArcadeDecline(id){
-  api('POST','/api/arcade/rooms/'+encodeURIComponent(id)+'/decline',{}).then(function(){upArcadeLoadLobby();}).catch(function(error){upArcadeShowError(error.message||'Não foi possível recusar o convite.');});
-}
-function upArcadeMove(index){
-  var room=upArcadeState.room;if(!room||!Number.isInteger(index))return;
-  api('POST','/api/arcade/rooms/'+encodeURIComponent(room.id)+'/move',{index:index}).then(function(result){upArcadeSetRoom(result.room);}).catch(function(error){upArcadeShowError(error.message||'Jogada não permitida.');upArcadeLoadRoom();});
-}
-function upArcadeLeave(){
-  var id=upArcadeState.roomId;if(!id)return;
-  api('POST','/api/arcade/rooms/'+encodeURIComponent(id)+'/leave',{}).then(function(){
-      var s=upArcadeState;
-      if(s.roomChannel&&realtimeClient){try{realtimeClient.removeChannel(s.roomChannel);}catch(e){}s.roomChannel=null;s.boundRoomId='';}
-      s.room=null;upArcadeRememberRoom('');upArcadeRenderLobby();
-    }).catch(function(error){upArcadeShowError(error.message||'Não foi possível sair da partida.');});
-}
-function upArcadeLoadRoom(){
-  var s=upArcadeState,id=s.roomId;if(!id)return;
-  api('GET','/api/arcade/rooms/'+encodeURIComponent(id)).then(function(result){
-    upArcadeSetRoom(result.room);
-    if(s.panel&&!s.panel.classList.contains('up-arcade-hidden'))upArcadeRenderRoom();
-  }).catch(function(error){s.room=null;upArcadeUpdateIndicator();if(s.panel&&!s.panel.classList.contains('up-arcade-hidden'))upArcadeShowError(error.message||'Não foi possível recuperar a partida.');});
-}
+function upArcadeShowError(message){var c=upArcadeState.content;if(!c)return;var b=c.querySelector('.up-arcade-error-box');if(!b){b=document.createElement('div');b.className='up-arcade-error-box';c.appendChild(b);}b.textContent=message||'Não foi possível concluir essa ação.';}
+function upArcadeSetRoom(room){if(!room)return;var s=upArcadeState;s.room=room;upArcadeRememberRoom(room.id);upArcadeEnsureRealtime();upArcadeBindRoom(room.id);if(s.panel&&!s.panel.classList.contains('up-arcade-hidden'))upArcadeRenderRoom();}
+function upArcadeCreate(visibility,invitees){var s=upArcadeState;api('POST','/api/arcade/rooms',{visibility:visibility,game:s.selectedGame||'tictactoe',invitees:invitees||[]}).then(function(r){s.draftAnswers={};upArcadeSetRoom(r.room);}).catch(function(e){upArcadeShowError(e.message);});}
+function upArcadeJoin(id){api('POST','/api/arcade/rooms/'+encodeURIComponent(id)+'/join',{}).then(function(r){upArcadeState.draftAnswers={};upArcadeSetRoom(r.room);}).catch(function(e){upArcadeShowError(e.message);});}
+function upArcadeDecline(id){api('POST','/api/arcade/rooms/'+encodeURIComponent(id)+'/decline',{}).then(upArcadeLoadLobby).catch(function(e){upArcadeShowError(e.message);});}
+function upArcadeSendMove(payload){var s=upArcadeState,r=s.room;if(!r)return;api('POST','/api/arcade/rooms/'+encodeURIComponent(r.id)+'/move',payload).then(function(x){upArcadeSetRoom(x.room);}).catch(function(e){upArcadeShowError(e.message||'Jogada não permitida.');upArcadeLoadRoom();});}
+function upArcadeMove(index){upArcadeSendMove({kind:'ttt',index:index});}
+function upArcadeLeave(){var s=upArcadeState,id=s.roomId;if(!id)return;api('POST','/api/arcade/rooms/'+encodeURIComponent(id)+'/leave',{}).then(function(){if(s.roomChannel&&realtimeClient){try{realtimeClient.removeChannel(s.roomChannel);}catch(e){}s.roomChannel=null;s.boundRoomId='';}s.room=null;s.draftAnswers={};upArcadeRememberRoom('');upArcadeLoadLobby();}).catch(function(e){upArcadeShowError(e.message||'Não foi possível sair da sala.');});}
+function upArcadeLoadRoom(){var s=upArcadeState,id=s.roomId;if(!id)return;api('GET','/api/arcade/rooms/'+encodeURIComponent(id)).then(function(r){upArcadeSetRoom(r.room);if(s.panel&&!s.panel.classList.contains('up-arcade-hidden'))upArcadeRenderRoom();}).catch(function(e){s.room=null;upArcadeUpdateIndicator();if(s.panel&&!s.panel.classList.contains('up-arcade-hidden'))upArcadeShowError(e.message);});}
 function upArcadeLoadLobby(){
   var s=upArcadeState;if(!s.content)return;
-  s.content.innerHTML='<div class="up-arcade-muted">Escolha uma sala ou crie uma nova. A primeira versão traz Jogo da Velha multiplayer.</div><div class="up-arcade-actions"><button type="button" class="up-arcade-btn primary" data-arcade-action="create-public">Criar sala pública</button></div><div class="up-arcade-actions"><select class="up-arcade-select up-arcade-invitee" aria-label="Colega para convidar"></select><button type="button" class="up-arcade-btn" data-arcade-action="create-private">Criar sala privada</button></div><div class="up-arcade-list"></div>';
-  var select=s.content.querySelector('.up-arcade-invitee');
-  (UP_ALLOWED_MEMBERS||[]).forEach(function(name){if(name===member)return;var option=document.createElement('option');option.value=name;option.textContent=name;select.appendChild(option);});
-  var list=s.content.querySelector('.up-arcade-list');
-  list.textContent='Carregando salas...';
-  api('GET','/api/arcade/rooms').then(function(result){
-    var rooms=result.rooms||[];
-    if(!rooms.length){list.innerHTML='<div class="up-arcade-muted">Nenhuma sala disponível agora. Crie uma e chame alguém.</div>';return;}
-    list.innerHTML=rooms.map(function(room){
-      var isInvite=(room.invited_players||[]).indexOf(member)>=0;
-      var isPlayer=(room.players||[]).indexOf(member)>=0;
-      var status=room.status==='playing'?'Em andamento':'Aguardando jogador';
-      var detail=(room.visibility==='private'?'Privada':'Pública')+' · '+(room.players||[]).length+'/2 · '+status;
-      var action=isInvite?'<button class="up-arcade-btn primary" data-arcade-action="accept" data-id="'+upArcadeEsc(room.id)+'">Aceitar</button><button class="up-arcade-btn" data-arcade-action="decline" data-id="'+upArcadeEsc(room.id)+'">Recusar</button>':isPlayer?'<button class="up-arcade-btn primary" data-arcade-action="open" data-id="'+upArcadeEsc(room.id)+'">Abrir</button>':room.visibility==='public'&&room.status==='waiting'&&(room.players||[]).length<2?'<button class="up-arcade-btn primary" data-arcade-action="join" data-id="'+upArcadeEsc(room.id)+'">Entrar</button>':'';
-      return '<div class="up-arcade-room-card"><div class="up-arcade-room-copy"><strong>'+upArcadeEsc(room.created_by||'Colega')+' · Jogo da Velha</strong><span>'+upArcadeEsc(detail)+'</span></div><div class="up-arcade-actions">'+action+'</div></div>';
-    }).join('');
-  }).catch(function(error){list.textContent='Não foi possível carregar as salas: '+(error.message||'erro de conexão');});
+  s.content.innerHTML='<div class="up-arcade-section-title">Escolha seu jogo</div><div class="up-arcade-game-grid">'+Object.keys(UP_ARCADE_GAMES).map(function(g){var m=UP_ARCADE_GAMES[g];return '<button type="button" class="up-arcade-game-tile '+((s.selectedGame||'tictactoe')===g?'active':'')+'" data-arcade-select-game="'+g+'"><span class="up-arcade-game-icon">'+m.icon+'</span><span class="up-arcade-game-name">'+m.label+'</span><span class="up-arcade-game-players">'+m.players+'</span></button>';}).join('')+'</div><div class="up-arcade-create-row"><button type="button" class="up-arcade-btn primary" data-arcade-action="create-public">Criar sala pública</button><select multiple size="2" class="up-arcade-select up-arcade-invitees" aria-label="Colegas para convidar"></select><button type="button" class="up-arcade-btn" data-arcade-action="create-private">Criar sala privada</button></div><div class="up-arcade-section-title" style="margin-top:12px">Salas da equipe</div><div class="up-arcade-room-list"><div class="up-arcade-empty">Carregando salas…</div></div>';
+  var sel=s.content.querySelector('.up-arcade-invitees');(UP_ALLOWED_MEMBERS||[]).forEach(function(n){if(n===member)return;var o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o);});
+  var list=s.content.querySelector('.up-arcade-room-list');
+  api('GET','/api/arcade/rooms').then(function(r){if(!list.isConnected)return;var rooms=r.rooms||[];if(!rooms.length){list.innerHTML='<div class="up-arcade-empty">Nenhuma sala aberta agora. Escolha um jogo e crie a primeira.</div>';return;}
+    list.innerHTML=rooms.map(function(room){var invited=(room.invited_players||[]).includes(member),playing=(room.players||[]).includes(member),detail=(room.visibility==='private'?'Privada':'Pública')+' · '+(room.players||[]).length+'/'+(room.max_players||2)+' · '+(room.status==='playing'?'Em andamento':'Aguardando');var action=invited?'<button class="up-arcade-btn primary" data-arcade-action="accept" data-id="'+room.id+'">Aceitar</button><button class="up-arcade-btn subtle" data-arcade-action="decline" data-id="'+room.id+'">Recusar</button>':playing?'<button class="up-arcade-btn primary" data-arcade-action="open" data-id="'+room.id+'">Continuar</button>':room.visibility==='public'&&(room.players||[]).length<(room.max_players||2)?'<button class="up-arcade-btn primary" data-arcade-action="join" data-id="'+room.id+'">Entrar</button>':'';return '<div class="up-arcade-room-card"><div class="up-arcade-room-copy"><strong>'+upArcadeEsc(upArcadeGameName(room.game))+' · '+upArcadeEsc(room.created_by)+'</strong><span>'+upArcadeEsc(detail)+'</span></div><div class="up-arcade-actions">'+action+'</div></div>';}).join('');
+  }).catch(function(e){if(list.isConnected)list.innerHTML='<div class="up-arcade-empty">'+upArcadeEsc(e.message)+'</div>';});
 }
+function upArcadeChange(e){var t=e.target;if(t&&t.matches('[data-arcade-stop-answer]'))upArcadeState.draftAnswers[t.dataset.arcadeStopAnswer]=t.value;}
+function upArcadeInput(e){var t=e.target;if(t&&t.matches('[data-arcade-stop-answer]'))upArcadeState.draftAnswers[t.dataset.arcadeStopAnswer]=t.value;}
+function upArcadeClick(e){
+  var s=upArcadeState,b=e.target.closest('[data-arcade-action],[data-arcade-move],[data-arcade-letter],[data-arcade-card],[data-arcade-color],[data-arcade-select-game]');if(!b)return;e.preventDefault();e.stopPropagation();
+  var a=b.getAttribute('data-arcade-action'),id=b.getAttribute('data-id')||'';
+  if(b.hasAttribute('data-arcade-select-game')){s.selectedGame=b.dataset.arcadeSelectGame;upArcadeLoadLobby();return;}
+  if(a==='minimize'){upArcadeMinimize();return;}if(a==='create-public'){upArcadeCreate('public',[]);return;}
+  if(a==='create-private'){var sel=s.panel.querySelector('.up-arcade-invitees'),arr=sel?Array.from(sel.selectedOptions).map(function(o){return o.value;}):[];if(!arr.length){upArcadeShowError('Selecione ao menos uma pessoa.');return;}upArcadeCreate('private',arr);return;}
+  if(a==='join'||a==='accept'){upArcadeJoin(id);return;}if(a==='decline'){upArcadeDecline(id);return;}if(a==='open'){upArcadeRememberRoom(id);upArcadeLoadRoom();return;}if(a==='leave'){upArcadeLeave();return;}
+  if(b.hasAttribute('data-arcade-move')){upArcadeMove(Number(b.dataset.arcadeMove));return;}
+  if(b.hasAttribute('data-arcade-letter')){upArcadeSendMove({kind:'hangman_guess',letter:b.dataset.arcadeLetter});return;}
+  if(b.hasAttribute('data-arcade-card')){upArcadeSendMove({kind:'card_play',index:Number(b.dataset.arcadeCard)});return;}
+  if(b.hasAttribute('data-arcade-color')){upArcadeSendMove({kind:'card_color',color:b.dataset.arcadeColor});return;}
+  if(a==='stop-submit'||a==='stop-now'){var ans={};UP_ARCADE_CATEGORIES.forEach(function(c){var i=s.content.querySelector('[data-arcade-stop-answer="'+c+'"]');ans[c]=i?i.value||'':'';});upArcadeSendMove({kind:a==='stop-submit'?'stop_submit':'stop_finish',answers:ans});return;}
+  if(a==='draw-guess'){var g=s.content.querySelector('[data-arcade-draw-guess]');upArcadeSendMove({kind:'draw_guess',guess:g?g.value||'':''});return;}
+  if(a==='draw-clear'){upArcadeSendMove({kind:'draw_clear'});return;}if(a==='card-draw'){upArcadeSendMove({kind:'card_draw'});return;}
+}
+function upArcadeDrawPointerDown(e){var c=e.target;if(!c||!c.matches('.up-arcade-canvas')||!upArcadeState.room||upArcadeState.room.game!=='draw'||upArcadeState.room.state.drawer!==member||upArcadeState.room.status!=='playing')return;var r=c.getBoundingClientRect(),sx=c.width/r.width,sy=c.height/r.height;upArcadeState.drawing=true;upArcadeState.currentStroke=[{x:Math.max(0,Math.min(c.width,Math.round((e.clientX-r.left)*sx))),y:Math.max(0,Math.min(c.height,Math.round((e.clientY-r.top)*sy)))}];try{c.setPointerCapture(e.pointerId);}catch(_){}}
+function upArcadeDrawPointerMove(e){var s=upArcadeState;if(!s.drawing||!s.currentStroke)return;var c=s.panel.querySelector('.up-arcade-canvas');if(!c)return;var r=c.getBoundingClientRect(),sx=c.width/r.width,sy=c.height/r.height;s.currentStroke.push({x:Math.max(0,Math.min(c.width,Math.round((e.clientX-r.left)*sx))),y:Math.max(0,Math.min(c.height,Math.round((e.clientY-r.top)*sy)))});if(s.currentStroke.length>80)s.currentStroke.shift();upArcadeCanvasStroke(c,s.currentStroke.slice(-2));}
+function upArcadeDrawPointerUp(){var s=upArcadeState;if(!s.drawing)return;s.drawing=false;var points=s.currentStroke||[];s.currentStroke=null;if(points.length)upArcadeSendMove({kind:'draw_stroke',points:points});}
+function upArcadeCanvasStroke(c,points){if(!c||!points||!points.length)return;var x=c.getContext('2d');if(!x)return;x.strokeStyle='#1e293b';x.lineWidth=4;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(points[0].x,points[0].y);if(points.length===1)x.lineTo(points[0].x+1,points[0].y+1);else points.slice(1).forEach(function(p){x.lineTo(p.x,p.y);});x.stroke();}
+function upArcadeCanvasRedraw(c,strokes){if(!c)return;var x=c.getContext('2d');if(!x)return;x.clearRect(0,0,c.width,c.height);(strokes||[]).forEach(function(points){upArcadeCanvasStroke(c,points);});}
 function upArcadeRenderRoom(){
-  var s=upArcadeState,room=s.room,content=s.content;if(!room||!content)return;
-  var players=room.players||[],state=room.state||{},board=Array.isArray(state.board)?state.board:Array(9).fill(null),myTurn=room.status==='playing'&&players[state.turn]===member&&!state.winner;
-  var statusText=state.winner?(state.winner==='draw'?'Deu velha!':state.winner===member?'Você venceu!':state.reason==='opponent_left'?'O outro jogador saiu. Você venceu!':'Você perdeu!'):(room.status==='playing'?(myTurn?'Sua vez. Escolha uma casa.':'Vez de '+(players[state.turn]||'outro jogador')+'.'):'Sala criada. Aguardando alguém entrar...');
-  var marks={};if(players[0])marks[players[0]]='X';if(players[1])marks[players[1]]='O';
-  content.innerHTML='<div class="up-arcade-muted">JOGO DA VELHA · '+upArcadeEsc(room.visibility==='private'?'SALA PRIVADA':'SALA PÚBLICA')+'</div><div class="up-arcade-status">'+upArcadeEsc(statusText)+'</div><div class="up-arcade-muted" style="text-align:center">'+upArcadeEsc(players.map(function(p){return p+' ('+(marks[p]||'')+')';}).join('  ×  ')||'Sem jogadores')+'</div><div class="up-arcade-board">'+board.map(function(cell,index){return '<button type="button" class="up-arcade-cell" data-arcade-move="'+index+'" '+(cell||!myTurn?'disabled':'')+'>'+upArcadeEsc(cell?(marks[cell]||'•'):'')+'</button>';}).join('')+'</div><div class="up-arcade-footer"><button type="button" class="up-arcade-btn" data-arcade-action="leave">Sair da partida</button><button type="button" class="up-arcade-btn" data-arcade-action="minimize">Minimizar</button></div>';
-  upArcadeUpdateIndicator();
+  var s=upArcadeState,r=s.room,c=s.content;if(!r||!c)return;var p=r.players||[],st=r.state||{},g=r.game||'tictactoe';
+  var chips=p.map(function(n){return '<span class="up-arcade-player-chip '+(n===member?'me':'')+'">'+upArcadeEsc(n===member?'Você':n)+'</span>';}).join('');
+  var html='<div class="up-arcade-section-title">'+upArcadeEsc(upArcadeGameName(g))+' · '+upArcadeEsc(r.visibility==='private'?'SALA PRIVADA':'SALA PÚBLICA')+'</div><div class="up-arcade-player-row">'+chips+'</div>';
+  if(r.status==='waiting')html+='<div class="up-arcade-status">Aguardando jogador… '+p.length+'/'+r.min_players+'</div><div class="up-arcade-empty">A sala está aberta. Compartilhe o Arcade com um colega para começar.</div>';
+  else if(st.winner)html+='<div class="up-arcade-status">'+upArcadeEsc(st.winner==='draw'?'Empate!':st.winner==='team'?'Rodada encerrada!':st.winner===member?'Você venceu!':'Vitória de '+st.winner+'!')+'</div>';
+  else html+='<div class="up-arcade-status">'+(st.turnPlayer===member?'Sua vez!':'Partida em andamento')+'</div>';
+  if(r.status==='playing'&&g==='tictactoe'){var board=st.board||Array(9).fill(null),turn=p[st.turn]===member&&!st.winner;html+='<div class="up-arcade-muted" style="text-align:center">'+upArcadeEsc(turn?'Sua vez. Escolha uma casa.':'Vez de '+(p[st.turn]||'outro jogador')+'.')+'</div><div class="up-arcade-board">'+board.map(function(v,i){var mark=v===p[0]?'X':v?'O':'';return '<button type="button" class="up-arcade-cell" data-arcade-move="'+i+'" '+(v||!turn?'disabled':'')+'><span class="'+(mark==='X'?'up-arcade-mark-x':'up-arcade-mark-o')+'">'+mark+'</span></button>';}).join('')+'</div>';}
+  if(r.status==='playing'&&g==='hangman'){var alpha='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');html+='<div class="up-arcade-muted" style="text-align:center">Erros: '+(st.mistakes||0)+'/'+(st.maxMistakes||6)+'</div><div class="up-arcade-word">'+(st.mask||[]).map(function(ch){return '<span class="up-arcade-letter">'+(ch==='_'?'&nbsp;':upArcadeEsc(ch))+'</span>';}).join('')+'</div><div class="up-arcade-kbd">'+alpha.map(function(ch){var used=(st.guessed||[]).includes(ch);return '<button data-arcade-letter="'+ch+'" '+(used||st.winner?'disabled':'')+'>'+ch+'</button>';}).join('')+'</div>';}
+  if(r.status==='playing'&&g==='stop'){html+='<div class="up-arcade-muted" style="text-align:center">Letra: <strong style="font-size:18px;color:#f4ca78">'+upArcadeEsc(st.letter||'')+'</strong> · '+(st.submitted||[]).length+'/'+p.length+' prontos</div><div class="up-arcade-answer-grid">'+UP_ARCADE_CATEGORIES.map(function(cat){return '<label>'+cat+'<input type="text" maxlength="32" data-arcade-stop-answer="'+cat+'" value="'+upArcadeEsc((s.draftAnswers||{})[cat]||'')+'" placeholder="'+cat+'"></label>';}).join('')+'</div><div class="up-arcade-actions" style="justify-content:center"><button class="up-arcade-btn" data-arcade-action="stop-submit">Enviar respostas</button><button class="up-arcade-btn primary" data-arcade-action="stop-now">STOP!</button></div>';}
+  if(r.status==='playing'&&g==='draw'){var drawer=st.drawer===member;html+='<div class="up-arcade-muted" style="text-align:center">'+(drawer?'Sua palavra: '+upArcadeEsc(st.word||''):'Descubra o desenho!')+' · '+(st.wordLength||0)+' letras</div><div class="up-arcade-canvas-wrap"><canvas class="up-arcade-canvas" width="520" height="210"></canvas></div>'+(drawer?'<div class="up-arcade-actions" style="justify-content:center"><button class="up-arcade-btn subtle" data-arcade-action="draw-clear">Limpar quadro</button></div>':'<div class="up-arcade-actions" style="justify-content:center"><input class="up-arcade-input" data-arcade-draw-guess maxlength="40" placeholder="Qual é a palavra?"><button class="up-arcade-btn primary" data-arcade-action="draw-guess">Enviar palpite</button></div>');}
+  if(r.status==='playing'&&g==='cards'){var hand=st.hand||[],top=st.topCard||null,can=p[st.turn]===member&&!st.winner;html+='<div class="up-arcade-muted" style="text-align:center">Mesa: <strong>'+upArcadeEsc(top?top.label:'—')+'</strong> · '+upArcadeEsc(top?top.color:'')+' · sua mão: '+hand.length+' cartas</div><div class="up-arcade-card-hand">'+hand.map(function(card,i){return '<button data-arcade-card="'+i+'" class="up-arcade-playing-card '+upArcadeEsc(card.color||'')+'" '+(!can?'disabled':'')+'><small>'+upArcadeEsc(card.color||'Curinga')+'</small><span>'+upArcadeEsc(card.label||'?')+'</span><small>JOGAR</small></button>';}).join('')+'</div><div class="up-arcade-actions" style="justify-content:center"><button class="up-arcade-btn" data-arcade-action="card-draw" '+(!can?'disabled':'')+'>Comprar carta</button></div>'+(st.awaitingColor?'<div class="up-arcade-actions" style="justify-content:center">'+['red','blue','green','yellow'].map(function(col){return '<button class="up-arcade-btn" data-arcade-color="'+col+'">'+col+'</button>';}).join('')+'</div>':'');}
+  html+='<div class="up-arcade-footer"><button class="up-arcade-btn danger" data-arcade-action="leave">Sair da sala</button><button class="up-arcade-btn subtle" data-arcade-action="minimize">Minimizar</button></div>';c.innerHTML=html;if(g==='draw'&&r.status==='playing')upArcadeCanvasRedraw(c.querySelector('.up-arcade-canvas'),st.strokes||[]);upArcadeUpdateIndicator();
 }
-function upArcadeInitFromChat(){
-  upArcadeInit();
-  if(upArcadeState.roomId&&!upArcadeState.room)upArcadeRecover();
-}
+function upArcadeInitFromChat(){upArcadeInit();if(upArcadeState.roomId&&!upArcadeState.room)upArcadeRecover();}
