@@ -1000,6 +1000,145 @@ async function remoteRoute(req:Request,name:string) {
   await setState("remote-status",state);
   return response({ok:true,commandId:id,command:state.commands[target]});
 }
+
+const ARCADE_ALLOWED_PLAYERS = ["Ricardo","Lohan","Guilherme"];
+function arcadeRoomVisible(room:any,name:string){
+  const players=Array.isArray(room.players)?room.players:[];
+  const invited=Array.isArray(room.invited_players)?room.invited_players:[];
+  return room.visibility==="public"||room.created_by===name||players.includes(name)||invited.includes(name);
+}
+async function arcadeBroadcast(topic:string,payload:Record<string,unknown>){
+  const channel=db.channel(topic);
+  try{
+    const subscribed=await new Promise<boolean>(resolve=>{
+      const timer=setTimeout(()=>resolve(false),2500);
+      channel.subscribe((status:string)=>{
+        if(status==="SUBSCRIBED"){clearTimeout(timer);resolve(true);}
+        else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){clearTimeout(timer);resolve(false);}
+      });
+    });
+    if(subscribed)await channel.send({type:"broadcast",event:"room_changed",payload});
+  }catch(error){console.error("UpStatus Arcade broadcast failed",error);}
+  finally{try{await db.removeChannel(channel);}catch{}}
+}
+async function arcadePublishRoom(id:string){
+  await Promise.all([
+    arcadeBroadcast("upstatus-arcade-room:"+id,{changed:true}),
+    arcadeBroadcast("upstatus-arcade-lobby",{changed:true})
+  ]);
+}
+async function arcadeUpdateRoom(room:any,patch:Record<string,unknown>){
+  const updated=await db.from("upstatus_arcade_rooms")
+    .update({...patch,updated_at:new Date().toISOString()})
+    .eq("id",room.id)
+    .eq("updated_at",room.updated_at)
+    .select("*")
+    .maybeSingle();
+  if(updated.error)throw updated.error;
+  return updated.data||null;
+}
+async function arcadeRoute(req:Request,name:string,path:string){
+  const table="upstatus_arcade_rooms";
+  if(path==="/api/arcade/rooms"&&req.method==="GET"){
+    const {data,error}=await db.from(table).select("*").in("status",["waiting","playing"]).order("updated_at",{ascending:false}).limit(100);
+    if(error)throw error;
+    return response({rooms:(data||[]).filter((room:any)=>arcadeRoomVisible(room,name))});
+  }
+  if(path==="/api/arcade/rooms"&&req.method==="POST"){
+    const body:any=await readBody(req);
+    const visibility=String(body.visibility||"");
+    const invitee=String(body.invitee||"");
+    if(!["public","private"].includes(visibility))return response({error:"Tipo de sala inválido."},400);
+    if(visibility==="private"&&(!ARCADE_ALLOWED_PLAYERS.includes(invitee)||invitee===name))return response({error:"Escolha um colega válido para convidar."},400);
+    const {data:existing,error:existingError}=await db.from(table).select("id").eq("created_by",name).in("status",["waiting","playing"]).limit(3);
+    if(existingError)throw existingError;
+    if((existing||[]).length>=3)return response({error:"Você já tem três salas abertas. Encerre uma antes de criar outra."},409);
+    const {data,error}=await db.from(table).insert({
+      game:"tictactoe",
+      visibility,
+      status:"waiting",
+      created_by:name,
+      players:[name],
+      invited_players:visibility==="private"?[invitee]:[],
+      state:{board:Array(9).fill(null),turn:0,winner:null,moves:0}
+    }).select("*").single();
+    if(error)throw error;
+    await arcadePublishRoom(String(data.id));
+    return response({room:data},201);
+  }
+  const match=path.match(/^\/api\/arcade\/rooms\/([0-9a-f-]{36})(?:\/(join|decline|move|leave))?$/i);
+  if(!match)return response({error:"Rota Arcade não encontrada."},404);
+  const id=match[1],action=match[2]||"";
+  const {data:room,error:roomError}=await db.from(table).select("*").eq("id",id).maybeSingle();
+  if(roomError)throw roomError;
+  if(!room)return response({error:"Essa sala não existe mais."},404);
+  if(req.method==="GET"&&!action){
+    if(!arcadeRoomVisible(room,name))return response({error:"Você não tem acesso a essa sala."},403);
+    return response({room});
+  }
+  if(req.method!=="POST"||!action)return response({error:"Método não permitido."},405);
+  const players=Array.isArray(room.players)?room.players.slice():[];
+  const invited=Array.isArray(room.invited_players)?room.invited_players.slice():[];
+  let patch:Record<string,unknown>={};
+  if(action==="join"){
+    if(players.includes(name))return response({room});
+    if(room.status!=="waiting")return response({error:"Essa partida já começou ou foi encerrada."},409);
+    if(room.visibility==="private"&&!invited.includes(name))return response({error:"Esse convite não foi enviado para você."},403);
+    if(players.length>=2)return response({error:"Essa sala já está completa."},409);
+    players.push(name);
+    patch={players,invited_players:invited.filter((p:string)=>p!==name),status:players.length===2?"playing":"waiting"};
+    if(players.length===2)patch.state={board:Array(9).fill(null),turn:0,winner:null,moves:0};
+  }else if(action==="decline"){
+    if(!invited.includes(name))return response({error:"Você não possui convite para essa sala."},403);
+    patch={invited_players:invited.filter((p:string)=>p!==name)};
+  }else if(action==="move"){
+    if(room.status!=="playing"||players.length!==2)return response({error:"A partida ainda não começou."},409);
+    if(!players.includes(name))return response({error:"Você não participa dessa partida."},403);
+    const body:any=await readBody(req),index=Number(body.index);
+    const state=room.state&&typeof room.state==="object"?room.state:{};
+    const board=Array.isArray(state.board)?state.board.slice():Array(9).fill(null);
+    const turn=Number(state.turn)||0;
+    if(state.winner)return response({error:"A partida já terminou."},409);
+    if(players[turn]!==name)return response({error:"Ainda não é sua vez."},409);
+    if(!Number.isInteger(index)||index<0||index>8||board[index]!==null)return response({error:"Essa casa não está disponível."},400);
+    board[index]=name;
+    const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    const won=lines.some((line:number[])=>line.every((cell:number)=>board[cell]===name));
+    const draw=!won&&!board.includes(null);
+    const winner=won?name:draw?"draw":null;
+    patch={
+      state:{
+        board,
+        turn:winner?turn:1-turn,
+        winner,
+        moves:(Number(state.moves)||0)+1,
+        lastMoveBy:name,
+        reason:draw?"draw":null
+      },
+      status:winner?"finished":"playing"
+    };
+  }else if(action==="leave"){
+    if(!players.includes(name))return response({error:"Você não participa dessa partida."},403);
+    const remaining=players.filter((p:string)=>p!==name);
+    const state=room.state&&typeof room.state==="object"?room.state:{};
+    patch={
+      players:remaining,
+      status:"finished",
+      state:state.winner?state:{
+        ...state,
+        winner:remaining.length?remaining[0]:"draw",
+        reason:remaining.length?"opponent_left":"player_left"
+      }
+    };
+  }else{
+    return response({error:"Ação Arcade inválida."},404);
+  }
+  const updated=await arcadeUpdateRoom(room,patch);
+  if(!updated)return response({error:"A sala foi atualizada por outro jogador. Sincronizando..."},409);
+  await arcadePublishRoom(id);
+  return response({room:updated});
+}
+
 Deno.serve(async(req)=>{
   if(req.method==="OPTIONS")return new Response("ok",{headers:CORS});
   try{
@@ -1033,6 +1172,8 @@ Deno.serve(async(req)=>{
       return response({authenticated:!!name,name:name||null,role:a?.role||null,canViewHistory:a?.role==="implementation_admin",canManageAllRepositories:canManageAllRepositoriesAccount(a),needsSetup:!!a&&!a.password_hash});
     }
     if(!ctx)return response({error:"Faça login para continuar."},401);
+
+    if(path.startsWith("/api/arcade/"))return await arcadeRoute(req,name,path);
 
     if(path==="/api/logout"&&req.method==="POST"){
       const t=token(req);if(t){await db.from("upstatus_sessions").delete().eq("token_hash",tokenHash(t));sessionCache.delete(t);}
