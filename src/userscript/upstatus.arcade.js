@@ -1,11 +1,12 @@
 // UpStatus Arcade beta: secret launcher, lobby and multiplayer Tic-Tac-Toe.
-var upArcadeState={panel:null,indicator:null,content:null,room:null,roomId:GM_getValue(key+'arcade_room','')||'',lobbyChannel:null,roomChannel:null,boundRoomId:'',channelClient:null,titleClicks:0,titleClickTimer:null,loading:false,recovering:false};
+var upArcadeState={panel:null,indicator:null,content:null,room:null,roomId:(GM_getValue(key+'arcade_room_owner','')&&GM_getValue(key+'arcade_room_owner','')!==member)?'':(GM_getValue(key+'arcade_room','')||''),lobbyChannel:null,roomChannel:null,boundRoomId:'',channelClient:null,titleClicks:0,titleClickTimer:null,loading:false,recovering:false};
 function upArcadeEsc(value){return String(value==null?'':value).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function upArcadeRememberRoom(id){upArcadeState.roomId=id||'';try{GM_setValue(key+'arcade_room',upArcadeState.roomId);}catch(e){}upArcadeUpdateIndicator();}
+function upArcadeRememberRoom(id){upArcadeState.roomId=id||'';try{GM_setValue(key+'arcade_room',upArcadeState.roomId);GM_setValue(key+'arcade_room_owner',id?member:'');}catch(e){}upArcadeUpdateIndicator();}
 function upArcadeUpdateIndicator(){
   var s=upArcadeState,r=s.room;
   if(!s.indicator)return;
-  if(!s.roomId||!r){s.indicator.classList.add('up-arcade-hidden');return;}
+  if(!s.roomId){s.indicator.classList.add('up-arcade-hidden');return;}
+  if(!r){s.indicator.textContent='🎮 Recuperando partida...';s.indicator.classList.remove('up-arcade-hidden');return;}
   var total=Array.isArray(r.players)?r.players.length:0;
   s.indicator.textContent='🎮 Partida em andamento • '+total+'/2';
   s.indicator.classList.remove('up-arcade-hidden');
@@ -64,7 +65,7 @@ function upArcadeRecover(){
     s.room=result.room||null;
     upArcadeBindRealtime();upArcadeBindRoom(s.roomId);upArcadeUpdateIndicator();
     if(s.panel&&!s.panel.classList.contains('up-arcade-hidden'))upArcadeRenderRoom();
-  }).catch(function(){upArcadeRememberRoom('');s.room=null;}).finally(function(){s.recovering=false;});
+  }).catch(function(error){s.room=null;upArcadeUpdateIndicator();if(s.panel&&!s.panel.classList.contains('up-arcade-hidden'))upArcadeShowError(error.message||'Não foi possível recuperar a partida.');}).finally(function(){s.recovering=false;});
 }
 function upArcadeInit(){
   var s=upArcadeState;
@@ -142,19 +143,18 @@ function upArcadeMove(index){
 }
 function upArcadeLeave(){
   var id=upArcadeState.roomId;if(!id)return;
-  api('POST','/api/arcade/rooms/'+encodeURIComponent(id)+'/leave',{}).catch(function(){})
-    .finally(function(){
+  api('POST','/api/arcade/rooms/'+encodeURIComponent(id)+'/leave',{}).then(function(){
       var s=upArcadeState;
       if(s.roomChannel&&realtimeClient){try{realtimeClient.removeChannel(s.roomChannel);}catch(e){}s.roomChannel=null;s.boundRoomId='';}
       s.room=null;upArcadeRememberRoom('');upArcadeRenderLobby();
-    });
+    }).catch(function(error){upArcadeShowError(error.message||'Não foi possível sair da partida.');});
 }
 function upArcadeLoadRoom(){
   var s=upArcadeState,id=s.roomId;if(!id)return;
   api('GET','/api/arcade/rooms/'+encodeURIComponent(id)).then(function(result){
     upArcadeSetRoom(result.room);
     if(s.panel&&!s.panel.classList.contains('up-arcade-hidden'))upArcadeRenderRoom();
-  }).catch(function(){upArcadeRememberRoom('');s.room=null;if(s.panel&&!s.panel.classList.contains('up-arcade-hidden'))upArcadeLoadLobby();});
+  }).catch(function(error){s.room=null;upArcadeUpdateIndicator();if(s.panel&&!s.panel.classList.contains('up-arcade-hidden'))upArcadeShowError(error.message||'Não foi possível recuperar a partida.');});
 }
 function upArcadeLoadLobby(){
   var s=upArcadeState;if(!s.content)return;
