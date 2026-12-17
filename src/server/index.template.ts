@@ -1035,14 +1035,14 @@ function arcadeDrawOne(state:any){
 function arcadeInitialState(game:string,players:string[]){
   if(game==="tictactoe")return {board:Array(9).fill(null),turn:0,winner:null,moves:0};
   if(game==="hangman"){
-    const word=arcadePick(ARCADE_WORDS);
+    const word=arcadeNormalizeWord(arcadePick(ARCADE_WORDS));
     return {word,wordLength:word.length,guessed:[],mistakes:0,maxMistakes:6,mask:word.split("").map(()=>"_"),winner:null};
   }
   if(game==="stop"){
     return {letter:arcadePick(ARCADE_STOP_LETTERS.split("")),answers:{},submitted:[],winner:null};
   }
   if(game==="draw"){
-    const word=arcadePick(ARCADE_WORDS);
+    const word=arcadeNormalizeWord(arcadePick(ARCADE_WORDS));
     return {word,wordLength:word.length,drawer:players[0],strokes:[],guesses:[],winner:null};
   }
   if(game==="cards"){
@@ -1059,8 +1059,8 @@ function arcadePublicRoom(room:any,name:string){
   state.turnPlayer=players[Number(state.turn)||0]||null;
   if(copy.game==="hangman"){
     const guessed=Array.isArray(state.guessed)?state.guessed:[];
-    state.mask=String(state.word||"").split("").map((letter:string)=>guessed.includes(letter)?"_"+letter:letter===" "?" ":"_");
-    if(state.winner!==name)delete state.word;
+    state.mask=String(state.word||"").split("").map((letter:string)=>guessed.includes(letter)?letter:letter===" "?" ":"_");
+    if(!state.winner)delete state.word;
   }
   if(copy.game==="draw"&&state.drawer!==name)delete state.word;
   if(copy.game==="cards"){
@@ -1188,6 +1188,7 @@ async function arcadeRoute(req:Request,name:string,path:string){
       const mask=word.split("").map((ch:string)=>guessed.includes(ch)?"_"+ch:ch===" "?" ":"_");
       patch={state:{...state,guessed,mistakes,mask,winner,reason:mistakes>=Number(state.maxMistakes||6)?"word_not_found":null},status:winner?"finished":"playing"};
     }else if(room.game==="stop"){
+      if(state.winner)return response({error:"A rodada já foi encerrada."},409);
       const answers=state.answers&&typeof state.answers==="object"?{...state.answers}:{};
       const submitted=Array.isArray(state.submitted)?state.submitted.slice():[];
       if(kind!=="stop_submit"&&kind!=="stop_finish")return response({error:"Ação Stop inválida."},400);
@@ -1227,6 +1228,7 @@ async function arcadeRoute(req:Request,name:string,path:string){
       let turn=Number(state.turn)||0;
       if(state.winner)return response({error:"A partida já terminou."},409);
       if(kind==="card_play"){
+        if(state.awaitingColor)return response({error:"Escolha a cor da carta especial antes de jogar outra."},409);
         if(players[turn]!==name)return response({error:"Ainda não é sua vez."},409);
         const index=Number(body.index),card=hand[index],top=discard[discard.length-1]||state.topCard;
         if(!card)return response({error:"Carta não encontrada."},400);
