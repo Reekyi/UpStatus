@@ -1,5 +1,5 @@
 // UpStatus Arcade beta: secret launcher, lobby and multiplayer Tic-Tac-Toe.
-var upArcadeState={panel:null,indicator:null,content:null,room:null,roomId:GM_getValue(key+'arcade_room','')||'',lobbyChannel:null,roomChannel:null,channelClient:null,titleClicks:0,titleClickTimer:null,loading:false,recovering:false};
+var upArcadeState={panel:null,indicator:null,content:null,room:null,roomId:GM_getValue(key+'arcade_room','')||'',lobbyChannel:null,roomChannel:null,boundRoomId:'',channelClient:null,titleClicks:0,titleClickTimer:null,loading:false,recovering:false};
 function upArcadeEsc(value){return String(value==null?'':value).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function upArcadeRememberRoom(id){upArcadeState.roomId=id||'';try{GM_setValue(key+'arcade_room',upArcadeState.roomId);}catch(e){}upArcadeUpdateIndicator();}
 function upArcadeUpdateIndicator(){
@@ -41,7 +41,7 @@ function upArcadeBindRealtime(){
   if(s.channelClient){
     try{if(s.lobbyChannel)s.channelClient.removeChannel(s.lobbyChannel);if(s.roomChannel)s.channelClient.removeChannel(s.roomChannel);}catch(e){}
   }
-  s.channelClient=client;s.lobbyChannel=null;s.roomChannel=null;
+  s.channelClient=client;s.lobbyChannel=null;s.roomChannel=null;s.boundRoomId='';
   s.lobbyChannel=client.channel('upstatus-arcade-lobby')
     .on('broadcast',{event:'room_changed'},function(){if(s.panel&&!s.panel.classList.contains('up-arcade-hidden')&&!s.roomId)upArcadeLoadLobby();})
     .subscribe();
@@ -50,7 +50,7 @@ function upArcadeBindRealtime(){
 function upArcadeBindRoom(id){
   var s=upArcadeState;
   if(!realtimeClient){upArcadeEnsureRealtime();return;}
-  if(s.roomChannel&&s.roomChannel.topic==='realtime:upstatus-arcade-room:'+id)return;
+  if(s.roomChannel&&s.boundRoomId===id)return;
   if(s.roomChannel){try{realtimeClient.removeChannel(s.roomChannel);}catch(e){}s.roomChannel=null;}
   s.roomChannel=realtimeClient.channel('upstatus-arcade-room:'+id)
     .on('broadcast',{event:'room_changed'},function(){upArcadeLoadRoom();})
@@ -145,7 +145,7 @@ function upArcadeLeave(){
   api('POST','/api/arcade/rooms/'+encodeURIComponent(id)+'/leave',{}).catch(function(){})
     .finally(function(){
       var s=upArcadeState;
-      if(s.roomChannel&&realtimeClient){try{realtimeClient.removeChannel(s.roomChannel);}catch(e){}s.roomChannel=null;}
+      if(s.roomChannel&&realtimeClient){try{realtimeClient.removeChannel(s.roomChannel);}catch(e){}s.roomChannel=null;s.boundRoomId='';}
       s.room=null;upArcadeRememberRoom('');upArcadeRenderLobby();
     });
 }
