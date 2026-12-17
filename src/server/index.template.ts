@@ -1002,10 +1002,76 @@ async function remoteRoute(req:Request,name:string) {
 }
 
 const ARCADE_ALLOWED_PLAYERS = ["Ricardo","Lohan","Guilherme"];
+const ARCADE_GAME_LIMITS:Record<string,{min:number,max:number}> = {
+  tictactoe:{min:2,max:2},hangman:{min:2,max:3},stop:{min:2,max:3},draw:{min:2,max:3},cards:{min:2,max:3}
+};
+const ARCADE_WORDS=["ABACAXI","AVIÃO","BICICLETA","BORBOLETA","CACHORRO","CAMISETA","CASCATA","CHOCOLATE","ELEFANTE","ESCOLA","ESTRELA","FUTEBOL","GELADEIRA","GIRASSOL","JANELA","LARANJA","MARTELO","MONTANHA","PIPOCA","TARTARUGA","TECLADO","TESOURA","TRAVESSEIRO","VENTILADOR","XÍCARA"];
+const ARCADE_STOP_LETTERS="ABCDEFGHLMNPRSTV";
+function arcadePick<T>(items:T[]):T{return items[Math.floor(Math.random()*items.length)];}
+function arcadeNormalizeWord(value:string){return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase().replace(/[^A-Z0-9]/g,"");}
 function arcadeRoomVisible(room:any,name:string){
   const players=Array.isArray(room.players)?room.players:[];
   const invited=Array.isArray(room.invited_players)?room.invited_players:[];
   return room.visibility==="public"||room.created_by===name||players.includes(name)||invited.includes(name);
+}
+function arcadeShuffle<T>(items:T[]):T[]{const out=items.slice();for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}return out;}
+function arcadeCreateDeck(){
+  const colors=["red","blue","green","yellow"],deck:any[]=[];
+  colors.forEach(color=>{
+    deck.push({color,value:"0",label:"0"});
+    for(let n=1;n<=9;n++){deck.push({color,value:String(n),label:String(n)});deck.push({color,value:String(n),label:String(n)});}
+    ["skip","reverse","draw2"].forEach(type=>{for(let i=0;i<2;i++)deck.push({color,value:type,label:type==="skip"?"PULAR":type==="reverse"?"INVERTER":" +2"});});
+  });
+  for(let i=0;i<4;i++){deck.push({color:"wild",value:"wild",label:"COR"});deck.push({color:"wild",value:"draw4",label:"+4"});}
+  return arcadeShuffle(deck);
+}
+function arcadeDrawOne(state:any){
+  if(!Array.isArray(state.deck))state.deck=[];
+  if(!state.deck.length&&Array.isArray(state.discard)&&state.discard.length>1){
+    const top=state.discard.pop();state.deck=arcadeShuffle(state.discard);state.discard=[top];
+  }
+  return state.deck.pop()||null;
+}
+function arcadeInitialState(game:string,players:string[]){
+  if(game==="tictactoe")return {board:Array(9).fill(null),turn:0,winner:null,moves:0};
+  if(game==="hangman"){
+    const word=arcadePick(ARCADE_WORDS);
+    return {word,wordLength:word.length,guessed:[],mistakes:0,maxMistakes:6,mask:word.split("").map(()=>"_"),winner:null};
+  }
+  if(game==="stop"){
+    return {letter:arcadePick(ARCADE_STOP_LETTERS.split("")),answers:{},submitted:[],winner:null};
+  }
+  if(game==="draw"){
+    const word=arcadePick(ARCADE_WORDS);
+    return {word,wordLength:word.length,drawer:players[0],strokes:[],guesses:[],winner:null};
+  }
+  if(game==="cards"){
+    const deck=arcadeCreateDeck(),hands:Record<string,any[]>={};
+    players.forEach(name=>{hands[name]=[];for(let i=0;i<7;i++){const card=arcadeDrawOne({deck:deck,discard:[]});if(card)hands[name].push(card);}});
+    const first=arcadeDrawOne({deck:deck,discard:[]});
+    if(first&&first.color==="wild")first.color="red";
+    return {deck,discard:first?[first]:[],hands,topCard:first,activeColor:first?.color||"red",turn:0,direction:1,winner:null,awaitingColor:false,handCounts:Object.fromEntries(players.map(name=>[name,hands[name].length]))};
+  }
+  return {};
+}
+function arcadePublicRoom(room:any,name:string){
+  const copy=JSON.parse(JSON.stringify(room)),state=copy.state||{},players=copy.players||[];
+  state.turnPlayer=players[Number(state.turn)||0]||null;
+  if(copy.game==="hangman"){
+    const guessed=Array.isArray(state.guessed)?state.guessed:[];
+    state.mask=String(state.word||"").split("").map((letter:string)=>guessed.includes(letter)?"_"+letter:letter===" "?" ":"_");
+    if(state.winner!==name)delete state.word;
+  }
+  if(copy.game==="draw"&&state.drawer!==name)delete state.word;
+  if(copy.game==="cards"){
+    const hands=state.hands||{};
+    state.hand=Array.isArray(hands[name])?hands[name]:[];
+    state.handCounts={};
+    players.forEach((player:string)=>{state.handCounts[player]=(hands[player]||[]).length;});
+    delete state.hands;delete state.deck;delete state.discard;
+  }
+  copy.state=state;
+  return copy;
 }
 async function arcadeBroadcast(topic:string,payload:Record<string,unknown>){
   const channel=db.channel(topic);
@@ -1028,12 +1094,8 @@ async function arcadePublishRoom(id:string){
   ]);
 }
 async function arcadeUpdateRoom(room:any,patch:Record<string,unknown>){
-  const updated=await db.from("upstatus_arcade_rooms")
-    .update({...patch,updated_at:new Date().toISOString()})
-    .eq("id",room.id)
-    .eq("updated_at",room.updated_at)
-    .select("*")
-    .maybeSingle();
+  const updated=await db.from("upstatus_arcade_rooms").update({...patch,updated_at:new Date().toISOString()})
+    .eq("id",room.id).eq("updated_at",room.updated_at).select("*").maybeSingle();
   if(updated.error)throw updated.error;
   return updated.data||null;
 }
@@ -1042,29 +1104,26 @@ async function arcadeRoute(req:Request,name:string,path:string){
   if(path==="/api/arcade/rooms"&&req.method==="GET"){
     const {data,error}=await db.from(table).select("*").in("status",["waiting","playing"]).order("updated_at",{ascending:false}).limit(100);
     if(error)throw error;
-    return response({rooms:(data||[]).filter((room:any)=>arcadeRoomVisible(room,name))});
+    return response({rooms:(data||[]).filter((room:any)=>arcadeRoomVisible(room,name)).map((room:any)=>arcadePublicRoom(room,name))});
   }
   if(path==="/api/arcade/rooms"&&req.method==="POST"){
-    const body:any=await readBody(req);
-    const visibility=String(body.visibility||"");
-    const invitee=String(body.invitee||"");
+    const body:any=await readBody(req),visibility=String(body.visibility||""),game=String(body.game||"tictactoe");
+    const limits=ARCADE_GAME_LIMITS[game];
+    if(!limits)return response({error:"Jogo inválido."},400);
     if(!["public","private"].includes(visibility))return response({error:"Tipo de sala inválido."},400);
-    if(visibility==="private"&&(!ARCADE_ALLOWED_PLAYERS.includes(invitee)||invitee===name))return response({error:"Escolha um colega válido para convidar."},400);
+    const invitees=Array.from(new Set((Array.isArray(body.invitees)?body.invitees:[body.invitee]).map((v:any)=>String(v||"")).filter((v:string)=>ARCADE_ALLOWED_PLAYERS.includes(v)&&v!==name))).slice(0,limits.max-1);
+    if(visibility==="private"&&!invitees.length)return response({error:"Escolha pelo menos um colega para convidar."},400);
     const {data:existing,error:existingError}=await db.from(table).select("id").eq("created_by",name).in("status",["waiting","playing"]).limit(3);
     if(existingError)throw existingError;
     if((existing||[]).length>=3)return response({error:"Você já tem três salas abertas. Encerre uma antes de criar outra."},409);
+    const state=arcadeInitialState(game,[name]);
     const {data,error}=await db.from(table).insert({
-      game:"tictactoe",
-      visibility,
-      status:"waiting",
-      created_by:name,
-      players:[name],
-      invited_players:visibility==="private"?[invitee]:[],
-      state:{board:Array(9).fill(null),turn:0,winner:null,moves:0}
+      game,visibility,status:"waiting",created_by:name,players:[name],invited_players:visibility==="private"?invitees:[],
+      min_players:limits.min,max_players:limits.max,state
     }).select("*").single();
     if(error)throw error;
     await arcadePublishRoom(String(data.id));
-    return response({room:data},201);
+    return response({room:arcadePublicRoom(data,name)},201);
   }
   const match=path.match(/^\/api\/arcade\/rooms\/([0-9a-f-]{36})(?:\/(join|decline|move|leave))?$/i);
   if(!match)return response({error:"Rota Arcade não encontrada."},404);
@@ -1074,69 +1133,137 @@ async function arcadeRoute(req:Request,name:string,path:string){
   if(!room)return response({error:"Essa sala não existe mais."},404);
   if(req.method==="GET"&&!action){
     if(!arcadeRoomVisible(room,name))return response({error:"Você não tem acesso a essa sala."},403);
-    return response({room});
+    return response({room:arcadePublicRoom(room,name)});
   }
   if(req.method!=="POST"||!action)return response({error:"Método não permitido."},405);
   const players=Array.isArray(room.players)?room.players.slice():[];
   const invited=Array.isArray(room.invited_players)?room.invited_players.slice():[];
+  const limits=ARCADE_GAME_LIMITS[room.game]||{min:2,max:2};
+  const state=room.state&&typeof room.state==="object"?JSON.parse(JSON.stringify(room.state)):{};
   let patch:Record<string,unknown>={};
   if(action==="join"){
-    if(players.includes(name))return response({room});
-    if(room.status!=="waiting")return response({error:"Essa partida já começou ou foi encerrada."},409);
+    if(players.includes(name))return response({room:arcadePublicRoom(room,name)});
+    if(room.status==="finished")return response({error:"Essa sala já foi encerrada."},409);
     if(room.visibility==="private"&&!invited.includes(name))return response({error:"Esse convite não foi enviado para você."},403);
-    if(players.length>=2)return response({error:"Essa sala já está completa."},409);
+    if(players.length>=limits.max)return response({error:"Essa sala já está cheia."},409);
     players.push(name);
-    patch={players,invited_players:invited.filter((p:string)=>p!==name),status:players.length===2?"playing":"waiting"};
-    if(players.length===2)patch.state={board:Array(9).fill(null),turn:0,winner:null,moves:0};
+    if(room.status==="waiting"&&players.length>=limits.min){
+      patch={players,invited_players:invited.filter((p:string)=>p!==name),status:"playing",state:arcadeInitialState(room.game,players)};
+    }else{
+      patch={players,invited_players:invited.filter((p:string)=>p!==name)};
+      if(room.game==="cards"&&state.hands){state.hands[name]=[];for(let i=0;i<7;i++){const card=arcadeDrawOne(state);if(card)state.hands[name].push(card);}state.handCounts=state.handCounts||{};state.handCounts[name]=state.hands[name].length;patch.state=state;}
+    }
   }else if(action==="decline"){
     if(!invited.includes(name))return response({error:"Você não possui convite para essa sala."},403);
     patch={invited_players:invited.filter((p:string)=>p!==name)};
-  }else if(action==="move"){
-    if(room.status!=="playing"||players.length!==2)return response({error:"A partida ainda não começou."},409);
-    if(!players.includes(name))return response({error:"Você não participa dessa partida."},403);
-    const body:any=await readBody(req),index=Number(body.index);
-    const state=room.state&&typeof room.state==="object"?room.state:{};
-    const board=Array.isArray(state.board)?state.board.slice():Array(9).fill(null);
-    const turn=Number(state.turn)||0;
-    if(state.winner)return response({error:"A partida já terminou."},409);
-    if(players[turn]!==name)return response({error:"Ainda não é sua vez."},409);
-    if(!Number.isInteger(index)||index<0||index>8||board[index]!==null)return response({error:"Essa casa não está disponível."},400);
-    board[index]=name;
-    const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-    const won=lines.some((line:number[])=>line.every((cell:number)=>board[cell]===name));
-    const draw=!won&&!board.includes(null);
-    const winner=won?name:draw?"draw":null;
-    patch={
-      state:{
-        board,
-        turn:winner?turn:1-turn,
-        winner,
-        moves:(Number(state.moves)||0)+1,
-        lastMoveBy:name,
-        reason:draw?"draw":null
-      },
-      status:winner?"finished":"playing"
-    };
   }else if(action==="leave"){
-    if(!players.includes(name))return response({error:"Você não participa dessa partida."},403);
+    if(!players.includes(name))return response({error:"Você não participa dessa sala."},403);
     const remaining=players.filter((p:string)=>p!==name);
-    const state=room.state&&typeof room.state==="object"?room.state:{};
-    patch={
-      players:remaining,
-      status:"finished",
-      state:state.winner?state:{
-        ...state,
-        winner:remaining.length?remaining[0]:"draw",
-        reason:remaining.length?"opponent_left":"player_left"
-      }
-    };
-  }else{
-    return response({error:"Ação Arcade inválida."},404);
-  }
+    patch={players:remaining,status:"finished",invited_players:invited.filter((p:string)=>p!==name),
+      state:{...state,winner:state.winner||(remaining.length?remaining[0]:"draw"),reason:remaining.length?"opponent_left":"player_left"}};
+  }else if(action==="move"){
+    if(room.status!=="playing")return response({error:"A partida ainda não começou ou já terminou."},409);
+    if(!players.includes(name))return response({error:"Você não participa dessa partida."},403);
+    const body:any=await readBody(req),kind=String(body.kind||"");
+    if(room.game==="tictactoe"){
+      const index=Number(body.index),turn=Number(state.turn)||0,board=Array.isArray(state.board)?state.board.slice():Array(9).fill(null);
+      if(state.winner)return response({error:"A partida já terminou."},409);
+      if(players[turn]!==name)return response({error:"Ainda não é sua vez."},409);
+      if(!Number.isInteger(index)||index<0||index>8||board[index]!==null)return response({error:"Essa casa não está disponível."},400);
+      board[index]=name;
+      const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+      const won=lines.some((line:number[])=>line.every((cell:number)=>board[cell]===name)),draw=!won&&!board.includes(null);
+      const winner=won?name:draw?"draw":null;
+      patch={state:{...state,board,turn:winner?turn:1-turn,winner,moves:(Number(state.moves)||0)+1,lastMoveBy:name},status:winner?"finished":"playing"};
+    }else if(room.game==="hangman"){
+      const letter=String(body.letter||"").toUpperCase();
+      if(!/^[A-Z]$/.test(letter)||state.winner)return response({error:"Letra inválida ou partida encerrada."},400);
+      const guessed=Array.isArray(state.guessed)?state.guessed.slice():[];
+      if(guessed.includes(letter))return response({error:"Essa letra já foi tentada."},409);
+      guessed.push(letter);
+      const word=String(state.word||"");
+      const mistakes=(Number(state.mistakes)||0)+(word.includes(letter)?0:1);
+      const solved=word.split("").every((ch:string)=>!/[A-Z]/.test(ch)||guessed.includes(ch));
+      const winner=solved?name:mistakes>=Number(state.maxMistakes||6)?"draw":null;
+      const mask=word.split("").map((ch:string)=>guessed.includes(ch)?"_"+ch:ch===" "?" ":"_");
+      patch={state:{...state,guessed,mistakes,mask,winner,reason:mistakes>=Number(state.maxMistakes||6)?"word_not_found":null},status:winner?"finished":"playing"};
+    }else if(room.game==="stop"){
+      const answers=state.answers&&typeof state.answers==="object"?{...state.answers}:{};
+      const submitted=Array.isArray(state.submitted)?state.submitted.slice():[];
+      if(kind!=="stop_submit"&&kind!=="stop_finish")return response({error:"Ação Stop inválida."},400);
+      const incoming=body.answers&&typeof body.answers==="object"?body.answers:{};
+      const clean:Record<string,string>={};
+      ["Nome","Animal","Cidade","Comida","Objeto"].forEach(cat=>{clean[cat]=String(incoming[cat]||"").trim().slice(0,32);});
+      answers[name]=clean;if(!submitted.includes(name))submitted.push(name);
+      const finished=kind==="stop_finish"||submitted.length>=players.length;
+      patch={state:{...state,answers,submitted,winner:finished?"team":null,stopBy:kind==="stop_finish"?name:null},status:finished?"finished":"playing"};
+    }else if(room.game==="draw"){
+      if(kind==="draw_stroke"){
+        if(state.drawer!==name)return response({error:"Somente quem está desenhando pode enviar traços."},403);
+        const points=Array.isArray(body.points)?body.points.slice(0,100):[];
+        const safe=points.map((p:any)=>({x:Math.max(0,Math.min(520,Math.round(Number(p.x)||0))),y:Math.max(0,Math.min(210,Math.round(Number(p.y)||0)))}));
+        if(!safe.length)return response({error:"Traço vazio."},400);
+        const strokes=Array.isArray(state.strokes)?state.strokes.slice():[];
+        if(strokes.length>=180)return response({error:"O quadro chegou ao limite de traços. Limpe o quadro para continuar."},409);
+        strokes.push(safe);patch={state:{...state,strokes}};
+      }else if(kind==="draw_clear"){
+        if(state.drawer!==name)return response({error:"Somente quem desenha pode limpar o quadro."},403);
+        patch={state:{...state,strokes:[]}};
+      }else if(kind==="draw_guess"){
+        if(state.drawer===name)return response({error:"Quem desenha não pode enviar palpites."},403);
+        const guess=arcadeNormalizeWord(String(body.guess||""));
+        if(!guess)return response({error:"Digite um palpite."},400);
+        const word=arcadeNormalizeWord(String(state.word||""));
+        const correct=guess===word;
+        const guesses=Array.isArray(state.guesses)?state.guesses.slice():[];
+        guesses.push({player:name,guess:String(body.guess||"").slice(0,40),correct});
+        patch={state:{...state,guesses,winner:correct?name:null},status:correct?"finished":"playing"};
+      }else return response({error:"Ação de desenho inválida."},400);
+    }else if(room.game==="cards"){
+      const hands=state.hands&&typeof state.hands==="object"?state.hands:{};
+      const hand=Array.isArray(hands[name])?hands[name].slice():[];
+      let discard=Array.isArray(state.discard)?state.discard.slice():[];
+      let deck=Array.isArray(state.deck)?state.deck.slice():[];
+      let turn=Number(state.turn)||0;
+      if(state.winner)return response({error:"A partida já terminou."},409);
+      if(kind==="card_play"){
+        if(players[turn]!==name)return response({error:"Ainda não é sua vez."},409);
+        const index=Number(body.index),card=hand[index],top=discard[discard.length-1]||state.topCard;
+        if(!card)return response({error:"Carta não encontrada."},400);
+        if(card.color!=="wild"&&card.color!==state.activeColor&&card.value!==top?.value)return response({error:"Essa carta não combina com a mesa."},409);
+        if(card.color==="wild"){
+          patch={state:{...state,hands: {...hands,[name]:hand},awaitingColor:true,pendingWildIndex:index,pendingWildPlayer:name,topCardPending:card}};
+        }else{
+          hand.splice(index,1);hands[name]=hand;discard.push(card);
+          let direction=Number(state.direction)||1,next=(turn+direction+players.length)%players.length;
+          if(card.value==="reverse"){direction=-direction;next=(turn+direction+players.length)%players.length;}
+          if(card.value==="skip")next=(next+direction+players.length)%players.length;
+          if(card.value==="draw2"){const nextName=players[next];hands[nextName]=hands[nextName]||[];for(let i=0;i<2;i++){const x=arcadeDrawOne({deck:deck,discard:discard});if(x)hands[nextName].push(x);}next=(next+direction+players.length)%players.length;}
+          const winner=hand.length===0?name:null;
+          const counts:Record<string,number>={};players.forEach((p:string)=>counts[p]=(hands[p]||[]).length);
+          patch={state:{...state,hands,deck,discard,topCard:card,activeColor:card.color,turn:next,direction,winner,awaitingColor:false,handCounts:counts},status:winner?"finished":"playing"};
+        }
+      }else if(kind==="card_color"){
+        if(!state.awaitingColor||state.pendingWildPlayer!==name)return response({error:"Escolha de cor não está pendente."},409);
+        const color=String(body.color||"");if(!["red","blue","green","yellow"].includes(color))return response({error:"Cor inválida."},400);
+        const index=Number(state.pendingWildIndex),card=hand[index];if(!card||card.color!=="wild")return response({error:"Carta especial não encontrada."},409);
+        hand.splice(index,1);hands[name]=hand;discard.push({...card,activeColor:color});
+        let next=(turn+1)%players.length;
+        if(card.value==="draw4"){const nextName=players[next];hands[nextName]=hands[nextName]||[];for(let i=0;i<4;i++){const x=arcadeDrawOne({deck:deck,discard:discard});if(x)hands[nextName].push(x);}next=(next+1)%players.length;}
+        const winner=hand.length===0?name:null,counts:Record<string,number>={};players.forEach((p:string)=>counts[p]=(hands[p]||[]).length);
+        patch={state:{...state,hands,deck,discard,topCard:{...card,color:color},activeColor:color,turn:next,winner,awaitingColor:false,pendingWildIndex:null,pendingWildPlayer:null,handCounts:counts},status:winner?"finished":"playing"};
+      }else if(kind==="card_draw"){
+        if(players[turn]!==name)return response({error:"Ainda não é sua vez."},409);
+        const card=arcadeDrawOne({deck:deck,discard:discard});if(card)hand.push(card);hands[name]=hand;
+        const counts:Record<string,number>={};players.forEach((p:string)=>counts[p]=(hands[p]||[]).length);
+        patch={state:{...state,hands,deck,discard,turn:(turn+1)%players.length,handCounts:counts}};
+      }else return response({error:"Ação de cartas inválida."},400);
+    }
+  }else return response({error:"Ação Arcade inválida."},404);
   const updated=await arcadeUpdateRoom(room,patch);
-  if(!updated)return response({error:"A sala foi atualizada por outro jogador. Sincronizando..."},409);
+  if(!updated)return response({error:"A sala foi atualizada por outra pessoa. Sincronizando..."},409);
   await arcadePublishRoom(id);
-  return response({room:updated});
+  return response({room:arcadePublicRoom(updated,name)});
 }
 
 Deno.serve(async(req)=>{
