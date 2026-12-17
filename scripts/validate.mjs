@@ -10,29 +10,29 @@ execFileSync(process.execPath,[path.join(ROOT,"scripts/build.mjs")],{stdio:"inhe
 const release=JSON.parse(fs.readFileSync(path.join(ROOT,"release.json"),"utf8"));
 const baseVersion=String(release.version).trim();
 const preRelease=String(release.preRelease||"").trim();
-const testVersion="3.6.2-beta.6";
+const testVersion="3.6.2-beta.7";
 const stableVersion=preRelease?"3.5.0":baseVersion;
 const liveProject="mvjqunhjxkbfcrxkjtgf";
 const stagingProject="akbgmmpnnpwcwgcfrltw";
-const betaFunction="upstatus-362-beta6";
+const betaFunction="upstatus-362-beta7";
 assert(baseVersion==="3.6.1"&&preRelease===""&&stableVersion==="3.6.1","Stable release manifest must be 3.6.1 without a prerelease suffix");
 assert(release.scriptUrl==="https://"+liveProject+".supabase.co/functions/v1/upstatus/upstatus.user.js","Stable manifest must point to the official production installer");
 
 const betaRelease=JSON.parse(fs.readFileSync(path.join(ROOT,"release-beta.json"),"utf8"));
-assert(betaRelease.scriptUrl==="https://"+stagingProject+".supabase.co/functions/v1/"+betaFunction+"/upstatus.user.js","Beta 3.6.2-beta.5 must use a dedicated Staging function, never a Production function");
+assert(betaRelease.scriptUrl==="https://"+stagingProject+".supabase.co/functions/v1/"+betaFunction+"/upstatus.user.js","Beta 3.6.2-beta.7 must use a dedicated Staging function, never a Production function");
 
 const productionWorkflow=fs.readFileSync(path.join(ROOT,".github/workflows/deploy-production.yml"),"utf8");
 assert(productionWorkflow.includes("r.version !== '3.6.1'")&&!productionWorkflow.includes("r.version !== '3.5.3'"),"Production workflow guard must allow only the approved stable 3.6.1 release");
 
 const serverTemplate=fs.readFileSync(path.join(ROOT,"src/server/index.template.ts"),"utf8");
 const prodFn=fs.readFileSync(path.join(ROOT,"dist/upstatus.function.ts"),"utf8");
-const testFn=fs.readFileSync(path.join(ROOT,"dist/upstatus-362-beta6.function.ts"),"utf8");
+const testFn=fs.readFileSync(path.join(ROOT,"dist/upstatus-362-beta7.function.ts"),"utf8");
 const prodUser=fs.readFileSync(path.join(ROOT,"dist/upstatus.user.js"),"utf8");
-const testUser=fs.readFileSync(path.join(ROOT,"dist/upstatus-362-beta6.user.js"),"utf8");
-assert(testUser.includes("var CLOUD_SERVER='https://"+stagingProject+".supabase.co/functions/v1/"+betaFunction+"';"),"Beta 3.6.2-beta.5 API must use Staging only");
-assert(testUser.includes("https://"+stagingProject+".supabase.co/functions/v1/"+betaFunction+"/upstatus.user.js"),"Beta 3.6.2-beta.5 updater URL must remain on its dedicated Staging function");
-assert(testUser.includes("@namespace    upseller-test")&&testUser.includes("upstatus_362_beta6_"),"Beta 3.6.2-beta.5 must use an isolated userscript namespace and local-storage prefix");
-assert(!testUser.includes("functions/v1/upstatus/upstatus.user.js"),"Beta 3.6.2-beta.5 must never route API or updates through the official stable function");
+const testUser=fs.readFileSync(path.join(ROOT,"dist/upstatus-362-beta7.user.js"),"utf8");
+assert(testUser.includes("var CLOUD_SERVER='https://"+stagingProject+".supabase.co/functions/v1/"+betaFunction+"';"),"Beta 3.6.2-beta.7 API must use Staging only");
+assert(testUser.includes("https://"+stagingProject+".supabase.co/functions/v1/"+betaFunction+"/upstatus.user.js"),"Beta 3.6.2-beta.7 updater URL must remain on its dedicated Staging function");
+assert(testUser.includes("@namespace    upseller-test")&&testUser.includes("upstatus_362_beta7_"),"Beta 3.6.2-beta.7 must use an isolated userscript namespace and local-storage prefix");
+assert(!testUser.includes("functions/v1/upstatus/upstatus.user.js"),"Beta 3.6.2-beta.7 must never route API or updates through the official stable function");
 function assert(ok,msg){if(!ok)throw new Error("VALIDATION FAILED: "+msg);}
 function headerValue(text,name){const m=text.match(new RegExp("^// @"+name+"\\s+(.+)$","m"));return m?m[1].trim():"";}
 function decodeHex(code){const m=code.match(/const USERSCRIPT_HEX = "([0-9a-f]+)";/i);assert(m,"USERSCRIPT_HEX missing");return Buffer.from(m[1],"hex").toString("utf8");}
@@ -51,14 +51,14 @@ assert(prodUser.includes("var CLOUD_SERVER='https://mvjqunhjxkbfcrxkjtgf.supabas
 assert(headerValue(prodUser,"namespace")==="upseller","production namespace mismatch");
 assert(headerValue(testUser,"namespace")==="upseller-test","test namespace mismatch");
 assert(headerValue(prodUser,"updateURL").includes("/upstatus/upstatus.user.js"),"production updateURL mismatch");
-assert(headerValue(testUser,"updateURL").includes("/upstatus-362-beta6/upstatus.user.js"),"Beta 3.6.2-beta.5 updateURL must point at its dedicated beta function");
+assert(headerValue(testUser,"updateURL").includes("/upstatus-362-beta7/upstatus.user.js"),"Beta 3.6.2-beta.7 updateURL must point at its dedicated beta function");
 assert(headerValue(prodUser,"run-at")==="document-end"&&headerValue(testUser,"run-at")==="document-end","userscript must wait until the page DOM is ready");
 for(const artifact of [prodUser,testUser]){
   assert(artifact.includes("function requestUpdateText(url){"),"updater must use the Tampermonkey request helper");
   assert(artifact.includes("GM_xmlhttpRequest({"),"updater must use GM_xmlhttpRequest to avoid page fetch/CORS failures");
   assert(artifact.includes("timeout:20000"),"updater requests must have a bounded timeout");
   assert(artifact.includes("function openUpdate(url)"),"updater must open the URL verified from the release manifest");
-  assert(artifact.includes("mvjqunhjxkbfcrxkjtgf")&&artifact.includes("akbgmmpnnpwcwgcfrltw")&&artifact.includes("upstatus-354-beta3")&&artifact.includes("upstatus-354-beta6")&&artifact.includes("upstatus-354-beta7")&&artifact.includes("upstatus-353-beta2")&&artifact.includes("upstatus-355-beta1")&&artifact.includes("upstatus-355-beta2")&&artifact.includes("upstatus-356-beta1")&&artifact.includes("upstatus-359-beta1")&&artifact.includes("upstatus-361-beta1")&&artifact.includes("upstatus-362-beta1")&&artifact.includes("upstatus-362-beta2")&&artifact.includes("upstatus-362-beta3")&&artifact.includes("upstatus-362-beta5")&&artifact.includes("upstatus-362-beta6"),"updater must retain beta.1 and recognize the isolated 3.6.2-beta.5 Staging route");
+  assert(artifact.includes("mvjqunhjxkbfcrxkjtgf")&&artifact.includes("akbgmmpnnpwcwgcfrltw")&&artifact.includes("upstatus-354-beta3")&&artifact.includes("upstatus-354-beta6")&&artifact.includes("upstatus-354-beta7")&&artifact.includes("upstatus-353-beta2")&&artifact.includes("upstatus-355-beta1")&&artifact.includes("upstatus-355-beta2")&&artifact.includes("upstatus-356-beta1")&&artifact.includes("upstatus-359-beta1")&&artifact.includes("upstatus-361-beta1")&&artifact.includes("upstatus-362-beta1")&&artifact.includes("upstatus-362-beta2")&&artifact.includes("upstatus-362-beta3")&&artifact.includes("upstatus-362-beta5")&&artifact.includes("upstatus-362-beta6")&&artifact.includes("upstatus-362-beta7"),"updater must retain beta.1 and recognize the isolated 3.6.2-beta.5 Staging route");
   assert(artifact.includes("showUpdatePrompt(served,url)"),"update prompt must preserve the verified script URL");
   assert(artifact.includes("function(){openUpdate(url)}"),"manual update button must use the verified script URL");
   assert(!artifact.includes("fetch('https://raw.githubusercontent.com/Reekyi/UpStatus/master/release.json"),"updater must not use page-context fetch for its manifest");
@@ -68,19 +68,19 @@ assert(!testUser.includes("/functions/v1/upstatus/upstatus.user.js"),"test users
 assert(prodUser.includes("var key='upstatus_screen_share_beta8_';"),"production storage prefix mismatch");
 assert(prodUser.includes("var UP_REALTIME_TOPIC='upstatus-live-6f5e7b31-3f8c-4d8f-ae5a-91c7b2d6e4f0';"),"Production Realtime must subscribe to the exact topic used by the existing messages trigger");
 assert(!prodUser.includes("upstatus-screen-share-live-3-1-1-beta10"),"Production must not retain the stale screen-share topic for team chat");
-assert(testUser.includes("var key='upstatus_362_beta6_';"),"Beta 3.6.2-beta.5 local storage prefix mismatch");
-assert(testUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-staging-live-v1';"),"3.6.2-beta.5 Realtime must subscribe to the Staging messages trigger topic");
-assert(testUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-staging-live-v1';"),"3.6.2-beta.5 Realtime must subscribe to the Staging messages trigger topic");
-assert(testUser.includes("var UP_REALTIME_URL='https://"+stagingProject+".supabase.co';"),"3.6.2-beta.5 Realtime must target Staging");
-assert(testUser.includes("var UP_REALTIME_URL='https://"+stagingProject+".supabase.co';"),"3.6.2-beta.5 Realtime must target Staging");
+assert(testUser.includes("var key='upstatus_362_beta7_';"),"Beta 3.6.2-beta.7 local storage prefix mismatch");
+assert(testUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-staging-live-v1';"),"3.6.2-beta.7 Realtime must subscribe to the Staging messages trigger topic");
+assert(testUser.includes("var UP_REALTIME_TOPIC='upstatus-screen-share-staging-live-v1';"),"3.6.2-beta.7 Realtime must subscribe to the Staging messages trigger topic");
+assert(testUser.includes("var UP_REALTIME_URL='https://"+stagingProject+".supabase.co';"),"3.6.2-beta.7 Realtime must target Staging");
+assert(testUser.includes("var UP_REALTIME_URL='https://"+stagingProject+".supabase.co';"),"3.6.2-beta.7 Realtime must target Staging");
 assert(!prodUser.includes("dlfvkawaiqduhlazsszm.supabase.co")&&!testUser.includes("dlfvkawaiqduhlazsszm.supabase.co"),"Obsolete Supabase host must not remain in generated clients");
-assert(testUser.includes("var UP_REALTIME_KEY='sb_publishable_YZKmAyA19mkOfByJ5Y-Cmg_VbNnNkbA';"),"3.6.2-beta.5 Realtime must use the Staging publishable key");
-assert(testUser.includes("var UP_REALTIME_KEY='sb_publishable_YZKmAyA19mkOfByJ5Y-Cmg_VbNnNkbA';"),"3.6.2-beta.5 Realtime must use the Staging publishable key");
+assert(testUser.includes("var UP_REALTIME_KEY='sb_publishable_YZKmAyA19mkOfByJ5Y-Cmg_VbNnNkbA';"),"3.6.2-beta.7 Realtime must use the Staging publishable key");
+assert(testUser.includes("var UP_REALTIME_KEY='sb_publishable_YZKmAyA19mkOfByJ5Y-Cmg_VbNnNkbA';"),"3.6.2-beta.7 Realtime must use the Staging publishable key");
 
-assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-staging-3-6-2-beta6-ringtone-stop-v1';"),"3.6.2-beta.5 ringtone coordination must be isolated to Staging");
-assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-staging-3-6-2-beta6-ringtone-stop-v1';"),"3.6.2-beta.5 ringtone coordination must be isolated to Staging");
-assert(testUser.includes("var upRingtoneStorageKey='upstatus_staging_362_beta6_ringtone_stop_bus';"),"3.6.2-beta.5 ringtone storage must be isolated to Staging");
-assert(testUser.includes("var upRingtoneStorageKey='upstatus_staging_362_beta6_ringtone_stop_bus';"),"3.6.2-beta.5 ringtone storage must be isolated to Staging");
+assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-staging-3-6-2-beta7-ringtone-stop-v1';"),"3.6.2-beta.7 ringtone coordination must be isolated to Staging");
+assert(testUser.includes("var UP_RINGTONE_CHANNEL='upstatus-screen-share-staging-3-6-2-beta7-ringtone-stop-v1';"),"3.6.2-beta.7 ringtone coordination must be isolated to Staging");
+assert(testUser.includes("var upRingtoneStorageKey='upstatus_staging_362_beta7_ringtone_stop_bus';"),"3.6.2-beta.7 ringtone storage must be isolated to Staging");
+assert(testUser.includes("var upRingtoneStorageKey='upstatus_staging_362_beta7_ringtone_stop_bus';"),"3.6.2-beta.7 ringtone storage must be isolated to Staging");
 assert(prodFn.includes('const VERSION = "'+stableVersion+'";'),"production backend must serve official 3.6.1");
 const repositoryStart=serverTemplate.indexOf("async function repositoryRoute(");
 const repositoryEnd=serverTemplate.indexOf("\nfunction repositoryFallbackLinkTitle",repositoryStart);
@@ -99,12 +99,19 @@ assert(prodUser.includes("filter:grayscale(1) brightness(.42) saturate(.45)"),"o
 assert(testFn.includes('const VERSION = "'+testVersion+'";'),"test backend version mismatch");
 
 const arcadeSource=fs.readFileSync(path.join(ROOT,"src/userscript/upstatus.arcade.js"),"utf8");
-assert(arcadeSource.includes("function upArcadeOpen()")&&arcadeSource.includes("function upArcadeRenderRoom()")&&arcadeSource.includes("JOGO DA VELHA"),"Arcade client launcher and Tic-Tac-Toe renderer must exist");
+assert(arcadeSource.includes("function upArcadeOpen()")&&arcadeSource.includes("function upArcadeRenderRoom()")&&arcadeSource.includes("tictactoe:{label:'Jogo da Velha'"),"Arcade client launcher and Tic-Tac-Toe renderer must exist");
 assert(testUser.includes("text.toLowerCase()==='/arcade'")&&testUser.includes("data-arcade-secret")&&testUser.includes("upstatus-arcade-lobby"),"Arcade secret entry and realtime lobby must be included in the beta userscript");
 assert(testFn.includes("upstatus_arcade_rooms")&&testFn.includes("ARCADE_ALLOWED_PLAYERS")&&testFn.includes("upstatus-arcade-room:"),"Arcade backend routes and isolated room storage must be included in the beta function");
 
+assert(arcadeSource.includes("function upArcadeDrawPointerDown")&&arcadeSource.includes("function upArcadeRenderRoom()"),"Arcade drawing canvas and room renderer must exist");
+assert(arcadeSource.includes("hangman:{label:'Forca'")&&arcadeSource.includes("stop:{label:'Stop'")&&arcadeSource.includes("draw:{label:'Desenho'")&&arcadeSource.includes("cards:{label:'Cartas'"),"Arcade lobby must list all five selected games");
+assert(arcadeSource.includes("position:absolute!important;left:0!important;right:0!important;bottom:calc(100% + 9px)")&&arcadeSource.includes("flex:0 0 auto!important;width:auto!important;max-width:48%!important"),"Arcade panel must sit above the composer and its indicator must stay compact");
+assert(testFn.includes("hangman_guess")&&testFn.includes("stop_finish")&&testFn.includes("draw_stroke")&&testFn.includes("card_play"),"Backend must validate every multiplayer game action");
+assert(testFn.includes("min_players")&&testFn.includes("max_players"),"Backend must enforce per-game room sizes");
+
+
 assert(prodFn.includes('const marker="/upstatus";'),"production path marker mismatch");
-assert(testFn.includes('const marker="/upstatus-362-beta6";'),"3.6.2-beta.5 backend path marker mismatch");
+assert(testFn.includes('const marker="/upstatus-362-beta7";'),"3.6.2-beta.7 backend path marker mismatch");
 assert(testUser.includes("updateFaviconNotification(unreadNow)")&&!testUser.includes("updateFaviconNotification(0);"),"3.6.1 must pass the shared unread count to the real favicon renderer");
 assert(testUser.includes("99+")&&testUser.includes("var faviconState={link:null,originalHref:'',originalData:'',blinkTimer:null,on:false,count:0,pulse:false};"),"3.6.1 favicon must preserve the source icon and clamp large counters");
 assert(testUser.includes('width="64" height="64"')&&testUser.includes("label.length>=3?48:label.length===2?54:58")&&testUser.includes("textLength")&&testUser.includes("stroke-width=\"1.8\""),"favicon counter must be large, high-contrast, and legible at tab size");
@@ -118,7 +125,7 @@ assert(!prodUser.includes("forceFunctionRegion=us-west-2"),"Production must not 
 assert(decodeHex(prodFn)===prodUser,"production embedded userscript does not match build output");
 assert(decodeHex(testFn)===testUser,"test embedded userscript does not match build output");
 checkSyntax(prodUser,"dist/upstatus.user.js");
-checkSyntax(testUser,"dist/upstatus-362-beta6.user.js");
+checkSyntax(testUser,"dist/upstatus-362-beta7.user.js");
 const bubbleStart=testUser.indexOf("voiceControlBubble.innerHTML=");
 const bubbleEnd=testUser.indexOf("voiceControlAvatar=",bubbleStart);
 const bubbleMarkup=bubbleStart>=0&&bubbleEnd>bubbleStart?testUser.slice(bubbleStart,bubbleEnd):"";
@@ -245,7 +252,7 @@ assert((testUser.match(/location\.reload\(\)/g)||[]).length===1,"Only the explic
 assert(!prodFn.match(/lucca|ycaro/i),"production backend contains removed guest identities");
 assert(!testFn.match(/lucca|ycaro/i),"TEST backend contains removed guest identities");
 assert(!prodUser.match(/lucca|ycaro|icaro|luca/i),"production userscript contains removed guest UI");
-assert(!testUser.replace("https://raw.githubusercontent.com/Reekyi/UpStatus/beta/3.6.2-beta.6-upstatus-arcade/release-beta.json","").match(/lucca|ycaro|icaro|luca/i),"3.6.2-beta.6 userscript contains removed guest UI outside its beta manifest branch URL");
+assert(!testUser.replace("https://raw.githubusercontent.com/Reekyi/UpStatus/beta/3.6.2-beta.7-arcade-polish-games/release-beta.json","").match(/lucca|ycaro|icaro|luca/i),"3.6.2-beta.7 userscript contains removed guest UI outside its beta manifest branch URL");
 assert(testFn.includes('if(!["Ricardo","Lohan","Guilherme"].includes(name))return null;'),"TEST account lookup must allow only the three current members");
 assert(testFn.includes("needsSetup:!!a&&!a.password_hash"),"Removed accounts must not be offered password setup");
 assert(prodFn.includes("async function contextName(req:Request)")&&prodFn.includes("const ctx=await contextName(req);"),"production backend must resolve authenticated session context");
@@ -253,8 +260,8 @@ assert(testFn.includes("async function contextName(req:Request)")&&testFn.includ
 assert(testFn.includes("if(!name||![\"Ricardo\",\"Lohan\",\"Guilherme\"].includes(name))return null;"),"TEST session context must reject non-allowlisted accounts");
 assert(testFn.includes('.in("name",["Ricardo","Lohan","Guilherme"])'),"TEST status and health payloads must expose only the active team");
 assert(testFn.includes('filter((m:any)=>["Ricardo","Lohan","Guilherme","Sistema"].includes(String(m.user_name)))'),"TEST chat history must exclude removed identities");
-assert(testUser.includes("var CLOUD_SERVER='https://"+stagingProject+".supabase.co/functions/v1/"+betaFunction+"';"),"3.6.2-beta.6 API must use the isolated Staging function");
-assert(testUser.includes("raw.githubusercontent.com/Reekyi/UpStatus/beta/3.6.2-beta.6-upstatus-arcade/release-beta.json"),"3.6.2-beta.6 updater must read its own branch manifest");
+assert(testUser.includes("var CLOUD_SERVER='https://"+stagingProject+".supabase.co/functions/v1/"+betaFunction+"';"),"3.6.2-beta.7 API must use the isolated Staging function");
+assert(testUser.includes("raw.githubusercontent.com/Reekyi/UpStatus/beta/3.6.2-beta.7-arcade-polish-games/release-beta.json"),"3.6.2-beta.7 updater must read its own branch manifest");
 assert(testUser.includes('var remotePreRelease=String(manifest.preRelease||\'\').trim();'),"updater must compare full prerelease versions");
 
 for(const artifact of [prodUser,testUser]){
