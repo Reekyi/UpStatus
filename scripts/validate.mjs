@@ -101,7 +101,7 @@ assert(testFn.includes('const VERSION = "'+testVersion+'";'),"test backend versi
 const arcadeSource=fs.readFileSync(path.join(ROOT,"src/userscript/upstatus.arcade.js"),"utf8");
 assert(arcadeSource.includes("function upArcadeOpen()")&&arcadeSource.includes("function upArcadeRenderRoom()")&&arcadeSource.includes("JOGO DA VELHA"),"Arcade client launcher and Tic-Tac-Toe renderer must exist");
 assert(testUser.includes("text.toLowerCase()==='/arcade'")&&testUser.includes("data-arcade-secret")&&testUser.includes("upstatus-arcade-lobby"),"Arcade secret entry and realtime lobby must be included in the beta userscript");
-assert(testFn.includes("upstatus_arcade_rooms")&&testFn.includes("/api/arcade/rooms/")&&testFn.includes("upstatus-arcade-room:"),"Arcade backend routes and isolated room storage must be included in the beta function");
+assert(testFn.includes("upstatus_arcade_rooms")&&testFn.includes("ARCADE_ALLOWED_PLAYERS")&&testFn.includes("upstatus-arcade-room:"),"Arcade backend routes and isolated room storage must be included in the beta function");
 
 assert(prodFn.includes('const marker="/upstatus";'),"production path marker mismatch");
 assert(testFn.includes('const marker="/upstatus-362-beta6";'),"3.6.2-beta.5 backend path marker mismatch");
