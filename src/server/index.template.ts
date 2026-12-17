@@ -1176,6 +1176,7 @@ async function arcadeRoute(req:Request,name:string,path:string){
       const winner=won?name:draw?"draw":null;
       patch={state:{...state,board,turn:winner?turn:1-turn,winner,moves:(Number(state.moves)||0)+1,lastMoveBy:name},status:winner?"finished":"playing"};
     }else if(room.game==="hangman"){
+      if(kind!=="hangman_guess")return response({error:"Ação de Forca inválida."},400);
       const letter=String(body.letter||"").toUpperCase();
       if(!/^[A-Z]$/.test(letter)||state.winner)return response({error:"Letra inválida ou partida encerrada."},400);
       const guessed=Array.isArray(state.guessed)?state.guessed.slice():[];
